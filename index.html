@@ -407,7 +407,7 @@ function renderPieceSkillPanel(){
    '<button class="btn" id="gmMachinegunBtn" '+(gmCanAct&&st.ammo>=6?'':'disabled')+'>머신건 · 6발</button>'+
    '</div><p class="skillSub">저격·샷건·머신건은 버튼을 누른 뒤 체스판에서 한 방향을 고르세요. 머신건은 선택한 퀸 방향 직선의 적을 모두 제거합니다. RPG는 사거리 4칸 안의 착탄 칸을 고릅니다.</p>'+
    '<p class="skillSub">재장전: 연속 사용 시 +1, +2, +3…발(최대 10발). 이동하거나 사격하면 연속 재장전이 초기화됩니다.</p>'+
-   (needAim?'<div class="gmAimHint">'+({sniper:'저격 방향',rpg:'RPG 착탄 위치',shotgun:'샷건 방향',machinegun:'머신건 방향'}[needAim]||'목표')+(gmAim.target?' · '+squareName(gmAim.target.x,gmAim.target.y)+' 선택됨':' · 체스판에서 칸을 선택하세요.')+'</div>'+(gmAim.target?'<button class="btn primary skillAction" id="gmAimFire">발사 확정</button>':'')+'<p class="skillSub">X: 조준 가능한 칸 · 번개(⚡): RPG 마비 범위 · 빨강: 제거 범위 · 파랑 테두리: 선택한 조준 칸</p><button class="btn small" id="gmAimCancel">조준 취소</button>':'');
+   (needAim?'<div class="gmAimHint">'+({sniper:'저격 방향',rpg:'RPG 착탄 위치',shotgun:'샷건 방향',machinegun:'머신건 방향'}[needAim]||'목표')+(gmAim.target?' · '+squareName(gmAim.target.x,gmAim.target.y)+' 선택됨':' · 체스판에서 칸을 선택하세요.')+'</div>'+(gmAim.target?'<button class="btn primary skillAction" id="gmAimFire">발사 확정</button>':'')+'<p class="skillSub">X: 조준 방향 선택 · 샷건은 방향 선택 후 부채꼴 공격 범위 표시 · 번개(⚡): RPG 마비 범위</p><button class="btn small" id="gmAimCancel">조준 취소</button>':'');
  }
  const status=p.side===G.turn?'현재 차례의 기물':'상대 기물 · 정보 보기';
  const stunned=isStunned(G,p);
@@ -427,9 +427,12 @@ function beginGmAim(weapon){if(!selected||G.board[selected.y]?.[selected.x]?.typ
 
 function gmAimOptions(g,gm,weapon){
  const options=[];
- for(const[dx,dy]of [...ORTH,...DIAG])for(let n=1;n<10;n++){
-  const x=gm.x+dx*n,y=gm.y+dy*n;if(!inBounds(x,y))break;
-  if(weapon!=='rpg'||n<=4)options.push({x,y});
+ for(const[dx,dy]of [...ORTH,...DIAG]){
+  const max=weapon==='shotgun'?1:9;
+  for(let n=1;n<=max;n++){
+   const x=gm.x+dx*n,y=gm.y+dy*n;if(!inBounds(x,y))break;
+   if(weapon!=='rpg'||n<=4)options.push({x,y});
+  }
  }
  return options;
 }
@@ -444,7 +447,8 @@ function paintGmAim(){
  const options=gmAimOptions(G,{x:selected.x,y:selected.y},gmAim.weapon);
  const byKey=new Map();
  document.querySelectorAll('.sq').forEach(b=>byKey.set(+b.dataset.x+','+ +b.dataset.y,b));
- for(const c of options)byKey.get(c.x+','+c.y)?.classList.add('gm-aim-option');
+ const visibleAimOptions=gmAim.weapon==='shotgun'&&gmAim.target?[]:options;
+ for(const c of visibleAimOptions)byKey.get(c.x+','+c.y)?.classList.add('gm-aim-option');
  if(!gmAim.target)return;
  const tx=gmAim.target.x,ty=gmAim.target.y,dir=gmDirection(selected.x,selected.y,tx,ty);
  if(!dir)return;

@@ -437,8 +437,10 @@ function gmAimOptions(g,gm,weapon){
  return options;
 }
 function gmShotgunOffsets(direction){
+ // 직선 방향: 3칸×2줄 직사각형 + 앞쪽 중앙 1칸.
  const cardinal=[[-1,-1],[0,-1],[1,-1],[-1,-2],[0,-2],[1,-2],[0,-3]];
- const diagonal=[[2,-1],[1,-2],[2,-2],[3,-2],[1,-1],[2,-3]];
+ // 대각선 방향: 진행 방향으로 4줄, 각 줄의 칸 수는 1·2·1·2.
+ const diagonal=[[1,-1],[1,-2],[2,-2],[2,-3],[2,-4],[3,-4]];
  return (direction.base==='cardinal'?cardinal:diagonal).map(([x,y])=>rotateGMOffset(x,y,direction.turns));
 }
 function paintGmAim(){

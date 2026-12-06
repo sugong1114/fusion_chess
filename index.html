@@ -221,17 +221,15 @@ function gmFire(g,weapon,x,y,side){
  const cost=GM_AMMO_COST[weapon];if(!cost)return {ok:false,why:'알 수 없는 스킬입니다.'};
  const st=ensureGMState(g,side);if(st.ammo<cost)return {ok:false,why:'탄환이 부족합니다. '+cost+'발이 필요합니다.'};
  let direction=null;
- if(weapon!=='machinegun'){
-  if(!Number.isInteger(x)||!Number.isInteger(y)||!inBounds(x,y))return {ok:false,why:'체스판의 목표 칸을 선택하세요.'};
-  direction=gmDirection(gm.x,gm.y,x,y);if(!direction)return {ok:false,why:'목표는 건 마스터 기준 직선 또는 대각선 칸이어야 합니다.'};
-  if(weapon==='rpg'&&direction.steps>4)return {ok:false,why:'RPG는 최대 4칸 거리까지입니다.'};
- }
+ if(!Number.isInteger(x)||!Number.isInteger(y)||!inBounds(x,y))return {ok:false,why:'체스판의 목표 칸을 선택하세요.'};
+ direction=gmDirection(gm.x,gm.y,x,y);if(!direction)return {ok:false,why:'목표는 건 마스터 기준 직선 또는 대각선 칸이어야 합니다.'};
+ if(weapon==='rpg'&&direction.steps>4)return {ok:false,why:'RPG는 최대 4칸 거리까지입니다.'};
  pushHistory(g);st.ammo-=cost;st.reloadStreak=0;g.turnMoveDone=true;
  if(weapon==='sniper'){
   let hits=0,xx=gm.x,yy=gm.y;
   for(let n=1;n<10;n++){xx+=direction.dx;yy+=direction.dy;if(!inBounds(xx,yy))break;const p=g.board[yy][xx];if(!p||p.side===side)continue;hits++;if(hits<=2||p.type==='K'||p.type==='gm')gmRemoveTarget(g,xx,yy,side);else gmStunTarget(g,xx,yy,side);}
  }else if(weapon==='machinegun'){
-  for(const[dx,dy]of [...ORTH,...DIAG]){for(let n=1;n<10;n++){const xx=gm.x+dx*n,yy=gm.y+dy*n;if(!inBounds(xx,yy))break;const p=g.board[yy][xx];if(p&&p.side!==side)gmRemoveTarget(g,xx,yy,side);}}
+  let xx=gm.x,yy=gm.y;for(let n=1;n<10;n++){xx+=direction.dx;yy+=direction.dy;if(!inBounds(xx,yy))break;const p=g.board[yy][xx];if(p&&p.side!==side)gmRemoveTarget(g,xx,yy,side);}
  }else if(weapon==='rpg'){
   const cx=x,cy=y;
   for(let yy=Math.max(0,cy-2);yy<=Math.min(9,cy+2);yy++)for(let xx=Math.max(0,cx-2);xx<=Math.min(9,cx+2);xx++){
@@ -390,9 +388,9 @@ function renderPieceSkillPanel(){
    '<button class="btn" id="gmRpgBtn" '+(gmCanAct&&st.ammo>=5?'':'disabled')+'>RPG · 5발</button>'+
    '<button class="btn" id="gmShotgunBtn" '+(gmCanAct&&st.ammo>=2?'':'disabled')+'>샷건 · 2발</button>'+
    '<button class="btn" id="gmMachinegunBtn" '+(gmCanAct&&st.ammo>=6?'':'disabled')+'>머신건 · 6발</button>'+
-   '</div><p class="skillSub">저격·샷건은 버튼을 누른 뒤 체스판에서 방향을 고르세요. RPG는 사거리 4칸 안의 착탄 칸을 고릅니다. 머신건은 8방향 직선을 모두 공격합니다.</p>'+
+   '</div><p class="skillSub">저격·샷건·머신건은 버튼을 누른 뒤 체스판에서 한 방향을 고르세요. 머신건은 선택한 퀸 방향 직선의 적을 모두 제거합니다. RPG는 사거리 4칸 안의 착탄 칸을 고릅니다.</p>'+
    '<p class="skillSub">재장전: 연속 사용 시 +1, +2, +3…발(최대 10발). 이동하거나 사격하면 연속 재장전이 초기화됩니다.</p>'+
-   (needAim?'<div class="gmAimHint">'+({sniper:'저격 방향',rpg:'RPG 착탄 위치',shotgun:'샷건 방향'}[needAim]||'목표')+'를 체스판에서 선택하세요.</div><button class="btn small" id="gmAimCancel">조준 취소</button>':'');
+   (needAim?'<div class="gmAimHint">'+({sniper:'저격 방향',rpg:'RPG 착탄 위치',shotgun:'샷건 방향',machinegun:'머신건 방향'}[needAim]||'목표')+'를 체스판에서 선택하세요.</div><button class="btn small" id="gmAimCancel">조준 취소</button>':'');
  }
  const status=p.side===G.turn?'현재 차례의 기물':'상대 기물 · 정보 보기';
  const stunned=isStunned(G,p);
@@ -404,10 +402,10 @@ function renderPieceSkillPanel(){
  const sniperBtn=$('gmSniperBtn');if(sniperBtn)sniperBtn.onclick=()=>beginGmAim('sniper');
  const rpgBtn=$('gmRpgBtn');if(rpgBtn)rpgBtn.onclick=()=>beginGmAim('rpg');
  const shotgunBtn=$('gmShotgunBtn');if(shotgunBtn)shotgunBtn.onclick=()=>beginGmAim('shotgun');
- const machinegunBtn=$('gmMachinegunBtn');if(machinegunBtn)machinegunBtn.onclick=()=>requestAction({type:'gmFire',weapon:'machinegun'});
+ const machinegunBtn=$('gmMachinegunBtn');if(machinegunBtn)machinegunBtn.onclick=()=>beginGmAim('machinegun');
  const cancelAimBtn=$('gmAimCancel');if(cancelAimBtn)cancelAimBtn.onclick=()=>{gmAim=null;renderPieceSkillPanel();};
 }
-function beginGmAim(weapon){gmAim={weapon};$('actionHelp').textContent=({sniper:'저격 방향으로 삼을 칸을 체스판에서 선택하세요.',rpg:'건 마스터에서 4칸 이내의 착탄 칸을 선택하세요.',shotgun:'샷건을 발사할 방향의 칸을 체스판에서 선택하세요.'}[weapon]||'체스판에서 목표를 선택하세요.');renderPieceSkillPanel();}
+function beginGmAim(weapon){gmAim={weapon};$('actionHelp').textContent=({sniper:'저격 방향으로 삼을 칸을 체스판에서 선택하세요.',rpg:'건 마스터에서 4칸 이내의 착탄 칸을 선택하세요.',shotgun:'샷건을 발사할 방향의 칸을 체스판에서 선택하세요.',machinegun:'머신건이 발사될 한 방향을 체스판에서 선택하세요.'}[weapon]||'체스판에서 목표를 선택하세요.');renderPieceSkillPanel();}
 
 function highlight(){document.querySelectorAll('.sq').forEach(b=>{b.classList.remove('selected','target','capture','fusion-selected');let x=+b.dataset.x,y=+b.dataset.y,p=G.board[y][x];if(selected&&selected.x===x&&selected.y===y)b.classList.add('selected');if(targets.some(m=>m.x===x&&m.y===y)){b.classList.add('target');if(p)b.classList.add('capture');}});$('actionHelp').textContent=selected?`${LABEL[G.board[selected.y][selected.x].type]} 선택됨 · 이동할 칸을 누르세요.`:G.turnMoveDone?'일반 수 완료 · 특수 스킬을 사용하거나 턴 넘기기를 누르세요.':'기물을 선택하면 이동할 수 있는 칸이 표시됩니다.';document.querySelectorAll('.sq').forEach(b=>{const x=+b.dataset.x,y=+b.dataset.y;if(fusionDraft?.coords.some(c=>c.x===x&&c.y===y))b.classList.add('fusion-selected');});renderPieceSkillPanel();renderFusionProgress();}
 function startFusion(){if(mode==='online-guest'&&mySide==='spectator')return;if(G.turnMoveDone){toast('이미 일반 수를 두었습니다. 특수 스킬을 쓰거나 턴을 넘기세요.');return;}const k=$('fusionType')?.value;if(!k)return;if(k==='gm'){requestAction({type:'gm'});return;}const check=fusionOptions(G,k,G.turn);if(!check.ok){toast(check.why);return;}fusionDraft={type:k,need:check.need,coords:[]};selected=null;targets=[];$('actionHelp').textContent=`${LABEL[k]||k} 재료 선택: 필요한 기물을 차례로 누르세요.`;highlight();renderFusionProgress();toast('합체 재료를 선택하세요.');}

@@ -169,7 +169,7 @@ function makeMove(g,from,to,side,promo){
  if(p.type==='bp'&&p.armed===0)p.armed=3;
  if(mineAt(g,to.x,to.y))detonate(g,to.x,to.y,side);
  // Mine reached while crossing a sliding path: the ray generator stops there; the mover remains on it.
- if(p.type==='gm')ensureGMState(g,side).reloadStreak=0;g.log.push({side,text:LABEL[p.type]+' '+squareName(from.x,from.y)+'→'+squareName(to.x,to.y)});g.turnMoveDone=true;
+ if(p.type==='gm')ensureGMState(g,side).reloadStreak=0;g.log.push({side,text:m.ep?'앙파상 · '+squareName(from.x,from.y)+'×'+squareName(to.x,to.y):LABEL[p.type]+' '+squareName(from.x,from.y)+'→'+squareName(to.x,to.y)});g.turnMoveDone=true;
  return {ok:true};
 }
 function materialPoints(p){return VALUE[p.type]??0;}
@@ -359,7 +359,7 @@ const PIECE_SKILLS={
  R:{move:'상하좌우 직선으로 장애물 전까지 이동합니다.',skill:'별도의 특수 스킬은 없습니다.'},
  B:{move:'대각선 방향으로 장애물 전까지 이동합니다.',skill:'별도의 특수 스킬은 없습니다.'},
  N:{move:'나이트처럼 L자(2칸+1칸)로 뛰어넘어 이동합니다.',skill:'별도의 특수 스킬은 없습니다.'},
- P:{move:'앞으로 한 칸, 첫 이동은 두 칸 갈 수 있습니다. 대각선으로 상대 기물을 잡고 끝줄에서 승급합니다.',skill:'별도의 특수 스킬은 없습니다.'},
+ P:{move:'앞으로 한 칸, 첫 이동은 두 칸 갈 수 있습니다. 대각선으로 상대 기물을 잡고 끝줄에서 승급합니다. 상대 폰이 바로 직전 수에 두 칸 전진해 옆에 있을 때는 앙파상으로 잡을 수 있습니다.',skill:'앙파상: 상대 폰이 두 칸 전진한 직후에만, 그 폰의 옆에 있던 폰이 지나쳐 온 칸으로 이동하며 잡습니다. 기회는 바로 다음 수에만 유효합니다.'},
  pin:{move:'상하좌우로 최대 두 칸 이동합니다.',skill:'포탈 설치: 설치자 위치에 포탈을 놓습니다. 두 번째 포탈이 설치되면 한 쌍이 되고, 자기 차례 시작 때 포탈 위의 아군 기물이 이동합니다.'},
  min:{move:'상하좌우로 최대 두 칸 이동합니다.',skill:'마비 지뢰 설치: 현재 위치에 지뢰를 설치합니다. 적 기물이 지뢰를 밟으면 주변 기물이 마비되고 인접 지뢰도 연쇄 작동합니다.'},
  bp:{move:'비숍처럼 대각선으로 이동하며 기물을 잡을 수 없습니다.',skill:'폭발: 중심 3×3 안의 기물을 제거하고 바깥 고리의 기물을 마비시킵니다. 킹은 폭발로 제거되지 않으며, 사용 후 폰으로 바뀝니다.'},
@@ -475,7 +475,7 @@ function highlight(){
   b.classList.remove('selected','target','capture','fusion-selected','gm-aim-option','gm-aim-line','gm-aim-hit','gm-aim-stun','gm-aim-center','gm-aim-choice');
   const x=+b.dataset.x,y=+b.dataset.y,p=G.board[y][x];
   if(selected&&selected.x===x&&selected.y===y)b.classList.add('selected');
-  if(targets.some(m=>m.x===x&&m.y===y)){b.classList.add('target');if(p)b.classList.add('capture');}
+  const targetMove=targets.find(m=>m.x===x&&m.y===y);if(targetMove){b.classList.add('target');if(p||targetMove.ep)b.classList.add('capture');}
   const selectedPiece=selected?G.board[selected.y]?.[selected.x]:null;
   if(selectedPiece?.type==='nu'&&p&&p.side!==G.turn&&targets.some(m=>(m.attacks||[]).some(a=>a.x===x&&a.y===y)))b.classList.add('nu-catch');
   if(fusionDraft?.coords.some(c=>c.x===x&&c.y===y))b.classList.add('fusion-selected');

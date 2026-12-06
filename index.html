@@ -19,11 +19,11 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const FILES='abcdefghij';
-const GLYPH={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟︎',pin:'⌁',min:'⌖',bp:'♗',gm:'⚙',gr:'♖',el:'♘',cm:'♘',amaz:'♕',GH:'♘',DB:'♗',TemR:'♜',Ge:'♛',Winm:'✣',Gou:'鉤行',nu:'눌'};
-const LABEL={K:'킹',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',pin:'포탈 설치자',min:'마비 지뢰 설치자',bp:'비숍 폭탄',gm:'건 마스터',gr:'고스트 룩',el:'악어',cm:'낙타',amaz:'아마존',GH:'그래스호퍼',DB:'바운싱 비숍',TemR:'템페스트 룩',Ge:'제네럴',Winm:'윈드밀',Gou:'鉤行',nu:'눌'};
-const VALUE={P:1,N:3,B:3,R:5,Q:9,K:Infinity,pin:3,min:3,bp:5,gm:Infinity,gr:4,el:6,cm:3,amaz:15};
-const RECIPES={bp:{need:{B:1,P:2},min:1},gr:{need:{R:1,P:2},min:1},el:{need:{N:1,P:3},min:1},cm:{need:{N:2},min:1},amaz:{need:{Q:1,N:1},min:7},pin:{need:{P:2},min:1,queen:true},min:{need:{P:2},min:1,queen:true},Gou:{need:{R:2,Q:2,N:2},min:9},nu:{need:{R:1,P:2},min:1}};
-const otherPieces=['TemR','DB','GH','Ge','Winm'];
+const GLYPH={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟︎',pin:'⌁',min:'⌖',bp:'♗',gm:'⚙',gr:'♖',el:'♘',cm:'♘',amaz:'♕',GH:'♘',DB:'♗',TemR:'♖',Ge:'♖',Winm:'♖',Gou:'鉤行',nu:'눌',CHEL:'♕',KM:'♘',ber:'♗'};
+const LABEL={K:'킹',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',pin:'포탈 설치자',min:'마비 지뢰 설치자',bp:'비숍 폭탄',gm:'건 마스터',gr:'고스트 룩',el:'악어',cm:'낙타',amaz:'아마존',GH:'그래스호퍼',DB:'바운싱 비숍',TemR:'템페스트 룩',Ge:'제네럴',Winm:'윈드밀',Gou:'鉤行',nu:'눌',CHEL:'응원단장',KM:'기사단장',ber:'신자'};
+const VALUE={P:1,N:3,B:3,R:5,Q:9,K:Infinity,pin:3,min:3,bp:5,gm:Infinity,gr:4,el:6,cm:3,amaz:15,GH:7,DB:7,TemR:10,Ge:8,Winm:6,CHEL:10,KM:5,ber:6};
+const RECIPES={bp:{need:{B:1,P:2},min:1},gr:{need:{R:1,P:2},min:1},el:{need:{N:1,P:3},min:1},cm:{need:{N:2},min:1},amaz:{need:{Q:1,N:1},min:7},pin:{need:{P:2},min:1,queen:true},min:{need:{P:2},min:1,queen:true},Gou:{need:{R:2,Q:2,N:2},min:9},nu:{need:{R:1,P:2},min:1},Ge:{need:{R:1,N:1},min:5},Winm:{need:{B:1,R:1},min:1},TemR:{need:{R:2},min:10},DB:{need:{B:2},min:1,unique:true},GH:{need:{B:1,N:1},min:5},CHEL:{need:{Q:1},min:3},KM:{need:{N:1,P:2},min:1,unique:true},ber:{need:{B:1,P:2},min:4}};
+const otherPieces=['TemR','DB','GH','Ge','Winm','CHEL','KM','ber'];
 let game=null,mode='lobby',selected=null,targets=[],fusionDraft=null,placementChoices=null,pendingPromotion=null,lastMove=null,gmAim=null,peer=null,hostPeer=null,guestPeer=null,guestConn=null,hostConns=new Set(),mySide=null,hostSide=null,roomCode='',roomName='',isHost=false,roomsLocal=[];
 const clone=x=>JSON.parse(JSON.stringify(x));
 function piece(type,side){return {type,side,moveCount:0,stunUntil:0,armed:0};}
@@ -34,7 +34,7 @@ function initialGame(name='연습 대국',white='백',black='흑'){
  whiteBack.forEach((t,x)=>b[9][x]=piece(t,'w'));
  blackBack.forEach((t,x)=>b[0][x]=piece(t,'b'));
  for(let x=0;x<10;x++){b[8][x]=piece('P','w');b[1][x]=piece('P','b');}
- return {board:b,turn:'w',ply:{w:0,b:0},winner:null,log:[],ep:null,portals:[],mines:[],portalCount:{w:0,b:0},mineCount:{w:0,b:0},players:{w:white,b:black},name,turnMoveDone:false,gmState:{w:{ammo:0,reloadStreak:0},b:{ammo:0,reloadStreak:0}},history:[]};
+ return {board:b,turn:'w',ply:{w:0,b:0},winner:null,log:[],ep:null,portals:[],mines:[],portalCount:{w:0,b:0},mineCount:{w:0,b:0},players:{w:white,b:black},name,turnMoveDone:false,bonusMove:null,gmState:{w:{ammo:0,reloadStreak:0},b:{ammo:0,reloadStreak:0}},history:[]};
 }
 function squareName(x,y){return FILES[x]+(10-y);}
 function inBounds(x,y){return x>=0&&x<10&&y>=0&&y<10;}
@@ -66,8 +66,28 @@ function rayMoves(g,x,y,p,dirs,max=9,kind='normal'){
  return out;
 }
 const ORTH=[[1,0],[-1,0],[0,1],[0,-1]],DIAG=[[1,1],[1,-1],[-1,1],[-1,-1]],KNIGHT=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],CAMEL=[[1,3],[3,1],[-1,3],[-3,1],[1,-3],[3,-1],[-1,-3],[-3,-1]];
+function pawnMoves(g,x,y,p,out){
+ const d=p.side==='w'?-1:1,first=p.side==='w'?8:1,ny=y+d;
+ if(inBounds(x,ny)&&!g.board[ny][x]&&!mineAt(g,x,ny)){
+  out.push({x,y:ny});
+  if(y===first&&!g.board[y+2*d][x]&&!mineAt(g,x,y+2*d))out.push({x,y:y+2*d});
+ }
+ for(const dx of [-1,1]){
+  const xx=x+dx;if(!inBounds(xx,ny))continue;const q=g.board[ny][xx];
+  if(q&&q.side!==p.side&&!isProtected(g,q,xx,ny,p.side))out.push({x:xx,y:ny});
+  else if(g.ep&&g.ep.side===p.side&&g.ep.x===xx&&g.ep.y===ny){const captured=g.board[ny-d]?.[xx];if(captured&&captured.type==='P'&&captured.side!==p.side)out.push({x:xx,y:ny,ep:true});}
+ }
+}
+function hasKMAura(g,side,x,y){
+ for(let yy=0;yy<10;yy++)for(let xx=0;xx<10;xx++){const q=g.board[yy][xx];if(q?.type==='KM'&&q.side===side&&Math.abs(xx-x)<=1&&Math.abs(yy-y)<=1)return true;}
+ return false;
+}
+function hasCheerAura(g,side,x,y){
+ for(let yy=0;yy<10;yy++)for(let xx=0;xx<10;xx++){const q=g.board[yy][xx];if(q?.type==='CHEL'&&q.side===side&&Math.abs(xx-x)<=1&&Math.abs(yy-y)<=1)return true;}
+ return false;
+}
 function legalMoves(g,x,y){
- const p=g.board[y]?.[x];if(!p||p.side!==g.turn||g.winner||g.turnMoveDone||isStunned(g,p))return [];
+ const p=g.board[y]?.[x],bonusAllowed=!!(g.bonusMove&&g.bonusMove.side===g.turn&&g.bonusMove.x===x&&g.bonusMove.y===y);if(!p||p.side!==g.turn||g.winner||(g.turnMoveDone&&!bonusAllowed)||isStunned(g,p))return [];
  const t=p.type;let out=[];
  const leap=ds=>ds.forEach(([dx,dy])=>addMove(g,out,x+dx,y+dy,p));
  if(t==='K')leap([...ORTH,...DIAG]);
@@ -76,6 +96,7 @@ function legalMoves(g,x,y){
  else if(t==='R'||t==='gm')out=rayMoves(g,x,y,p,ORTH,t==='gm'?2:9);
  else if(t==='B'||t==='bp')out=rayMoves(g,x,y,p,DIAG,9,t==='bp'?'quiet':'normal');
  else if(t==='N')leap(KNIGHT);
+ else if(t==='KM'){pawnMoves(g,x,y,p,out);leap(KNIGHT);}
  else if(t==='nu'){
   // 눌: 대각선 네 방향마다 3×3 구역의 O 다섯 칸으로 이동하고, 같은 구역의 X 네 칸에 있는 적을 잡는다.
   for(const[dx,dy]of DIAG){
@@ -88,11 +109,7 @@ function legalMoves(g,x,y){
   }
  }
  else if(t==='cm')leap(CAMEL);
- else if(t==='P'){
-  const d=p.side==='w'?-1:1,first=p.side==='w'?8:1,ny=y+d;
-  if(inBounds(x,ny)&&!g.board[ny][x]&&!mineAt(g,x,ny)){out.push({x,y:ny});if(y===first&&!g.board[y+2*d][x]&&!mineAt(g,x,y+2*d))out.push({x,y:y+2*d});}
-  for(const dx of [-1,1]){let xx=x+dx;if(!inBounds(xx,ny))continue;let q=g.board[ny][xx];if(q&&q.side!==p.side&&!isProtected(g,q,xx,ny,p.side))out.push({x:xx,y:ny});else if(g.ep&&g.ep.side===p.side&&g.ep.x===xx&&g.ep.y===ny){const captured=g.board[ny-d]?.[xx];if(captured&&captured.type==='P'&&captured.side!==p.side)out.push({x:xx,y:ny,ep:true});}}
- }
+ else if(t==='P')pawnMoves(g,x,y,p,out);
  else if(t==='pin'||t==='min')out=rayMoves(g,x,y,p,ORTH,2,'quiet');
  else if(t==='gr')out=rayMoves(g,x,y,p,ORTH,9,'ghost');
  else if(t==='el'){
@@ -116,22 +133,43 @@ function legalMoves(g,x,y){
   }
  }
  else if(t==='GH'){
-  for(const[dx,dy]of [...ORTH,...DIAG]){let xx=x+dx,yy=y+dy;while(inBounds(xx,yy)&&!g.board[yy][xx]){xx+=dx;yy+=dy;}if(inBounds(xx,yy)){let lx=xx+dx,ly=yy+dy;if(inBounds(lx,ly))addMove(g,out,lx,ly,p);}}
+  // 그래스호퍼: 비숍 방향으로 최대 4칸(좌표 0~8의 9×9 영역), 또는 나이트 이동.
+  for(const[dx,dy]of DIAG)for(let n=1;n<=4;n++){
+   const xx=x+dx*n,yy=y+dy*n;if(!inBounds(xx,yy)||xx>8||yy>8)break;
+   const q=g.board[yy][xx];if(q?.side===p.side||q&&isProtected(g,q,xx,yy,p.side))break;
+   out.push({x:xx,y:yy});if(q||mineAt(g,xx,yy))break;
+  }
+  leap(KNIGHT);
  }
  else if(t==='DB'){
-  // 기본형: 대각선으로 이동하며 좌우 가장자리에서 반사한다.
-  for(const[dx0,dy]of DIAG){let dx=dx0,xx=x,yy=y;for(let n=1;n<10;n++){let nx=xx+dx,ny=yy+dy;if(!inBounds(nx,ny)){dx=-dx;nx=xx+dx;ny=yy+dy;if(!inBounds(nx,ny))break;}let q=g.board[ny][nx];if(q&&q.side===p.side)break;if(q&&isProtected(g,q,nx,ny,p.side))break;out.push({x:nx,y:ny});if(q||mineAt(g,nx,ny))break;xx=nx;yy=ny;}}
+  // 비숍처럼 대각선으로 이동하며 보드 가장자리에서 단 한 번만 반사한다.
+  for(const[dx0,dy0]of DIAG){let dx=dx0,dy=dy0,xx=x,yy=y,bounced=false;const seen=new Set();
+   for(let n=1;n<=19;n++){
+    let nx=xx+dx,ny=yy+dy;
+    if(!inBounds(nx,ny)){
+     if(bounced)break;
+     if(nx<0||nx>=10)dx=-dx;if(ny<0||ny>=10)dy=-dy;bounced=true;nx=xx+dx;ny=yy+dy;
+     if(!inBounds(nx,ny))break;
+    }
+    const key=nx+','+ny;if(seen.has(key))break;seen.add(key);
+    const q=g.board[ny][nx];if(q&&q.side===p.side)break;if(q&&isProtected(g,q,nx,ny,p.side))break;
+    out.push({x:nx,y:ny});if(q||mineAt(g,nx,ny))break;xx=nx;yy=ny;
+   }
+  }
  }
  else if(t==='TemR'){
   // 대각선 한 칸으로 네 모서리 중 하나에 간 뒤, 그 칸에서 룩처럼 이동.
   for(const[dx,dy]of DIAG){let px=x+dx,py=y+dy;if(!inBounds(px,py)||g.board[py][px])continue;for(const[rx,ry]of ORTH){for(let n=1;n<10;n++){let xx=px+rx*n,yy=py+ry*n;if(!inBounds(xx,yy))break;if(xx===x&&yy===y)continue;let q=g.board[yy][xx];if(q&&q.side===p.side)break;if(q&&isProtected(g,q,xx,yy,p.side))break;out.push({x:xx,y:yy});if(q||mineAt(g,xx,yy))break;}}}
  }
  else if(t==='Ge')leap([...ORTH,...DIAG]);
+ else if(t==='CHEL')leap([...ORTH,...DIAG]);
+ else if(t==='ber')out=rayMoves(g,x,y,p,DIAG);
  else if(t==='Winm')out=rayMoves(g,x,y,p,p.moveCount%2===0?DIAG:ORTH);
  else if(t==='Gou'){
   out=rayMoves(g,x,y,p,ORTH);
   for(const[dx,dy]of ORTH){for(let n=1;n<10;n++){let px=x+dx*n,py=y+dy*n;if(!inBounds(px,py)||g.board[py][px]||mineAt(g,px,py))break;for(const[rx,ry]of ORTH){if(dx*rx+dy*ry!==0)continue;for(let k=1;k<10;k++){let xx=px+rx*k,yy=py+ry*k;if(!inBounds(xx,yy))break;let q=g.board[yy][xx];if(q&&q.side===p.side)break;if(q&&isProtected(g,q,xx,yy,p.side))break;out.push({x:xx,y:yy});if(q||mineAt(g,xx,yy))break;}}}}
  }
+ if(t!=='Q'&&t!=='KM'&&hasKMAura(g,p.side,x,y))leap(KNIGHT);
  return out.filter((m,i,a)=>a.findIndex(z=>z.x===m.x&&z.y===m.y)===i);
 }
 function startTurn(g,side){
@@ -149,10 +187,14 @@ function detonate(g,x,y,moverSide){
   for(let yy=c.y-1;yy<=c.y+1;yy++)for(let xx=c.x-1;xx<=c.x+1;xx++){if(!inBounds(xx,yy))continue;const p=g.board[yy][xx];if(p&&!(p.type==='min'&&p.side===c.side)){const add=p.side===moverSide?2:1;p.stunUntil=Math.max(p.stunUntil,(g.ply[p.side]||0)+add);}const mi=g.mines.find(m=>m.x===xx&&m.y===yy);if(mi)queue.push({x:xx,y:yy,side:mi.side});}
  }
 }
-function switchTurn(g,side){if(g.turn!==side||g.winner)return {ok:false,why:'현재 차례가 아닙니다.'};if(!g.turnMoveDone)return {ok:false,why:'먼저 기물 이동·합체 또는 건 마스터 행동을 해야 턴을 넘길 수 있습니다.'};pushHistory(g);g.ply[side]++;g.turn=side==='w'?'b':'w';if(g.ep&&g.ep.side!==g.turn)g.ep=null;g.turnMoveDone=false;g.log.push({side,text:'턴 넘기기'});startTurn(g,g.turn);return {ok:true};}
-function pushHistory(g){g.history.push(clone({board:g.board,turn:g.turn,ply:g.ply,winner:g.winner,log:g.log,ep:g.ep,portals:g.portals,mines:g.mines,portalCount:g.portalCount,mineCount:g.mineCount,players:g.players,turnMoveDone:g.turnMoveDone,gmState:g.gmState}));if(g.history.length>120)g.history.shift();}
+function switchTurn(g,side){if(g.turn!==side||g.winner)return {ok:false,why:'현재 차례가 아닙니다.'};if(!g.turnMoveDone)return {ok:false,why:'먼저 기물 이동·합체 또는 건 마스터 행동을 해야 턴을 넘길 수 있습니다.'};pushHistory(g);g.ply[side]++;g.turn=side==='w'?'b':'w';if(g.ep&&g.ep.side!==g.turn)g.ep=null;g.turnMoveDone=false;g.bonusMove=null;g.log.push({side,text:'턴 넘기기'});startTurn(g,g.turn);return {ok:true};}
+function pushHistory(g){g.history.push(clone({board:g.board,turn:g.turn,ply:g.ply,winner:g.winner,log:g.log,ep:g.ep,portals:g.portals,mines:g.mines,portalCount:g.portalCount,mineCount:g.mineCount,players:g.players,turnMoveDone:g.turnMoveDone,bonusMove:g.bonusMove,gmState:g.gmState}));if(g.history.length>120)g.history.shift();}
 function makeMove(g,from,to,side,promo){
- if(g.winner||g.turn!==side)return {ok:false,why:'차례가 아닙니다.'};if(g.turnMoveDone)return {ok:false,why:'일반 이동은 한 턴에 한 번만 가능합니다. 특수 스킬을 사용하거나 턴을 넘기세요.'};const p=g.board[from.y][from.x];if(!p||p.side!==side)return {ok:false,why:'기물을 선택하세요.'};
+ if(g.winner||g.turn!==side)return {ok:false,why:'차례가 아닙니다.'};
+ const isBonusMove=!!(g.turnMoveDone&&g.bonusMove&&g.bonusMove.side===side&&g.bonusMove.x===from.x&&g.bonusMove.y===from.y);
+ if(g.turnMoveDone&&!isBonusMove)return {ok:false,why:'일반 이동은 한 턴에 한 번만 가능합니다. 단, 응원단장 범위의 기물은 두 번째 이동을 할 수 있습니다.'};
+ const p=g.board[from.y]?.[from.x];if(!p||p.side!==side)return {ok:false,why:'기물을 선택하세요.'};
+ const gainsBonus=!g.turnMoveDone&&hasCheerAura(g,side,from.x,from.y);
  const m=legalMoves(g,from.x,from.y).find(z=>z.x===to.x&&z.y===to.y);if(!m)return {ok:false,why:'이동할 수 없는 칸입니다.'};
  pushHistory(g);let captured=g.board[to.y][to.x];
  if(m.ep){captured=g.board[from.y][to.x];g.board[from.y][to.x]=null;}
@@ -163,19 +205,21 @@ function makeMove(g,from,to,side,promo){
   if(hit&&hit.side!==side){if(hit.type==='K'||hit.type==='gm')g.winner=side==='w'?'백 승리 · 킹 포획':'흑 승리 · 킹 포획';g.board[a.y][a.x]=null;}
  }
  g.board[from.y][from.x]=null;g.board[to.y][to.x]=p;
- const wasPawn=p.type==='P';g.ep=null;if(wasPawn&&Math.abs(to.y-from.y)===2)g.ep={x:to.x,y:(to.y+from.y)/2,side:side==='w'?'b':'w'};
- if(wasPawn&&(to.y===0||to.y===9))p.type=promo||'Q';
+ const wasPawn=p.type==='P',canPromote=p.type==='P'||p.type==='ber';g.ep=null;if(wasPawn&&Math.abs(to.y-from.y)===2)g.ep={x:to.x,y:(to.y+from.y)/2,side:side==='w'?'b':'w'};
+ if(canPromote&&(to.y===0||to.y===9)){const allowed=p.type==='ber'?['Q','R','B']:['Q','R','B','N'];p.type=allowed.includes(promo)?promo:'Q';}
  p.moveCount++;
  if(p.type==='bp'&&p.armed===0)p.armed=3;
  if(mineAt(g,to.x,to.y))detonate(g,to.x,to.y,side);
- // Mine reached while crossing a sliding path: the ray generator stops there; the mover remains on it.
- if(p.type==='gm')ensureGMState(g,side).reloadStreak=0;g.log.push({side,text:m.ep?'앙파상 · '+squareName(from.x,from.y)+'×'+squareName(to.x,to.y):LABEL[p.type]+' '+squareName(from.x,from.y)+'→'+squareName(to.x,to.y)});g.turnMoveDone=true;
+ // 지뢰 칸은 이동 경로 생성 단계에서 멈추며, 도착한 기물은 지뢰 효과를 받는다.
+ if(p.type==='gm')ensureGMState(g,side).reloadStreak=0;g.log.push({side,text:m.ep?'앙파상 · '+squareName(from.x,from.y)+'×'+squareName(to.x,to.y):LABEL[p.type]+' '+squareName(from.x,from.y)+'→'+squareName(to.x,to.y)});
+ g.turnMoveDone=true;g.bonusMove=isBonusMove?null:(gainsBonus?{x:to.x,y:to.y,side}:null);
  return {ok:true};
 }
 function materialPoints(p){return VALUE[p.type]??0;}
 function manhattanToKing(g,side,x,y){const k=findKing(g,side);return k?Math.abs(x-k.x)+Math.abs(y-k.y):Infinity;}
-function fusionOptions(g,type,side){const r=RECIPES[type];if(g.turnMoveDone)return {ok:false,why:'이미 일반 수를 두었습니다. 특수 스킬을 쓰거나 턴을 넘기세요.'};if(!r)return {ok:false,why:'아직 재료 규칙이 정리되지 않은 기물입니다.'};if(g.ply[side]+1<r.min)return {ok:false,why:r.min+'수부터 합체할 수 있습니다.'};if(r.queen&&!g.board.flat().some(p=>p?.side===side&&p.type==='Q'))return {ok:false,why:'퀸이 판 위에 있어야 합체할 수 있습니다.'};return {ok:true,need:r.need};}
-function candidatesForFusion(g,coords,side){
+function fusionOptions(g,type,side){const r=RECIPES[type];if(g.turnMoveDone)return {ok:false,why:'이미 일반 수를 두었습니다. 특수 스킬을 쓰거나 턴을 넘기세요.'};if(!r)return {ok:false,why:'아직 재료 규칙이 정리되지 않은 기물입니다.'};if(g.ply[side]+1<r.min)return {ok:false,why:r.min+'수부터 합체할 수 있습니다.'};if(r.queen&&!g.board.flat().some(p=>p?.side===side&&p.type==='Q'))return {ok:false,why:'퀸이 판 위에 있어야 합체할 수 있습니다.'};if(r.unique&&g.board.flat().some(p=>p?.type===type))return {ok:false,why:'이 기물은 체스판에 하나만 존재할 수 있습니다.'};return {ok:true,need:r.need};}
+function candidatesForFusion(g,coords,side,type){
+ if(type==='CHEL'){const pos={x:3,y:6},occupant=g.board[pos.y][pos.x];return !occupant||coords.some(c=>c.x===pos.x&&c.y===pos.y)?[pos]:[];}
  let max=-Infinity;for(const c of coords){const p=g.board[c.y][c.x];max=Math.max(max,materialPoints(p));}let c=coords.filter(a=>materialPoints(g.board[a.y][a.x])===max);let d=Math.min(...c.map(a=>manhattanToKing(g,side,a.x,a.y)));c=c.filter(a=>manhattanToKing(g,side,a.x,a.y)===d);return c;
 }
 function completeFusion(g,type,coords,side,chosen){
@@ -184,8 +228,8 @@ function completeFusion(g,type,coords,side,chosen){
  const r=RECIPES[type];if(!Array.isArray(coords)||coords.length!==Object.values(r.need).reduce((a,b)=>a+b,0)||coords.some(c=>!c||!Number.isInteger(c.x)||!Number.isInteger(c.y)||!inBounds(c.x,c.y)||!g.board[c.y][c.x]||g.board[c.y][c.x].side!==side||!['P','N','B','R','Q','K'].includes(g.board[c.y][c.x].type)))return {ok:false,why:'재료가 올바르지 않습니다.'};
  if(new Set(coords.map(c=>c.x+','+c.y)).size!==coords.length)return {ok:false,why:'같은 칸을 두 번 선택할 수 없습니다.'};
  const got={};coords.forEach(c=>{let t=g.board[c.y][c.x].type;got[t]=(got[t]||0)+1;});if(Object.keys(r.need).some(t=>got[t]!==r.need[t])||Object.keys(got).some(t=>got[t]!==r.need[t]))return {ok:false,why:'선택한 재료 종류나 개수가 맞지 않습니다.'};
- const spots=candidatesForFusion(g,coords,side);const pos=chosen||spots[0];if(!spots.some(a=>a.x===pos.x&&a.y===pos.y))return {ok:false,why:'합체 위치가 조건에 맞지 않습니다.'};
- pushHistory(g);for(const c of coords)g.board[c.y][c.x]=null;let n=piece(type,side);if(type==='bp')n.armed=3;g.board[pos.y][pos.x]=n;g.log.push({side,text:'합체 · '+LABEL[type]+' 생성'});g.turnMoveDone=true;return {ok:true};
+ const spots=candidatesForFusion(g,coords,side,type);if(!spots.length)return {ok:false,why:type==='CHEL'?'D4가 비어 있어야 응원단장을 생성할 수 있습니다.':'합체할 위치가 없습니다.'};const pos=chosen||spots[0];if(!spots.some(a=>a.x===pos.x&&a.y===pos.y))return {ok:false,why:'합체 위치가 조건에 맞지 않습니다.'};
+ pushHistory(g);for(const c of coords)g.board[c.y][c.x]=null;let n=piece(type,side);if(type==='bp')n.armed=3;g.board[pos.y][pos.x]=n;g.log.push({side,text:'합체 · '+LABEL[type]+' 생성'+(type==='CHEL'?' · D4 배치':'')});g.turnMoveDone=true;g.bonusMove=null;return {ok:true};
 }
 function ensureGMState(g,side){
  if(!g.gmState)g.gmState={w:{ammo:0,reloadStreak:0},b:{ammo:0,reloadStreak:0}};
@@ -328,7 +372,7 @@ function renderGame(){if(!G)return;selected=null;targets=[];gmAim=null;const hos
  const canHostDelete=host,joinInfo=online?(mySide==='spectator'?'관전자':mySide==='w'?'백 플레이어':'흑 플레이어'):'로컬 대국';
  setScreen(`<div class="game"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">${escapeHtml(G.name)}</div><div class="note">${online?'방 코드: ':'모드: '}${online?`<span class="code">${roomCode}</span>`:'한 기기에서 두기'}</div></div><div class="gameHeadActions"><button class="btn small" id="copyInvite">초대 링크 복사</button><button class="btn small" id="backLobby">로비</button>${canHostDelete?'<button class="btn small danger" id="deleteRoom">방 삭제</button>':''}</div></div>
  <div class="note">백은 아래쪽 · a1 포탈 설치자 · j1 마비 지뢰 설치자</div><div class="seatbar"><div class="seat"><i class="dot white"></i><b>${escapeHtml(playerName('w'))}</b>${G.turn==='w'&&!G.winner?' · 차례':''}</div><div class="seat"><i class="dot black"></i><b>${escapeHtml(playerName('b'))}</b>${G.turn==='b'&&!G.winner?' · 차례':''}</div></div><div class="boardWrap"><div class="board" id="board">${rows}</div><div class="overlay hidden" id="modalOverlay"><div class="modal" id="modalContent"></div></div></div></section>
- <aside class="side"><section class="panel stack"><div class="status">${escapeHtml(status)}</div><div class="statusText">${escapeHtml(joinInfo)} · 체크 없음 · 킹 포획으로 승리</div><div class="divider"></div><div class="actions"><select id="fusionType" class="codeInput" aria-label="합체 기물 선택"><option value="bp">비숍 폭탄</option><option value="gr">고스트 룩</option><option value="el">악어</option><option value="cm">낙타</option><option value="amaz">아마존</option><option value="pin">포탈 설치자</option><option value="min">마비 지뢰 설치자</option><option value="Gou">鉤行</option><option value="nu">눌</option><option value="gm">건 마스터</option></select><button class="btn primary" id="fusionBtn" ${!myTurn||G.winner||G.turnMoveDone?'disabled':''}>합체</button></div><button class="btn primary" id="endTurnBtn" ${!myTurn||G.winner||!G.turnMoveDone?'disabled':''}>턴 넘기기</button><div class="turnHint">${G.turnMoveDone?'행동 완료 · 특수 스킬을 더 사용한 뒤 턴을 넘기세요.':'먼저 이동·합체 또는 건 마스터 행동을 해야 턴을 넘길 수 있습니다.'}</div><div class="actions"><button class="btn danger" id="resignBtn" ${!online||!myTurn||G.winner?'disabled':''}>기권</button></div><div id="actionHelp" class="note">기물을 선택하면 이동할 수 있는 칸이 표시됩니다.</div>${online?`<div class="hint">${mySide==='spectator'?'관전 중입니다.':myTurn?'내 차례입니다.':'상대 차례를 기다리는 중입니다.'}</div>`:''}</section>
+ <aside class="side"><section class="panel stack"><div class="status">${escapeHtml(status)}</div><div class="statusText">${escapeHtml(joinInfo)} · 체크 없음 · 킹 포획으로 승리</div><div class="divider"></div><div class="actions"><select id="fusionType" class="codeInput" aria-label="합체 기물 선택"><option value="bp">비숍 폭탄</option><option value="gr">고스트 룩</option><option value="el">악어</option><option value="cm">낙타</option><option value="amaz">아마존</option><option value="pin">포탈 설치자</option><option value="min">마비 지뢰 설치자</option><option value="Gou">鉤行</option><option value="nu">눌</option><option value="Ge">제네럴</option><option value="Winm">윈드밀</option><option value="TemR">템페스트 룩</option><option value="DB">바운싱 비숍</option><option value="GH">그래스호퍼</option><option value="CHEL">응원단장</option><option value="KM">기사단장</option><option value="ber">신자</option><option value="gm">건 마스터</option></select><button class="btn primary" id="fusionBtn" ${!myTurn||G.winner||G.turnMoveDone?'disabled':''}>합체</button></div><button class="btn primary" id="endTurnBtn" ${!myTurn||G.winner||!G.turnMoveDone?'disabled':''}>턴 넘기기</button><div class="turnHint">${G.bonusMove?'응원단장 효과 · 같은 기물로 두 번째 이동을 할 수 있습니다.':G.turnMoveDone?'행동 완료 · 특수 스킬을 더 사용한 뒤 턴을 넘기세요.':'먼저 이동·합체 또는 건 마스터 행동을 해야 턴을 넘길 수 있습니다.'}</div><div class="actions"><button class="btn danger" id="resignBtn" ${!online||!myTurn||G.winner?'disabled':''}>기권</button></div><div id="actionHelp" class="note">기물을 선택하면 이동할 수 있는 칸이 표시됩니다.</div>${online?`<div class="hint">${mySide==='spectator'?'관전 중입니다.':myTurn?'내 차례입니다.':'상대 차례를 기다리는 중입니다.'}</div>`:''}</section>
  <section class="panel stack"><h2>합체 재료</h2><div id="fusionProgressContent" class="skillCard"><p class="note">합체할 기물을 선택하고 합체 버튼을 누르면 필요한 재료가 크게 표시됩니다.</p></div></section>
  <section class="panel stack"><h2>선택한 기물 스킬</h2><div id="pieceSkillBody" class="skillCard"><p class="note">체스판에서 기물을 선택하면 이동 방식과 사용할 수 있는 스킬이 여기에 표시됩니다.</p></div></section>
  <section class="panel stack"><h2>기보</h2><div class="moveLog" id="moveLog">${G.log.length?G.log.map((m,i)=>i%2===0?`<span class="n">${Math.floor(i/2)+1}.</span><span>${m.side==='w'?'백':'흑'} ${escapeHtml(m.text)}</span><span></span>`:`<span class="n"></span><span></span><span>${m.side==='b'?'흑':'백'} ${escapeHtml(m.text)}</span>`).join(''):'<p class="note">아직 둔 수가 없습니다.</p>'}</div><button class="btn small" id="undoBtn" ${online||!G.history.length?'disabled':''}>한 수 무르기</button></section>
@@ -348,7 +392,7 @@ function onSquare(x,y){if(!G||G.winner)return;const myTurn=mode==='local'||(mySi
   highlight();return;
  }
  if(fusionDraft){if(!myTurn){toast('내 차례가 아닙니다.');return;}handleFusionSquare(x,y);return;}
- if(myTurn&&selected&&targets.some(m=>m.x===x&&m.y===y)){const src={...selected};let promo=null;const mover=G.board[src.y][src.x];if(mover.type==='P'&&(y===0||y===9)){promo=prompt('승급할 기물: Q(퀸), R(룩), B(비숍), N(나이트)','Q')?.toUpperCase()||'Q';if(!['Q','R','B','N'].includes(promo))promo='Q';}requestAction({type:'move',from:src,to:{x,y},promo});selected=null;targets=[];highlight();return;}
+ if(myTurn&&selected&&targets.some(m=>m.x===x&&m.y===y)){const src={...selected};let promo=null;const mover=G.board[src.y][src.x];if((mover.type==='P'||mover.type==='ber')&&(y===0||y===9)){const allowed=mover.type==='ber'?['Q','R','B']:['Q','R','B','N'];promo=prompt(mover.type==='ber'?'신자 승급: Q(퀸), R(룩), B(비숍) · 나이트 제외':'승급할 기물: Q(퀸), R(룩), B(비숍), N(나이트)','Q')?.toUpperCase()||'Q';if(!allowed.includes(promo))promo='Q';}requestAction({type:'move',from:src,to:{x,y},promo});selected=null;targets=[];highlight();return;}
  if(p){selected={x,y};targets=myTurn&&p.side===G.turn?legalMoves(G,x,y):[];highlight();return;}
  if(!myTurn){selected=null;targets=[];highlight();return;}
  selected=null;targets=[];highlight();}
@@ -368,19 +412,23 @@ const PIECE_SKILLS={
  el:{move:'첫 이동은 킹처럼 한 칸 이동합니다. 이후 이동은 악어의 순환 이동을 사용합니다.',skill:'두 번째·세 번째 이동은 이동 경로의 지정된 칸도 공격합니다. 세 번의 이동 주기로 패턴이 반복됩니다.'},
  cm:{move:'낙타처럼 1×3 또는 3×1 칸으로 뛰어넘어 이동합니다.',skill:'별도의 버튼형 스킬은 없습니다.'},
  amaz:{move:'퀸처럼 8방향으로 이동하고 나이트처럼 뛰어넘을 수도 있습니다.',skill:'별도의 특수 스킬은 없습니다.'},
- GH:{move:'8방향 직선에서 첫 번째 장애물을 뛰어넘어 바로 다음 칸으로 이동합니다.',skill:'그래스호퍼의 도약 이동이 특수 능력입니다.'},
- DB:{move:'대각선으로 이동하며 보드 가장자리에서 반사됩니다.',skill:'가장자리 반사 이동이 특수 능력입니다.'},
+ GH:{move:'비숍처럼 대각선으로 최대 4칸 이동하고, 나이트처럼도 이동합니다. 비숍 이동은 9×9 영역으로 제한됩니다.',skill:'비숍 행마와 나이트 행마를 함께 사용합니다.'},
+ DB:{move:'비숍처럼 대각선으로 이동하며, 보드 가장자리에 닿으면 한 번만 튕깁니다.',skill:'가장자리에서 단 한 번 방향을 바꾸는 반사 이동입니다. 체스판에 최대 한 개만 존재할 수 있습니다.'},
  TemR:{move:'대각선으로 인접한 경유 칸으로 간 뒤, 그 지점에서 룩처럼 이동합니다.',skill:'경유 후 직선 이동이 특수 능력입니다.'},
- Ge:{move:'상하좌우와 대각선으로 한 칸 이동합니다.',skill:'별도의 특수 스킬은 없습니다.'},
+ Ge:{move:'킹처럼 상하좌우와 대각선으로 한 칸 이동합니다.',skill:'룩을 뒤집은 기물 모양입니다.'},
  Winm:{move:'이동할 때마다 비숍과 룩의 이동 방식을 번갈아 사용합니다. 첫 이동은 비숍 방식입니다.',skill:'비숍/룩 행마 전환이 특수 능력입니다.'},
  Gou:{move:'룩처럼 이동하다가 중간에 90도로 꺾어 다시 룩처럼 이동할 수 있습니다.',skill:'방향을 꺾어 이어 가는 연속 룩 이동이 특수 능력입니다.'},
- nu:{move:'네 대각선 방향마다 3×3 구역의 O 표시 다섯 칸 중 하나로 이동합니다.',skill:'이동한 방향의 3×3 구역에서 X 표시 네 칸에 있는 상대 기물을 모두 잡습니다. X 칸으로는 이동할 수 없고, 아군 기물은 잡지 않습니다.'}
+ nu:{move:'네 대각선 방향마다 3×3 구역의 O 표시 다섯 칸 중 하나로 이동합니다.',skill:'이동한 방향의 3×3 구역에서 X 표시 네 칸에 있는 상대 기물을 모두 잡습니다. X 칸으로는 이동할 수 없고, 아군 기물은 잡지 않습니다.'},
+ CHEL:{move:'킹처럼 8방향으로 한 칸 이동합니다.',skill:'D4에서 생성됩니다. 자신 주변 3×3 안의 아군 기물은 같은 기물로 한 턴에 두 번 이동할 수 있습니다.'},
+ KM:{move:'폰처럼 전진·대각선 포획을 하고, 나이트처럼도 이동합니다.',skill:'주변 3×3 안의 아군 기물(퀸 제외)은 나이트 이동을 추가로 얻습니다. 체스판 전체에 하나만 존재할 수 있습니다.'},
+ ber:{move:'비숍처럼 대각선으로 이동합니다.',skill:'상대 진영 끝줄에 도달하면 승급할 수 있습니다. 승급 대상은 퀸·룩·비숍이며 나이트는 제외됩니다.'}
 };
 function renderPieceSkillPanel(){
  const box=$('pieceSkillBody');if(!box||!G)return;
  if(!selected){box.innerHTML='<p class="note">체스판에서 기물을 선택하면 이동 방식과 사용할 수 있는 스킬이 여기에 표시됩니다.</p>';return;}
  const p=G.board[selected.y]?.[selected.x];if(!p){box.innerHTML='<p class="note">선택한 기물이 없습니다.</p>';return;}
  const info=PIECE_SKILLS[p.type]||{move:'이동 규칙 설명을 준비 중입니다.',skill:'등록된 특수 스킬 설명이 없습니다.'};
+ const auraNotes=[];if(hasCheerAura(G,p.side,selected.x,selected.y))auraNotes.push('응원단장 범위: 이번 턴에 이 기물의 두 번째 이동 가능');if(p.type!=='Q'&&hasKMAura(G,p.side,selected.x,selected.y))auraNotes.push('기사단장 범위: 나이트 이동 추가');
  const canAct=p.side===G.turn&&(mode==='local'||(mySide&&mySide===p.side&&mySide!=='spectator'))&&!G.winner&&!isStunned(G,p);
  let actions='';
  if(p.type==='pin'){
@@ -411,7 +459,7 @@ function renderPieceSkillPanel(){
  }
  const status=p.side===G.turn?'현재 차례의 기물':'상대 기물 · 정보 보기';
  const stunned=isStunned(G,p);
- box.innerHTML='<div class="skillHeading"><div class="skillGlyph '+(!['K','Q','R','B','N','P'].includes(p.type)?'flipped':'')+'">'+(GLYPH[p.type]||p.type)+'</div><div><div class="skillTitle">'+escapeHtml(LABEL[p.type]||p.type)+'</div><div class="skillSub">'+(p.side==='w'?'백':'흑')+' · '+squareName(selected.x,selected.y)+' · '+status+'</div></div></div><div class="skillSection"><b>이동 방식</b><p>'+escapeHtml(info.move)+'</p></div><div class="skillSection"><b>스킬 / 특성</b><p>'+escapeHtml(info.skill)+'</p></div>'+(stunned?'<p class="skillSub">현재 마비 상태라 행동할 수 없습니다.</p>':'')+(actions?'<div class="divider"></div>'+actions:'');
+ box.innerHTML='<div class="skillHeading"><div class="skillGlyph '+(!['K','Q','R','B','N','P'].includes(p.type)?'flipped':'')+'">'+(GLYPH[p.type]||p.type)+'</div><div><div class="skillTitle">'+escapeHtml(LABEL[p.type]||p.type)+'</div><div class="skillSub">'+(p.side==='w'?'백':'흑')+' · '+squareName(selected.x,selected.y)+' · '+status+'</div></div></div><div class="skillSection"><b>이동 방식</b><p>'+escapeHtml(info.move)+'</p></div><div class="skillSection"><b>스킬 / 특성</b><p>'+escapeHtml(info.skill)+'</p></div>'+(auraNotes.length?'<div class="skillSection"><b>주변 효과</b><p>'+escapeHtml(auraNotes.join(' · '))+'</p></div>':'')+(stunned?'<p class="skillSub">현재 마비 상태라 행동할 수 없습니다.</p>':'')+(actions?'<div class="divider"></div>'+actions:'');
  const portalBtn=$('skillPortal');if(portalBtn)portalBtn.onclick=()=>specialInstall('pin');
  const mineBtn=$('skillMine');if(mineBtn)mineBtn.onclick=()=>specialInstall('min');
  const bombBtn=$('skillBomb');if(bombBtn)bombBtn.onclick=()=>specialBomb();
@@ -509,7 +557,7 @@ function renderFusionProgress(){
  const clear=$('clearFusionSelection');if(clear)clear.onclick=()=>{fusionDraft.coords=[];highlight();};
  const cancel=$('cancelFusionSelection');if(cancel)cancel.onclick=()=>{fusionDraft=null;selected=null;targets=[];highlight();};
 }
-function handleFusionSquare(x,y){const p=G.board[y][x],need=fusionDraft.need,coords=fusionDraft.coords;if(coords.some(c=>c.x===x&&c.y===y)){fusionDraft.coords=coords.filter(c=>c.x!==x||c.y!==y);highlight();return;}if(!p||p.side!==G.turn||!['P','N','B','R','Q','K'].includes(p.type)){toast('합체 재료가 될 기본 기물을 선택하세요.');return;}const required=Object.keys(need).reduce((n,t)=>n+need[t],0),count=coords.filter(c=>c.type===p.type).length;if(count>=(need[p.type]||0)){toast('이 종류의 재료는 더 선택할 수 없습니다.');return;}coords.push({x,y,type:p.type});highlight();if(coords.length<required)return;const spots=candidatesForFusion(G,coords,G.turn);if(spots.length===1){const action={type:'fusion',piece:fusionDraft.type,coords:coords.map(({x,y})=>({x,y})),pos:spots[0]};fusionDraft=null;requestAction(action);}else{showPlacement(spots);}}
+function handleFusionSquare(x,y){const p=G.board[y][x],need=fusionDraft.need,coords=fusionDraft.coords;if(coords.some(c=>c.x===x&&c.y===y)){fusionDraft.coords=coords.filter(c=>c.x!==x||c.y!==y);highlight();return;}if(!p||p.side!==G.turn||!['P','N','B','R','Q','K'].includes(p.type)){toast('합체 재료가 될 기본 기물을 선택하세요.');return;}const required=Object.keys(need).reduce((n,t)=>n+need[t],0),count=coords.filter(c=>c.type===p.type).length;if(count>=(need[p.type]||0)){toast('이 종류의 재료는 더 선택할 수 없습니다.');return;}coords.push({x,y,type:p.type});highlight();if(coords.length<required)return;const spots=candidatesForFusion(G,coords,G.turn,fusionDraft.type);if(!spots.length){toast(fusionDraft.type==='CHEL'?'D4가 차 있어 응원단장을 생성할 수 없습니다. D4를 비운 뒤 다시 합체하세요.':'합체할 위치가 없습니다.');fusionDraft=null;highlight();return;}if(spots.length===1){const action={type:'fusion',piece:fusionDraft.type,coords:coords.map(({x,y})=>({x,y})),pos:spots[0]};fusionDraft=null;requestAction(action);}else{showPlacement(spots);}}
 function showPlacement(spots){const content=$('modalContent');content.innerHTML='<h3>합체 위치 선택</h3><p class="note">기물 점수와 킹까지의 거리 기준으로 남은 후보입니다.</p><div class="modalChoices">'+spots.map((p,i)=>`<button class="btn primary" data-place="${i}">${squareName(p.x,p.y)}</button>`).join('')+'</div><button class="btn" id="cancelPlacement">취소</button>';$('modalOverlay').classList.remove('hidden');content.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{const pos=spots[+b.dataset.place];$('modalOverlay').classList.add('hidden');const action={type:'fusion',piece:fusionDraft.type,coords:fusionDraft.coords.map(({x,y})=>({x,y})),pos};fusionDraft=null;requestAction(action);});$('cancelPlacement').onclick=()=>{$('modalOverlay').classList.add('hidden');fusionDraft=null;highlight();};}
 function specialInstall(which){if(!selected){toast(which==='pin'?'포탈 설치자를 먼저 선택하세요.':'마비 지뢰 설치자를 먼저 선택하세요.');return;}const p=G.board[selected.y][selected.x];if(!p||p.type!==which||p.side!==G.turn){toast('해당 설치자를 선택하세요.');return;}requestAction({type:which==='pin'?'portal':'mine',x:selected.x,y:selected.y});selected=null;targets=[];highlight();}
 function specialBomb(){if(!selected){toast('비숍 폭탄을 먼저 선택하세요.');return;}const p=G.board[selected.y][selected.x];if(p?.type!=='bp'){toast('비숍 폭탄을 선택하세요.');return;}requestAction({type:'explode',x:selected.x,y:selected.y});selected=null;targets=[];highlight();}

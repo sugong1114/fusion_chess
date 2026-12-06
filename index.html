@@ -19,10 +19,10 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const FILES='abcdefghij';
-const GLYPH={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟︎',pin:'⌁',min:'⌖',bp:'♗',gm:'⚙',gr:'♖',el:'♟',cm:'♘',amaz:'♕',GH:'♘',DB:'♗',TemR:'♜',Ge:'♛',Winm:'✣',Gou:'鉤行',nu:'눌'};
+const GLYPH={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟︎',pin:'⌁',min:'⌖',bp:'♗',gm:'⚙',gr:'♖',el:'♘',cm:'♘',amaz:'♕',GH:'♘',DB:'♗',TemR:'♜',Ge:'♛',Winm:'✣',Gou:'鉤行',nu:'눌'};
 const LABEL={K:'킹',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',pin:'포탈 설치자',min:'마비 지뢰 설치자',bp:'비숍 폭탄',gm:'건 마스터',gr:'고스트 룩',el:'악어',cm:'낙타',amaz:'아마존',GH:'그래스호퍼',DB:'바운싱 비숍',TemR:'템페스트 룩',Ge:'제네럴',Winm:'윈드밀',Gou:'鉤行',nu:'눌'};
 const VALUE={P:1,N:3,B:3,R:5,Q:9,K:Infinity,pin:3,min:3,bp:5,gm:Infinity,gr:4,el:6,cm:3,amaz:15};
-const RECIPES={bp:{need:{B:1,P:2},min:1},gr:{need:{R:1,P:2},min:1},el:{need:{N:1,P:3},min:1},cm:{need:{N:2},min:1},amaz:{need:{Q:1,N:1},min:7},pin:{need:{P:2},min:1,queen:true},min:{need:{P:2},min:1,queen:true},Gou:{need:{R:2,Q:2,N:2},min:1},nu:{need:{R:1,P:2},min:1}};
+const RECIPES={bp:{need:{B:1,P:2},min:1},gr:{need:{R:1,P:2},min:1},el:{need:{N:1,P:3},min:1},cm:{need:{N:2},min:1},amaz:{need:{Q:1,N:1},min:7},pin:{need:{P:2},min:1,queen:true},min:{need:{P:2},min:1,queen:true},Gou:{need:{R:2,Q:2,N:2},min:9},nu:{need:{R:1,P:2},min:1}};
 const otherPieces=['TemR','DB','GH','Ge','Winm'];
 let game=null,mode='lobby',selected=null,targets=[],fusionDraft=null,placementChoices=null,pendingPromotion=null,lastMove=null,gmAim=null,peer=null,hostPeer=null,guestPeer=null,guestConn=null,hostConns=new Set(),mySide=null,hostSide=null,roomCode='',roomName='',isHost=false,roomsLocal=[];
 const clone=x=>JSON.parse(JSON.stringify(x));

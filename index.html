@@ -412,9 +412,9 @@ function renderPieceSkillPanel(){
  const shotgunBtn=$('gmShotgunBtn');if(shotgunBtn)shotgunBtn.onclick=()=>beginGmAim('shotgun');
  const machinegunBtn=$('gmMachinegunBtn');if(machinegunBtn)machinegunBtn.onclick=()=>beginGmAim('machinegun');
  const fireAimBtn=$('gmAimFire');if(fireAimBtn)fireAimBtn.onclick=()=>{const aim=gmAim;if(!aim?.target)return;gmAim=null;selected=null;targets=[];requestAction({type:'gmFire',weapon:aim.weapon,x:aim.target.x,y:aim.target.y});};
- const cancelAimBtn=$('gmAimCancel');if(cancelAimBtn)cancelAimBtn.onclick=()=>{gmAim=null;highlight();};
+ const cancelAimBtn=$('gmAimCancel');if(cancelAimBtn)cancelAimBtn.onclick=()=>{gmAim=null;targets=selected&&G.board[selected.y]?.[selected.x]?.type==='gm'?legalMoves(G,selected.x,selected.y):[];highlight();};
 }
-function beginGmAim(weapon){if(!selected||G.board[selected.y]?.[selected.x]?.type!=='gm'){toast('건 마스터를 먼저 선택하세요.');return;}gmAim={weapon,target:null};$('actionHelp').textContent='체스판에서 조준할 방향 또는 착탄 칸을 선택하세요. 가능한 칸과 예상 공격 범위가 표시됩니다.';highlight();}
+function beginGmAim(weapon){if(!selected||G.board[selected.y]?.[selected.x]?.type!=='gm'){toast('건 마스터를 먼저 선택하세요.');return;}gmAim={weapon,target:null};targets=[];$('actionHelp').textContent='체스판에서 조준할 방향 또는 착탄 칸을 선택하세요. 가능한 칸과 예상 공격 범위가 표시됩니다.';highlight();}
 
 function gmAimOptions(g,gm,weapon){
  const options=[];

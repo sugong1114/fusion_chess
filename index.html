@@ -80,7 +80,7 @@ function legalMoves(g,x,y){
  else if(t==='P'){
   const d=p.side==='w'?-1:1,first=p.side==='w'?8:1,ny=y+d;
   if(inBounds(x,ny)&&!g.board[ny][x]&&!mineAt(g,x,ny)){out.push({x,y:ny});if(y===first&&!g.board[y+2*d][x]&&!mineAt(g,x,y+2*d))out.push({x,y:y+2*d});}
-  for(const dx of [-1,1]){let xx=x+dx;if(!inBounds(xx,ny))continue;let q=g.board[ny][xx];if(q&&q.side!==p.side&&!isProtected(g,q,xx,ny,p.side))out.push({x:xx,y:ny});else if(g.ep&&g.ep.x===xx&&g.ep.y===ny)out.push({x:xx,y:ny,ep:true});}
+  for(const dx of [-1,1]){let xx=x+dx;if(!inBounds(xx,ny))continue;let q=g.board[ny][xx];if(q&&q.side!==p.side&&!isProtected(g,q,xx,ny,p.side))out.push({x:xx,y:ny});else if(g.ep&&g.ep.side===p.side&&g.ep.x===xx&&g.ep.y===ny){const captured=g.board[ny-d]?.[xx];if(captured&&captured.type==='P'&&captured.side!==p.side)out.push({x:xx,y:ny,ep:true});}}
  }
  else if(t==='pin'||t==='min')out=rayMoves(g,x,y,p,ORTH,2,'quiet');
  else if(t==='gr')out=rayMoves(g,x,y,p,ORTH,9,'ghost');
@@ -138,7 +138,7 @@ function detonate(g,x,y,moverSide){
   for(let yy=c.y-1;yy<=c.y+1;yy++)for(let xx=c.x-1;xx<=c.x+1;xx++){if(!inBounds(xx,yy))continue;const p=g.board[yy][xx];if(p&&!(p.type==='min'&&p.side===c.side)){const add=p.side===moverSide?2:1;p.stunUntil=Math.max(p.stunUntil,(g.ply[p.side]||0)+add);}const mi=g.mines.find(m=>m.x===xx&&m.y===yy);if(mi)queue.push({x:xx,y:yy,side:mi.side});}
  }
 }
-function switchTurn(g,side){if(g.turn!==side||g.winner)return {ok:false,why:'현재 차례가 아닙니다.'};pushHistory(g);g.ply[side]++;g.turn=side==='w'?'b':'w';g.turnMoveDone=false;g.log.push({side,text:'턴 넘기기'});startTurn(g,g.turn);return {ok:true};}
+function switchTurn(g,side){if(g.turn!==side||g.winner)return {ok:false,why:'현재 차례가 아닙니다.'};pushHistory(g);g.ply[side]++;g.turn=side==='w'?'b':'w';if(g.ep&&g.ep.side!==g.turn)g.ep=null;g.turnMoveDone=false;g.log.push({side,text:'턴 넘기기'});startTurn(g,g.turn);return {ok:true};}
 function pushHistory(g){g.history.push(clone({board:g.board,turn:g.turn,ply:g.ply,winner:g.winner,log:g.log,ep:g.ep,portals:g.portals,mines:g.mines,portalCount:g.portalCount,mineCount:g.mineCount,players:g.players,turnMoveDone:g.turnMoveDone}));if(g.history.length>120)g.history.shift();}
 function makeMove(g,from,to,side,promo){
  if(g.winner||g.turn!==side)return {ok:false,why:'차례가 아닙니다.'};if(g.turnMoveDone)return {ok:false,why:'일반 이동은 한 턴에 한 번만 가능합니다. 특수 스킬을 사용하거나 턴을 넘기세요.'};const p=g.board[from.y][from.x];if(!p||p.side!==side)return {ok:false,why:'기물을 선택하세요.'};

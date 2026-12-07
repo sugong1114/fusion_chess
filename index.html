@@ -37,7 +37,7 @@ function initialGame(name='연습 대국',white='백',black='흑'){
  whiteBack.forEach((t,x)=>b[10][x+1]=piece(t,'w'));
  blackBack.forEach((t,x)=>b[1][x+1]=piece(t,'b'));
  for(let x=0;x<10;x++){b[9][x+1]=piece('P','w');b[2][x+1]=piece('P','b');}
- return {board:b,turn:'w',ply:{w:0,b:0},winner:null,log:[],ep:null,portals:[],mines:[],portalCount:{w:0,b:0},mineCount:{w:0,b:0},players:{w:white,b:black},name,turnMoveDone:false,bonusMove:null,gmState:{w:{ammo:0,reloadStreak:0},b:{ammo:0,reloadStreak:0}},history:[]};
+ return {board:b,turn:'w',ply:{w:0,b:0},winner:null,log:[],ep:null,lastMove:null,portals:[],mines:[],portalCount:{w:0,b:0},mineCount:{w:0,b:0},players:{w:white,b:black},name,turnMoveDone:false,bonusMove:null,gmState:{w:{ammo:0,reloadStreak:0},b:{ammo:0,reloadStreak:0}},history:[]};
 }
 function squareName(x,y){return FILES[x]+(12-y);}
 function inBounds(x,y){return x>=0&&x<12&&y>=0&&y<12;}
@@ -208,6 +208,7 @@ function legalMoves(g,x,y){
   for(const[dx,dy]of ORTH){for(let n=1;n<10;n++){let px=x+dx*n,py=y+dy*n;if(!inBounds(px,py)||g.board[py][px]||mineAt(g,px,py))break;for(const[rx,ry]of ORTH){if(dx*rx+dy*ry!==0)continue;for(let k=1;k<10;k++){let xx=px+rx*k,yy=py+ry*k;if(!inBounds(xx,yy))break;let q=g.board[yy][xx];if(q&&q.side===p.side)break;if(q&&isProtected(g,q,xx,yy,p.side))break;out.push({x:xx,y:yy});if(q||mineAt(g,xx,yy))break;}}}}
  }
  if(t!=='Q'&&t!=='KM'&&hasKMAura(g,p.side,x,y))leap(KNIGHT);
+ if(t==='DRM'&&g.lastMove&&g.lastMove.side!==p.side){const lm=g.lastMove,target=g.board[lm.to.y]?.[lm.to.x];if(target&&target.side===lm.side&&!g.board[lm.from.y][lm.from.x]){const steps=Math.max(Math.abs(lm.to.x-lm.from.x),Math.abs(lm.to.y-lm.from.y));let threatened=false;for(let n=0;n<=steps;n++){const xx=lm.from.x+Math.round((lm.to.x-lm.from.x)*n/Math.max(1,steps)),yy=lm.from.y+Math.round((lm.to.y-lm.from.y)*n/Math.max(1,steps));if(Math.max(Math.abs(xx-x),Math.abs(yy-y))<=1){threatened=true;break;}}if(threatened)out.push({x:lm.from.x,y:lm.from.y,epAny:true,capturedAt:{...lm.to}});}}
  if(t!=='BALL'){let ball=null;for(let yy=0;yy<12&&!ball;yy++)for(let xx=0;xx<12;xx++)if(g.board[yy][xx]?.type==='BALL'){ball={x:xx,y:yy};break;}if(ball&&Math.abs(ball.x-x)<=1&&Math.abs(ball.y-y)<=1&&(ball.x!==x||ball.y!==y)){const dx=Math.sign(ball.x-x),dy=Math.sign(ball.y-y);let bx=ball.x,by=ball.y;while(inBounds(bx+dx,by+dy)&&isInsideHeaven(bx+dx,by+dy)&&!g.board[by+dy][bx+dx]){bx+=dx;by+=dy;}if(bx!==ball.x||by!==ball.y)out.push({x:bx,y:by,kickBall:{from:ball,to:{x:bx,y:by}}});}}
  return out.filter(m=>(m.kickBall||(m.bigMove?(m.bigPartsTo||[]).every(c=>!isShadowSquare(c.x,c.y)||p.shadowActive):shadowMoveAllowed(p,x,y,m.x,m.y,g.ply[p.side]||0)))&&inBounds(m.x,m.y)).filter((m,i,a)=>a.findIndex(z=>z.x===m.x&&z.y===m.y)===i);
 }
@@ -228,7 +229,7 @@ function detonate(g,x,y,moverSide){
  }
 }
 function switchTurn(g,side){if(g.turn!==side||g.winner)return {ok:false,why:'현재 차례가 아닙니다.'};if(!g.turnMoveDone)return {ok:false,why:'먼저 기물 이동·합체 또는 건 마스터 행동을 해야 턴을 넘길 수 있습니다.'};pushHistory(g);g.ply[side]++;g.turn=side==='w'?'b':'w';if(g.ep&&g.ep.side!==g.turn)g.ep=null;g.turnMoveDone=false;g.bonusMove=null;g.log.push({side,text:'턴 넘기기'});startTurn(g,g.turn);return {ok:true};}
-function pushHistory(g){g.history.push(clone({board:g.board,turn:g.turn,ply:g.ply,winner:g.winner,log:g.log,ep:g.ep,portals:g.portals,mines:g.mines,portalCount:g.portalCount,mineCount:g.mineCount,players:g.players,turnMoveDone:g.turnMoveDone,bonusMove:g.bonusMove,gmState:g.gmState}));if(g.history.length>120)g.history.shift();}
+function pushHistory(g){g.history.push(clone({board:g.board,turn:g.turn,ply:g.ply,winner:g.winner,log:g.log,ep:g.ep,lastMove:g.lastMove,portals:g.portals,mines:g.mines,portalCount:g.portalCount,mineCount:g.mineCount,players:g.players,turnMoveDone:g.turnMoveDone,bonusMove:g.bonusMove,gmState:g.gmState}));if(g.history.length>120)g.history.shift();}
 function makeMove(g,from,to,side,promo){
  if(g.winner||g.turn!==side)return {ok:false,why:'차례가 아닙니다.'};
  const isBonusMove=!!(g.turnMoveDone&&g.bonusMove&&g.bonusMove.side===side&&g.bonusMove.x===from.x&&g.bonusMove.y===from.y);
@@ -238,7 +239,7 @@ function makeMove(g,from,to,side,promo){
  const m=legalMoves(g,from.x,from.y).find(z=>z.x===to.x&&z.y===to.y);if(!m)return {ok:false,why:'이동할 수 없는 칸입니다.'};
  if(m.kickBall){pushHistory(g);const ball=g.board[m.kickBall.from.y][m.kickBall.from.x];g.board[m.kickBall.from.y][m.kickBall.from.x]=null;g.board[m.kickBall.to.y][m.kickBall.to.x]=ball;g.turnMoveDone=true;g.bonusMove=null;g.log.push({side,text:'공 차기 · '+squareName(m.kickBall.from.x,m.kickBall.from.y)+'→'+squareName(m.kickBall.to.x,m.kickBall.to.y)});return {ok:true};}
  if(m.stunShot){const target=g.board[to.y][to.x];if(!target||target.side===side)return {ok:false,why:'마비침은 적 기물만 맞힐 수 있습니다.'};pushHistory(g);target.stunUntil=Math.max(target.stunUntil||0,(g.ply[target.side]||0)+1);g.turnMoveDone=true;g.log.push({side,text:'라마 마비침 · '+squareName(to.x,to.y)});return {ok:true};}
- pushHistory(g);let captured=m.bigCaptureAt?g.board[m.bigCaptureAt.y][m.bigCaptureAt.x]:g.board[to.y][to.x];if(captured?.type==='BIGPART')captured=bigOwner(g,m.bigCaptureAt?.x??to.x,m.bigCaptureAt?.y??to.y);if(captured?.type==='BIGR'||captured?.type==='BIGB'){const hit=damageBigAt(g,m.bigCaptureAt?.x??to.x,m.bigCaptureAt?.y??to.y);if(!hit.destroyed)captured=null;}if(captured?.type==='PEN'){const gx=m.bigCaptureAt?.x??to.x,gy=m.bigCaptureAt?.y??to.y;for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++){const q=g.board[yy][xx];if(q?.guardianAt?.x===gx&&q?.guardianAt?.y===gy)q.guardianAt=null;}}
+ pushHistory(g);let captured=m.bigCaptureAt?g.board[m.bigCaptureAt.y][m.bigCaptureAt.x]:g.board[to.y][to.x];if(m.epAny){captured=g.board[m.capturedAt.y][m.capturedAt.x];g.board[m.capturedAt.y][m.capturedAt.x]=null;}if(captured?.type==='BIGPART')captured=bigOwner(g,m.bigCaptureAt?.x??to.x,m.bigCaptureAt?.y??to.y);if(captured?.type==='BIGR'||captured?.type==='BIGB'){const hit=damageBigAt(g,m.bigCaptureAt?.x??to.x,m.bigCaptureAt?.y??to.y);if(!hit.destroyed)captured=null;}if(captured?.type==='PEN'){const gx=m.bigCaptureAt?.x??to.x,gy=m.bigCaptureAt?.y??to.y;for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++){const q=g.board[yy][xx];if(q?.guardianAt?.x===gx&&q?.guardianAt?.y===gy)q.guardianAt=null;}}
  if(m.ep){captured=g.board[from.y][to.x];g.board[from.y][to.x]=null;}
  if(captured?.guardianAt){const ga=captured.guardianAt,guard=g.board[ga.y]?.[ga.x];if(guard?.type==='PEN'&&guard.side===captured.side){g.board[ga.y][ga.x]=null;g.board[from.y][from.x]=null;captured.guardianAt=null;g.turnMoveDone=true;g.bonusMove=null;g.log.push({side,text:'수호천사 희생 · 공격자와 수호천사 제거'});return {ok:true};}captured.guardianAt=null;}
  if(captured?.type==='K'||captured?.type==='gm')g.winner=side==='w'?'백 승리 · 킹 포획':'흑 승리 · 킹 포획';
@@ -260,7 +261,7 @@ function makeMove(g,from,to,side,promo){
  if(mineAt(g,to.x,to.y))detonate(g,to.x,to.y,side);
  for(const s of ['w','b']){let alive=0;for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++)if(g.board[yy][xx]?.side===s&&g.board[yy][xx].type!=='BIGPART')alive++;if(alive===0)g.winner=(s==='w'?'흑':'백')+' 승리 · 모든 기물 포획';}
  // 지뢰 칸은 이동 경로 생성 단계에서 멈추며, 도착한 기물은 지뢰 효과를 받는다.
- if(p.type==='gm')ensureGMState(g,side).reloadStreak=0;g.log.push({side,text:m.ep?'앙파상 · '+squareName(from.x,from.y)+'×'+squareName(to.x,to.y):LABEL[p.type]+' '+squareName(from.x,from.y)+'→'+squareName(to.x,to.y)});
+ if(p.type==='gm')ensureGMState(g,side).reloadStreak=0;g.lastMove={from:{...from},to:{...to},side,type:p.type};g.log.push({side,text:m.ep||m.epAny?'앙파상 · '+squareName(from.x,from.y)+'×'+squareName(to.x,to.y):LABEL[p.type]+' '+squareName(from.x,from.y)+'→'+squareName(to.x,to.y)});
  g.turnMoveDone=true;g.bonusMove=isBonusMove?null:(gainsBonus?{x:to.x,y:to.y,side}:null);
  return {ok:true};
 }

@@ -214,7 +214,7 @@ function makeMove(g,from,to,side,promo){
  if(m.ep){captured=g.board[from.y][to.x];g.board[from.y][to.x]=null;}
  if(captured?.type==='K'||captured?.type==='gm')g.winner=side==='w'?'백 승리 · 킹 포획':'흑 승리 · 킹 포획';
  if(captured?.type==='PRD'&&captured.prophecy>0){const spaces=[];for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++)if(!g.board[yy][xx]&&!isShadowSquare(xx,yy))spaces.push({x:xx,y:yy});if(spaces.length){const spot=spaces[Math.floor(Math.random()*spaces.length)];g.board[spot.y][spot.x]=captured;captured.prophecy--;captured=null;}}
- if(captured&&captured.type!=='BALL'&&captured.side!==side){if(captured.type==='CHER'){for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++){const pre=g.board[yy][xx];if(pre?.type==='PRE'&&pre.side===side)pre.absorbedCH=true;}}for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++){const oracle=g.board[yy][xx];if(oracle?.type==='PRD'&&oracle.side===captured.side){oracle.captures=(oracle.captures||0)+1;if(oracle.captures%2===0)oracle.prophecy=(oracle.prophecy||0)+1;}}}
+ if(captured&&captured.type!=='BALL'&&captured.side!==side){if(captured.type==='CHER'){for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++){const pre=g.board[yy][xx];if(pre?.type==='PRE'&&pre.side===side)pre.absorbedCH=true;}}if(p.type==='PRD'){p.captures=(p.captures||0)+1;if(p.captures%2===0)p.prophecy=(p.prophecy||0)+1;}}
  // 악어는 이동 경로의 지정된 x 또는 y 칸도 공격한다. 아군은 영향을 받지 않는다.
  for(const a of (m.attacks||[])){
   const hit=g.board[a.y]?.[a.x];

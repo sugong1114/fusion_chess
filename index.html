@@ -46,6 +46,9 @@ function portalAt(g,x,y){return g.portals.find(p=>p.x===x&&p.y===y)||null;}
 function mineAt(g,x,y){return g.mines.find(p=>p.x===x&&p.y===y)||null;}
 function isProtected(g,p,x,y,attacker){let po=portalAt(g,x,y);return !!(po&&p&&p.side===po.side&&p.side!==attacker);}
 function isStunned(g,p){return p.stunUntil>(g.ply[p.side]||0);}
+function bigOwner(g,x,y){const q=g.board[y]?.[x];if(!q)return null;if(q.type==='BIGR'||q.type==='BIGB')return q;if(q.type==='BIGPART')return g.board[q.anchorY]?.[q.anchorX]||null;return null;}
+function damageBigAt(g,x,y){const p=bigOwner(g,x,y);if(!p)return {destroyed:false};const key=x+','+y;p.bigDamaged=p.bigDamaged||[];if(!p.bigDamaged.includes(key))p.bigDamaged.push(key);p.bigHits=(p.bigHits||0)+1;const parts=p.bigParts||[{x:p.x,y:p.y}];if(p.bigHits>=2){for(const c of parts){const q=g.board[c.y]?.[c.x];if(q===p||q?.type==='BIGPART'&&q.anchorX===p.x&&q.anchorY===p.y)g.board[c.y][c.x]=null;}return {destroyed:true,piece:p};}const remain=parts.filter(c=>c.x!==x||c.y!==y);if(g.board[y][x]?.type==='BIGPART'||g.board[y][x]===p)g.board[y][x]=null;if(g.board[p.y]?.[p.x]!==p){const next=remain[0];if(next){p.x=next.x;p.y=next.y;g.board[next.y][next.x]=p;}}p.bigParts=remain;for(const c of remain){if(c.x===p.x&&c.y===p.y)continue;g.board[c.y][c.x]={type:'BIGPART',side:p.side,anchorX:p.x,anchorY:p.y};}return {destroyed:false,piece:p};}
+function bigRayMoves(g,x,y,p,dirs){const out=[],parts=p.bigParts||[{x,y}];for(const[dx,dy]of dirs)for(let n=1;n<12;n++){const dest=parts.map(c=>({x:c.x+dx*n,y:c.y+dy*n}));if(dest.some(c=>!inBounds(c.x,c.y)))break;let blocked=false,hit=null;for(const c of dest){const q=g.board[c.y][c.x];if(!q)continue;if(q===p||q.type==='BIGPART'&&q.anchorX===p.x&&q.anchorY===p.y)continue;if(q.side===p.side||isProtected(g,q,c.x,c.y,p.side)){blocked=true;break;}hit={x:c.x,y:c.y};}if(blocked)break;out.push({x:x+dx*n,y:y+dy*n,bigMove:true,bigCaptureAt:hit});if(hit)break;}return out;}
 function addMove(g,out,x,y,p,opts={}){
  if(!inBounds(x,y))return false;
  const q=g.board[y][x];
@@ -103,8 +106,8 @@ function legalMoves(g,x,y){
  else if(t==='PEN'||t==='ANARCHY')leap([...ORTH,...DIAG]);
  else if(t==='LMA'){leap(KNIGHT);out.push(...rayMoves(g,x,y,p,[...ORTH,...DIAG],11).filter(m=>g.board[m.y][m.x]?.side!==p.side).map(m=>({...m,stunShot:true})));}
  else if(t==='TWp'||t==='DRM'){const d=p.side==='w'?-1:1;for(const dx of [-1,0,1])for(const dy of [-1,1])addMove(g,out,x+dx,y+dy,p,{quiet:dx===0});leap([...ORTH,...DIAG]);}
- else if(t==='BIGR')out=rayMoves(g,x,y,p,ORTH);
- else if(t==='BIGB')out=rayMoves(g,x,y,p,DIAG);
+ else if(t==='BIGR')out=bigRayMoves(g,x,y,p,ORTH);
+ else if(t==='BIGB')out=bigRayMoves(g,x,y,p,DIAG);
  else if(t==='K')leap([...ORTH,...DIAG]);
  else if(t==='Q')out=rayMoves(g,x,y,p,[...ORTH,...DIAG]);
  else if(t==='amaz'){out=rayMoves(g,x,y,p,[...ORTH,...DIAG]);leap(KNIGHT);} 
@@ -214,7 +217,7 @@ function makeMove(g,from,to,side,promo){
  const m=legalMoves(g,from.x,from.y).find(z=>z.x===to.x&&z.y===to.y);if(!m)return {ok:false,why:'이동할 수 없는 칸입니다.'};
  if(m.kickBall){pushHistory(g);const ball=g.board[m.kickBall.from.y][m.kickBall.from.x];g.board[m.kickBall.from.y][m.kickBall.from.x]=null;g.board[m.kickBall.to.y][m.kickBall.to.x]=ball;g.turnMoveDone=true;g.bonusMove=null;g.log.push({side,text:'공 차기 · '+squareName(m.kickBall.from.x,m.kickBall.from.y)+'→'+squareName(m.kickBall.to.x,m.kickBall.to.y)});return {ok:true};}
  if(m.stunShot){const target=g.board[to.y][to.x];if(!target||target.side===side)return {ok:false,why:'마비침은 적 기물만 맞힐 수 있습니다.'};pushHistory(g);target.stunUntil=Math.max(target.stunUntil||0,(g.ply[target.side]||0)+1);g.turnMoveDone=true;g.log.push({side,text:'라마 마비침 · '+squareName(to.x,to.y)});return {ok:true};}
- pushHistory(g);let captured=g.board[to.y][to.x];
+ pushHistory(g);let captured=m.bigCaptureAt?g.board[m.bigCaptureAt.y][m.bigCaptureAt.x]:g.board[to.y][to.x];if(captured?.type==='BIGPART')captured=bigOwner(g,m.bigCaptureAt?.x??to.x,m.bigCaptureAt?.y??to.y);if(captured?.type==='BIGR'||captured?.type==='BIGB'){const hit=damageBigAt(g,m.bigCaptureAt?.x??to.x,m.bigCaptureAt?.y??to.y);if(!hit.destroyed)captured=null;}
  if(m.ep){captured=g.board[from.y][to.x];g.board[from.y][to.x]=null;}
  if(captured?.guardianAt){const ga=captured.guardianAt,guard=g.board[ga.y]?.[ga.x];if(guard?.type==='PEN'&&guard.side===captured.side){g.board[ga.y][ga.x]=null;g.board[from.y][from.x]=null;captured.guardianAt=null;g.turnMoveDone=true;g.bonusMove=null;g.log.push({side,text:'수호천사 희생 · 공격자와 수호천사 제거'});return {ok:true};}captured.guardianAt=null;}
  if(captured?.type==='K'||captured?.type==='gm')g.winner=side==='w'?'백 승리 · 킹 포획':'흑 승리 · 킹 포획';
@@ -226,7 +229,7 @@ function makeMove(g,from,to,side,promo){
   if(hit&&hit.side!==side){if(hit.type==='K'||hit.type==='gm')g.winner=side==='w'?'백 승리 · 킹 포획':'흑 승리 · 킹 포획';g.board[a.y][a.x]=null;}
  }
  if(m.carry){const passenger=g.board[m.carry.y][m.carry.x];if(passenger?.side===side){g.board[m.carry.y][m.carry.x]=null;const dx=Math.sign(m.carry.dropX-to.x),dy=Math.sign(m.carry.dropY-to.y);const drop={x:m.carry.dropX,y:m.carry.dropY};if(inBounds(drop.x,drop.y)&&!g.board[drop.y][drop.x])g.board[drop.y][drop.x]=passenger;else{const fallback={x:to.x-dx,y:to.y-dy};if(inBounds(fallback.x,fallback.y)&&!g.board[fallback.y][fallback.x])g.board[fallback.y][fallback.x]=passenger;}}}
- g.board[from.y][from.x]=null;g.board[to.y][to.x]=p;if(isShadowSquare(to.x,to.y))p.shadowEnteredPly=g.ply[side]||0;else if(isInsideHeaven(to.x,to.y)){p.shadowActive=false;p.shadowEnteredPly=-1;}
+ if((p.type==='BIGR'||p.type==='BIGB')&&p.bigParts){const dx=to.x-from.x,dy=to.y-from.y,oldParts=p.bigParts.map(c=>({...c}));for(const c of oldParts)g.board[c.y][c.x]=null;p.bigParts=oldParts.map(c=>({x:c.x+dx,y:c.y+dy}));p.x=to.x;p.y=to.y;for(const c of p.bigParts)g.board[c.y][c.x]=(c.x===to.x&&c.y===to.y)?p:{type:'BIGPART',side:p.side,anchorX:to.x,anchorY:to.y};}else{g.board[from.y][from.x]=null;g.board[to.y][to.x]=p;}if(isShadowSquare(to.x,to.y))p.shadowEnteredPly=g.ply[side]||0;else if(isInsideHeaven(to.x,to.y)){p.shadowActive=false;p.shadowEnteredPly=-1;}
  const wasPawn=p.type==='P',canPromote=p.type==='P'||p.type==='ber';g.ep=null;if(wasPawn&&Math.abs(to.y-from.y)===2)g.ep={x:to.x,y:(to.y+from.y)/2,side:side==='w'?'b':'w'};
  if(canPromote&&(to.y===1||to.y===10)){const allowed=p.type==='ber'?['Q','R','B']:['Q','R','B','N'];p.type=allowed.includes(promo)?promo:'Q';}
  p.moveCount++;
@@ -243,6 +246,7 @@ function manhattanToKing(g,side,x,y){const k=findKing(g,side);return k?Math.abs(
 function fusionOptions(g,type,side){const r=RECIPES[type];if(g.turnMoveDone)return {ok:false,why:'이미 일반 수를 두었습니다. 특수 스킬을 쓰거나 턴을 넘기세요.'};if(!r)return {ok:false,why:'아직 재료 규칙이 정리되지 않은 기물입니다.'};if(g.ply[side]+1<r.min)return {ok:false,why:r.min+'수부터 합체할 수 있습니다.'};if(r.queen&&!g.board.flat().some(p=>p?.side===side&&p.type==='Q'))return {ok:false,why:'퀸이 판 위에 있어야 합체할 수 있습니다.'};if(r.unique&&g.board.flat().some(p=>p?.type===type))return {ok:false,why:'이 기물은 체스판에 하나만 존재할 수 있습니다.'};return {ok:true,need:r.need};}
 function candidatesForFusion(g,coords,side,type){
  if(type==='CHEL'){const pos={x:3,y:6},occupant=g.board[pos.y][pos.x];return !occupant||coords.some(c=>c.x===pos.x&&c.y===pos.y)?[pos]:[];}
+ if(type==='BIGR'||type==='BIGB'){let spots=coords.filter(c=>c.x<=10&&c.y<=10);return spots.filter(c=>{const chosen=new Set(coords.map(z=>z.x+','+z.y));for(let yy=c.y;yy<c.y+2;yy++)for(let xx=c.x;xx<c.x+2;xx++)if(g.board[yy][xx]&&!chosen.has(xx+','+yy))return false;return true;});}
  let max=-Infinity;for(const c of coords){const p=g.board[c.y][c.x];max=Math.max(max,materialPoints(p));}let c=coords.filter(a=>materialPoints(g.board[a.y][a.x])===max);let d=Math.min(...c.map(a=>manhattanToKing(g,side,a.x,a.y)));c=c.filter(a=>manhattanToKing(g,side,a.x,a.y)===d);return c;
 }
 function completeFusion(g,type,coords,side,chosen){
@@ -252,7 +256,7 @@ function completeFusion(g,type,coords,side,chosen){
  if(new Set(coords.map(c=>c.x+','+c.y)).size!==coords.length)return {ok:false,why:'같은 칸을 두 번 선택할 수 없습니다.'};
  const got={};coords.forEach(c=>{let t=g.board[c.y][c.x].type;got[t]=(got[t]||0)+1;});if(Object.keys(r.need).some(t=>got[t]!==r.need[t])||Object.keys(got).some(t=>got[t]!==r.need[t]))return {ok:false,why:'선택한 재료 종류나 개수가 맞지 않습니다.'};if(type==='BALL'&&(coords.filter(c=>g.board[c.y][c.x].side==='w').length!==1||coords.filter(c=>g.board[c.y][c.x].side==='b').length!==1))return {ok:false,why:'공은 백 폰 1개와 흑 폰 1개가 필요합니다.'};
  const spots=candidatesForFusion(g,coords,side,type);if(!spots.length)return {ok:false,why:type==='CHEL'?'D4가 비어 있어야 응원단장을 생성할 수 있습니다.':'합체할 위치가 없습니다.'};const pos=chosen||spots[0];if(!spots.some(a=>a.x===pos.x&&a.y===pos.y))return {ok:false,why:'합체 위치가 조건에 맞지 않습니다.'};
- pushHistory(g);for(const c of coords)g.board[c.y][c.x]=null;let n=piece(type,side);if(type==='bp')n.armed=3;if(type==='ANARCHY'){for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++){const z=g.board[yy][xx];if(z?.side===side&&['K','Q','R'].includes(z.type))z.type='P';}}g.board[pos.y][pos.x]=n;g.log.push({side,text:'합체 · '+LABEL[type]+' 생성'+(type==='CHEL'?' · D4 배치':'')});g.turnMoveDone=true;g.bonusMove=null;return {ok:true};
+ pushHistory(g);for(const c of coords)g.board[c.y][c.x]=null;let n=piece(type,side);if(type==='BIGR'||type==='BIGB'){n.x=pos.x;n.y=pos.y;n.bigParts=[{x:pos.x,y:pos.y},{x:pos.x+1,y:pos.y},{x:pos.x,y:pos.y+1},{x:pos.x+1,y:pos.y+1}];}if(type==='bp')n.armed=3;if(type==='ANARCHY'){for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++){const z=g.board[yy][xx];if(z?.side===side&&['K','Q','R'].includes(z.type))z.type='P';}}g.board[pos.y][pos.x]=n;if(type==='BIGR'||type==='BIGB')for(const c of n.bigParts)if(c.x!==pos.x||c.y!==pos.y)g.board[c.y][c.x]={type:'BIGPART',side,anchorX:pos.x,anchorY:pos.y};g.log.push({side,text:'합체 · '+LABEL[type]+' 생성'+(type==='CHEL'?' · D4 배치':'')});g.turnMoveDone=true;g.bonusMove=null;return {ok:true};
 }
 function ensureGMState(g,side){
  if(!g.gmState)g.gmState={w:{ammo:0,reloadStreak:0},b:{ammo:0,reloadStreak:0}};
@@ -419,7 +423,7 @@ function deleteOnlineRoom(){if(!isHost)return;if(!confirm('방을 삭제할까�
 function leaveRoom(){if(isHost){if(!confirm('방에서 나가면 방이 종료됩니다. 나갈까요?'))return;deleteOnlineRoom();}else{closeGuest();location.hash='';homeLobby();}}
 function requestAction(action){if(mode==='online-guest'){if(mySide==='spectator'){toast('관전자입니다.');return;}guestConn?.send({type:'action',action});}else{const side=isHost?mySide:G.turn;const r=applyAction(G,action,side);if(r.ok){if(mode==='online-host')broadcastState();else renderGame();}else toast(r.why||'실행할 수 없습니다.');}}
 function renderGame(){if(!G)return;selected=null;targets=[];gmAim=null;const host=isHost,online=mode!=='local',myTurn=mode==='local'||(mySide&&mySide!=='spectator'&&G.turn===mySide);const status=G.winner||((G.turn==='w'?'백':'흑')+' 차례');
- let rows='';for(let y=0;y<12;y++)for(let x=0;x<12;x++){const p=G.board[y][x],po=portalAt(G,x,y),mi=mineAt(G,x,y),last=G.lastMove&&(G.lastMove.from.x===x&&G.lastMove.from.y===y||G.lastMove.to.x===x&&G.lastMove.to.y===y);rows+=`<button class="sq ${((x+y)%2===0)?'light':'dark'}${isShadowSquare(x,y)?' shadow':''}${last?' last':''}" data-x="${x}" data-y="${y}" aria-label="${squareName(x,y)} ${p?LABEL[p.type]:'빈 칸'}">${p?`<span class="pc ${p.side==='w'?'white':'black'}${!['K','Q','R','B','N','P'].includes(p.type)?' flipped':''}">${GLYPH[p.type]||p.type}</span>${!['K','Q','R','B','N','P'].includes(p.type)?`<small class="tag">${p.type}</small>`:''}`:''}${po?'<small class="tag">포탈</small>':''}${mi?'<small class="tag">지뢰</small>':''}${x===0?`<small class="coord">${12-y}</small>`:'' }${y===11?`<small class="coord file">${FILES[x]}</small>`:'' }</button>`;}
+ let rows='';for(let y=0;y<12;y++)for(let x=0;x<12;x++){const p=G.board[y][x];if(p?.type==='BIGPART'&&p.bigHits!==undefined)continue;const po=portalAt(G,x,y),mi=mineAt(G,x,y),last=G.lastMove&&(G.lastMove.from.x===x&&G.lastMove.from.y===y||G.lastMove.to.x===x&&G.lastMove.to.y===y);rows+=`<button style="${(p?.type==='BIGR'||p?.type==='BIGB')&&!(p.bigHits>0)?`grid-column:${x+1}/span 2;grid-row:${y+1}/span 2;`:''}" class="sq ${((x+y)%2===0)?'light':'dark'}${isShadowSquare(x,y)?' shadow':''}${last?' last':''}" data-x="${x}" data-y="${y}" aria-label="${squareName(x,y)} ${p?LABEL[p.type]:'빈 칸'}">${p?`<span class="pc ${p.side==='w'?'white':'black'}${!['K','Q','R','B','N','P'].includes(p.type)?' flipped':''}">${GLYPH[p.type]||p.type}</span>${!['K','Q','R','B','N','P'].includes(p.type)?`<small class="tag">${p.type}</small>`:''}`:''}${po?'<small class="tag">포탈</small>':''}${mi?'<small class="tag">지뢰</small>':''}${x===0?`<small class="coord">${12-y}</small>`:'' }${y===11?`<small class="coord file">${FILES[x]}</small>`:'' }</button>`;}
  const canHostDelete=host,joinInfo=online?(mySide==='spectator'?'관전자':mySide==='w'?'백 플레이어':'흑 플레이어'):'로컬 대국';
  setScreen(`<div class="game"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">${escapeHtml(G.name)}</div><div class="note">${online?'방 코드: ':'모드: '}${online?`<span class="code">${roomCode}</span>`:'한 기기에서 두기'}</div></div><div class="gameHeadActions"><button class="btn small" id="copyInvite">초대 링크 복사</button><button class="btn small" id="backLobby">로비</button>${canHostDelete?'<button class="btn small danger" id="deleteRoom">방 삭제</button>':''}</div></div>
  <div class="note">백은 아래쪽 · a1 포탈 설치자 · j1 마비 지뢰 설치자</div><div class="seatbar"><div class="seat"><i class="dot white"></i><b>${escapeHtml(playerName('w'))}</b>${G.turn==='w'&&!G.winner?' · 차례':''}</div><div class="seat"><i class="dot black"></i><b>${escapeHtml(playerName('b'))}</b>${G.turn==='b'&&!G.winner?' · 차례':''}</div></div><div class="boardWrap"><div class="board" id="board">${rows}</div><div class="overlay hidden" id="modalOverlay"><div class="modal" id="modalContent"></div></div></div></section>
@@ -433,7 +437,7 @@ function renderGame(){if(!G)return;selected=null;targets=[];gmAim=null;const hos
  const chatForm=$('chatForm');if(chatForm)chatForm.onsubmit=e=>{e.preventDefault();sendChat();};paintChat();renderPieceSkillPanel();renderFusionProgress();
  if(location.hash.startsWith('#room=')){};
 }
-function onSquare(x,y){if(!G||G.winner)return;const myTurn=mode==='local'||(mySide&&mySide!=='spectator'&&G.turn===mySide);const p=G.board[y][x];
+function onSquare(x,y){if(!G||G.winner)return;const myTurn=mode==='local'||(mySide&&mySide!=='spectator'&&G.turn===mySide);let p=G.board[y][x];if(p?.type==='BIGPART'&&p.side===G.turn){selected={x:p.anchorX,y:p.anchorY};targets=myTurn?legalMoves(G,selected.x,selected.y):[];highlight();return;}
  if(gmAim){
   if(!myTurn){toast('내 차례가 아닙니다.');return;}
   const gm=selected&&G.board[selected.y]?.[selected.x];

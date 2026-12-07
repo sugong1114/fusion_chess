@@ -339,7 +339,7 @@ function gmFire(g,weapon,x,y,side){
  pushHistory(g);st.ammo-=cost;st.reloadStreak=0;g.turnMoveDone=true;
  if(weapon==='sniper'){
   let hits=0,xx=gm.x,yy=gm.y;
-  for(let n=1;n<10;n++){xx+=direction.dx;yy+=direction.dy;if(!inBounds(xx,yy))break;const p=g.board[yy][xx];if(!p||p.side===side)continue;hits++;if(hits<=2||p.type==='K'||p.type==='TGW'||p.type==='gm')gmRemoveTarget(g,xx,yy,side);else gmStunTarget(g,xx,yy,side);}
+  for(let n=1;n<10;n++){xx+=direction.dx;yy+=direction.dy;if(!inBounds(xx,yy))break;const p=g.board[yy][xx];if(!p||p.side===side)continue;hits++;if(hits<=2)gmRemoveTarget(g,xx,yy,side);else gmStunTarget(g,xx,yy,side);}
  }else if(weapon==='machinegun'){
   let xx=gm.x,yy=gm.y;for(let n=1;n<10;n++){xx+=direction.dx;yy+=direction.dy;if(!inBounds(xx,yy))break;const p=g.board[yy][xx];if(p&&p.side!==side)gmRemoveTarget(g,xx,yy,side);}
  }else if(weapon==='rpg'){
@@ -624,7 +624,7 @@ function paintGmAim(){
    add(x,y,'gm-aim-line');
    const p=G.board[y][x];if(!p||p.side===G.turn)continue;
    if(gmAim.weapon==='machinegun')add(x,y,'gm-aim-hit');
-   else{hits++;add(x,y,hits<=2||p.type==='K'||p.type==='gm'?'gm-aim-hit':'gm-aim-stun');}
+   else{hits++;add(x,y,hits<=2?'gm-aim-hit':'gm-aim-stun');}
   }
  }else if(gmAim.weapon==='shotgun'){
   for(const o of gmShotgunOffsets(dir))add(selected.x+o.x,selected.y+o.y,'gm-aim-hit');

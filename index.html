@@ -99,6 +99,7 @@ function legalMoves(g,x,y){
  const p=g.board[y]?.[x],bonusAllowed=!!(g.bonusMove&&g.bonusMove.side===g.turn&&g.bonusMove.x===x&&g.bonusMove.y===y);if(!p||p.side!==g.turn||g.winner||(g.turnMoveDone&&!bonusAllowed)||isStunned(g,p))return [];
  const t=p.type;let out=[];
  const leap=ds=>ds.forEach(([dx,dy])=>addMove(g,out,x+dx,y+dy,p));
+ const moveOnly=ds=>ds.forEach(([dx,dy])=>{const xx=x+dx,yy=y+dy;if(inBounds(xx,yy)&&!g.board[yy][xx]&&!mineAt(g,xx,yy))out.push({x:xx,y:yy});});
  if(t==='PRD')out=rayMoves(g,x,y,p,[...ORTH,...DIAG],2);
  else if(t==='AK'){leap(KNIGHT);leap(CAMEL);}
  else if(t==='GRA'){
@@ -125,7 +126,7 @@ function legalMoves(g,x,y){
  else if(t==='PRE'){leap([...ORTH,...DIAG]);for(const at of (p.absorbedTypes||[])){if(at==='PRE'||at==='BALL'||at==='bp')continue;const oldType=p.type;p.type=at;const absorbed=legalMoves(g,x,y);p.type=oldType;out.push(...absorbed.map(m=>({...m,absorbedFrom:at})));}}
  else if(t==='PEN'||t==='ANARCHY')leap([...ORTH,...DIAG]);
  else if(t==='LMA'){leap(KNIGHT);out.push(...rayMoves(g,x,y,p,[...ORTH,...DIAG],11).filter(m=>g.board[m.y][m.x]&&g.board[m.y][m.x].side!==p.side).map(m=>({...m,stunShot:true})));}
- else if(t==='TWp'||t==='DRM'){const d=p.side==='w'?-1:1;for(const dx of [-1,0,1])for(const dy of [-1,1])addMove(g,out,x+dx,y+dy,p,{quiet:dx===0});leap([...ORTH,...DIAG]);}
+ else if(t==='TWp'||t==='DRM'){for(const dx of [-1,0,1])for(const dy of [-1,1])addMove(g,out,x+dx,y+dy,p,{quiet:dx===0});moveOnly([...ORTH,...DIAG]);}
  else if(t==='BIGR')out=bigRayMoves(g,x,y,p,ORTH);
  else if(t==='BIGB')out=bigRayMoves(g,x,y,p,DIAG);
  else if(t==='K')leap([...ORTH,...DIAG]);

@@ -19,8 +19,8 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const FILES='abcdefghijkl';
-const GLYPH={PRD:'🔮',AK:'🦙',GRA:'🦍',BALL:'⚽',CHER:'♟',PRE:'👹',LMA:'🦙',ANARCHY:'☠',TWp:'⚔',DRM:'🌀',PEN:'😇',BIGR:'🏰',BIGB:'⛪',K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟︎',pin:'⌁',min:'⌖',bp:'♗',gm:'⚙',gr:'♖',el:'♘',cm:'♘',amaz:'♕',GH:'♘',DB:'♗',TemR:'♖',Ge:'♖',Winm:'♖',Gou:'鉤行',nu:'눌',CHEL:'♕',KM:'♘',ber:'♗'};
-const LABEL={PRD:'예언가',AK:'알파카',GRA:'고릴라',BALL:'공',CHER:'체커',PRE:'포식자',LMA:'라마',ANARCHY:'무정부주의',TWp:'양날의 검',DRM:'망상가',PEN:'수호천사',BIGR:'빅룩',BIGB:'빅숍',K:'킹',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',pin:'포탈 설치자',min:'마비 지뢰 설치자',bp:'비숍 폭탄',gm:'건 마스터',gr:'고스트 룩',el:'악어',cm:'낙타',amaz:'아마존',GH:'그래스호퍼',DB:'바운싱 비숍',TemR:'템페스트 룩',Ge:'제네럴',Winm:'윈드밀',Gou:'鉤行',nu:'눌',CHEL:'응원단장',KM:'기사단장',ber:'신자'};
+const GLYPH={PRD:'🔮',AK:'🦙',GRA:'🦍',BALL:'⚽',CHER:'♟',PRE:'👹',LMA:'🦙',ANARCHY:'☠',TWp:'⚔',DRM:'🌀',PEN:'😇',BIGR:'🏰',BIGB:'⛪',K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟︎',pin:'⌁',min:'⌖',bp:'♗',gm:'⚙',gr:'♖',el:'♘',cm:'♘',amaz:'♕',GH:'♘',DB:'♗',POPE:'♝',TemR:'♖',Ge:'♖',Winm:'♖',Gou:'鉤行',nu:'눌',CHEL:'♕',KM:'♘',ber:'♗'};
+const LABEL={PRD:'예언가',AK:'알파카',GRA:'고릴라',BALL:'공',CHER:'체커',PRE:'포식자',LMA:'라마',ANARCHY:'무정부주의',TWp:'양날의 검',DRM:'망상가',PEN:'수호천사',BIGR:'빅룩',BIGB:'빅숍',K:'킹',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',pin:'포탈 설치자',min:'마비 지뢰 설치자',bp:'비숍 폭탄',gm:'건 마스터',gr:'고스트 룩',el:'악어',cm:'낙타',amaz:'아마존',GH:'그래스호퍼',DB:'바운싱 비숍',POPE:'교황',TemR:'템페스트 룩',Ge:'제네럴',Winm:'윈드밀',Gou:'鉤行',nu:'눌',CHEL:'응원단장',KM:'기사단장',ber:'신자'};
 const VALUE={PRD:6,AK:6,GRA:6,BALL:0,CHER:4,PRE:7,LMA:5,ANARCHY:0,TWp:4,DRM:8,PEN:7,BIGR:5,BIGB:5,P:1,N:3,B:3,R:5,Q:9,K:Infinity,pin:3,min:3,bp:5,gm:Infinity,gr:4,el:6,cm:3,amaz:15,GH:7,DB:7,TemR:10,Ge:8,Winm:6,CHEL:10,KM:5,ber:6};
 const RECIPES={PRD:{need:{Q:1,P:1},min:1},AK:{need:{N:2,P:2},min:2},GRA:{need:{N:1,P:2},min:3},BALL:{need:{P:2},min:1},CHER:{need:{B:1,P:2},min:1},PRE:{need:{Q:1},min:1},LMA:{need:{N:1,P:3},min:3},ANARCHY:{need:{K:1,Q:1},min:1},TWp:{need:{P:3},min:1},DRM:{need:{P:7},min:1},PEN:{need:{B:1},min:3},BIGR:{need:{R:2},min:1},BIGB:{need:{B:2},min:1},bp:{need:{B:1,P:2},min:1},gr:{need:{R:1,P:2},min:1},el:{need:{N:1,P:3},min:1},cm:{need:{N:2},min:1},amaz:{need:{Q:1,N:1},min:7},pin:{need:{P:2},min:1,queen:true},min:{need:{P:2},min:1,queen:true},Gou:{need:{R:2,Q:2,N:2},min:9},nu:{need:{R:1,P:2},min:1},Ge:{need:{R:1,N:1},min:5},Winm:{need:{B:1,R:1},min:1},TemR:{need:{R:2},min:10},DB:{need:{B:2},min:1,unique:true},GH:{need:{B:1,N:1},min:5},CHEL:{need:{Q:1},min:3},KM:{need:{N:1,P:2},min:1,unique:true},ber:{need:{B:1,P:2},min:4}};
 const otherPieces=['TemR','DB','GH','Ge','Winm','CHEL','KM','ber'];
@@ -160,7 +160,7 @@ function legalMoves(g,x,y){
   }
   leap(KNIGHT);
  }
- else if(t==='DB'){
+ else if(t==='DB'||t==='POPE'){
   // DB는 천상계-그림자계 경계와 그림자계-바깥 경계에서 모두 반사한다.
   for(const[dx0,dy0]of DIAG){let dx=dx0,dy=dy0,xx=x,yy=y;const seen=new Set();
    for(let n=1;n<=24;n++){
@@ -488,7 +488,8 @@ const PIECE_SKILLS={
  cm:{move:'낙타처럼 1×3 또는 3×1 칸으로 뛰어넘어 이동합니다.',skill:'별도의 버튼형 스킬은 없습니다.'},
  amaz:{move:'퀸처럼 8방향으로 이동하고 나이트처럼 뛰어넘을 수도 있습니다.',skill:'별도의 특수 스킬은 없습니다.'},
  GH:{move:'비숍처럼 대각선으로 최대 4칸 이동하고, 나이트처럼도 이동합니다. 비숍 이동은 9×9 영역으로 제한됩니다.',skill:'비숍 행마와 나이트 행마를 함께 사용합니다.'},
- DB:{move:'비숍처럼 대각선으로 이동하며, 보드 가장자리에 닿으면 한 번만 튕깁니다.',skill:'가장자리에서 단 한 번 방향을 바꾸는 반사 이동입니다. 체스판에 최대 한 개만 존재할 수 있습니다.'},
+ DB:{move:'비숍처럼 대각선으로 이동하며 천상계·그림자계 경계와 그림자계·바깥 경계에서 반사합니다.',skill:'두 경계에서 모두 튕길 수 있습니다.'},
+ POPE:{move:'교황의 기존 행마법에 경계 반사 기능을 적용합니다.',skill:'천상계·그림자계 경계와 그림자계·바깥 경계에서 모두 튕깁니다.'},
  TemR:{move:'대각선으로 인접한 경유 칸으로 간 뒤, 그 지점에서 룩처럼 이동합니다.',skill:'경유 후 직선 이동이 특수 능력입니다.'},
  Ge:{move:'킹처럼 상하좌우와 대각선으로 한 칸 이동합니다.',skill:'룩을 뒤집은 기물 모양입니다.'},
  Winm:{move:'이동할 때마다 비숍과 룩의 이동 방식을 번갈아 사용합니다. 첫 이동은 비숍 방식입니다.',skill:'비숍/룩 행마 전환이 특수 능력입니다.'},

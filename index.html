@@ -161,17 +161,17 @@ function legalMoves(g,x,y){
   leap(KNIGHT);
  }
  else if(t==='DB'){
-  // 비숍처럼 대각선으로 이동하며 보드 가장자리에서 단 한 번만 반사한다.
-  for(const[dx0,dy0]of DIAG){let dx=dx0,dy=dy0,xx=x,yy=y,bounced=false;const seen=new Set();
-   for(let n=1;n<=19;n++){
+  // DB는 천상계-그림자계 경계와 그림자계-바깥 경계에서 모두 반사한다.
+  for(const[dx0,dy0]of DIAG){let dx=dx0,dy=dy0,xx=x,yy=y;const seen=new Set();
+   for(let n=1;n<=24;n++){
     let nx=xx+dx,ny=yy+dy;
-    if(!inBounds(nx,ny)){
-     if(bounced)break;
-     if(nx<0||nx>=12)dx=-dx;if(ny<0||ny>=12)dy=-dy;if((xx>=1&&xx<=10&&(nx<1||nx>10))||((xx<1||xx>10)&&nx>=1&&nx<=10))dx=-dx;if((yy>=1&&yy<=10&&(ny<1||ny>10))||((yy<1||yy>10)&&ny>=1&&ny<=10))dy=-dy;bounced=true;nx=xx+dx;ny=yy+dy;
-     if(!inBounds(nx,ny))break;
-    }
+    const crossX=(xx>=1&&xx<=10&&(nx<1||nx>10))||((xx<1||xx>10)&&nx>=1&&nx<=10);
+    const crossY=(yy>=1&&yy<=10&&(ny<1||ny>10))||((yy<1||yy>10)&&ny>=1&&ny<=10);
+    if(crossX)dx=-dx;if(crossY)dy=-dy;
+    nx=xx+dx;ny=yy+dy;
+    if(!inBounds(nx,ny)){if(nx<0||nx>=12)dx=-dx;if(ny<0||ny>=12)dy=-dy;nx=xx+dx;ny=yy+dy;if(!inBounds(nx,ny))break;}
     const key=nx+','+ny;if(seen.has(key))break;seen.add(key);
-    const q=g.board[ny][nx];if(q&&q.side===p.side)break;if(q&&isProtected(g,q,nx,ny,p.side))break;
+    const q=g.board[ny][nx];if(q?.type==='BALL')break;if(q&&q.side===p.side)break;if(q&&isProtected(g,q,nx,ny,p.side))break;
     out.push({x:nx,y:ny});if(q||mineAt(g,nx,ny))break;xx=nx;yy=ny;
    }
   }

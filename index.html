@@ -108,17 +108,16 @@ function legalMoves(g,x,y){
    const ax=x+dx*n,ay=y+dy*n;if(!inBounds(ax,ay))break;
    const a=g.board[ay][ax];if(a&&a.side!==p.side)break;if(a?.type==='BIGPART')break;
    const firstCarry=a?.side===p.side?{x:ax,y:ay}:null;
-   for(const[rx,ry]of ORTH)for(let k=1;k<=2;k++){
+   for(const[rx,ry]of ORTH){let passenger=firstCarry;for(let k=1;k<=2;k++){
     const xx=ax+rx*k,yy=ay+ry*k;if(!inBounds(xx,yy))break;
     const q=g.board[yy][xx];if(q?.type==='BALL')break;
-    let passenger=firstCarry;
     if(q&&q.side===p.side){if(passenger||q.type==='BIGPART')break;passenger={x:xx,y:yy};continue;}
     if(q&&isProtected(g,q,xx,yy,p.side))break;
     const dropX=xx+rx,dropY=yy+ry;
     if(passenger&&(!inBounds(dropX,dropY)||g.board[dropY][dropX])){if(q)break;continue;}
     out.push({x:xx,y:yy,carry:passenger?{...passenger,dropX,dropY}:null});
     if(q)break;
-   }
+   }}
   }
  }
  else if(t==='BALL'){out=[];}
@@ -209,7 +208,7 @@ function legalMoves(g,x,y){
   for(const[dx,dy]of ORTH){for(let n=1;n<10;n++){let px=x+dx*n,py=y+dy*n;if(!inBounds(px,py)||g.board[py][px]||mineAt(g,px,py))break;for(const[rx,ry]of ORTH){if(dx*rx+dy*ry!==0)continue;for(let k=1;k<10;k++){let xx=px+rx*k,yy=py+ry*k;if(!inBounds(xx,yy))break;let q=g.board[yy][xx];if(q&&q.side===p.side)break;if(q&&isProtected(g,q,xx,yy,p.side))break;out.push({x:xx,y:yy});if(q||mineAt(g,xx,yy))break;}}}}
  }
  if(t!=='Q'&&t!=='KM'&&hasKMAura(g,p.side,x,y))leap(KNIGHT);
- if(t==='DRM'&&g.lastMove&&g.lastMove.side!==p.side){const lm=g.lastMove,target=g.board[lm.to.y]?.[lm.to.x];if(target&&target.side===lm.side&&!g.board[lm.from.y][lm.from.x]){const steps=Math.max(Math.abs(lm.to.x-lm.from.x),Math.abs(lm.to.y-lm.from.y));let threatened=false;for(let n=0;n<=steps;n++){const xx=lm.from.x+Math.round((lm.to.x-lm.from.x)*n/Math.max(1,steps)),yy=lm.from.y+Math.round((lm.to.y-lm.from.y)*n/Math.max(1,steps));if(Math.max(Math.abs(xx-x),Math.abs(yy-y))<=1){threatened=true;break;}}if(threatened)out.push({x:lm.from.x,y:lm.from.y,epAny:true,capturedAt:{...lm.to}});}}
+ if(t==='DRM'&&g.lastMove&&g.lastMove.side!==p.side){const lm=g.lastMove,target=g.board[lm.to.y]?.[lm.to.x];if(target&&target.side===lm.side&&!g.board[lm.from.y][lm.from.x]){const steps=Math.max(Math.abs(lm.to.x-lm.from.x),Math.abs(lm.to.y-lm.from.y));let threatened=false;for(let n=0;n<=steps;n++){const xx=lm.from.x+Math.round((lm.to.x-lm.from.x)*n/Math.max(1,steps)),yy=lm.from.y+Math.round((lm.to.y-lm.from.y)*n/Math.max(1,steps));if(Math.max(Math.abs(xx-x),Math.abs(yy-y))<=1){threatened=true;break;}}if(threatened){const existing=out.find(m=>m.x===lm.from.x&&m.y===lm.from.y);if(existing){existing.epAny=true;existing.capturedAt={...lm.to};}else out.push({x:lm.from.x,y:lm.from.y,epAny:true,capturedAt:{...lm.to}});}}}
  if(t!=='BALL'){let ball=null;for(let yy=0;yy<12&&!ball;yy++)for(let xx=0;xx<12;xx++)if(g.board[yy][xx]?.type==='BALL'){ball={x:xx,y:yy};break;}if(ball&&Math.abs(ball.x-x)<=1&&Math.abs(ball.y-y)<=1&&(ball.x!==x||ball.y!==y)){const dx=Math.sign(ball.x-x),dy=Math.sign(ball.y-y);let bx=ball.x,by=ball.y;while(inBounds(bx+dx,by+dy)&&isInsideHeaven(bx+dx,by+dy)&&!g.board[by+dy][bx+dx]){bx+=dx;by+=dy;}if(bx!==ball.x||by!==ball.y)out.push({x:bx,y:by,kickBall:{from:ball,to:{x:bx,y:by}}});}}
  return out.filter(m=>(m.kickBall||(m.bigMove?(m.bigPartsTo||[]).every(c=>!isShadowSquare(c.x,c.y)||p.shadowActive):shadowMoveAllowed(p,x,y,m.x,m.y,g.ply[p.side]||0)))&&inBounds(m.x,m.y)).filter((m,i,a)=>a.findIndex(z=>z.x===m.x&&z.y===m.y)===i);
 }

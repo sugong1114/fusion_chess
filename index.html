@@ -48,7 +48,7 @@ function isProtected(g,p,x,y,attacker){let po=portalAt(g,x,y);return !!(po&&p&&p
 function isStunned(g,p){return p.stunUntil>(g.ply[p.side]||0);}
 function bigOwner(g,x,y){const q=g.board[y]?.[x];if(!q)return null;if(q.type==='BIGR'||q.type==='BIGB')return q;if(q.type==='BIGPART')return g.board[q.anchorY]?.[q.anchorX]||null;return null;}
 function damageBigAt(g,x,y){const p=bigOwner(g,x,y);if(!p)return {destroyed:false};const key=x+','+y;p.bigDamaged=p.bigDamaged||[];if(!p.bigDamaged.includes(key))p.bigDamaged.push(key);p.bigHits=(p.bigHits||0)+1;const parts=p.bigParts||[{x:p.x,y:p.y}];if(p.bigHits>=2){for(const c of parts){const q=g.board[c.y]?.[c.x];if(q===p||q?.type==='BIGPART'&&q.anchorX===p.x&&q.anchorY===p.y)g.board[c.y][c.x]=null;}return {destroyed:true,piece:p};}const remain=parts.filter(c=>c.x!==x||c.y!==y);if(g.board[y][x]?.type==='BIGPART'||g.board[y][x]===p)g.board[y][x]=null;if(g.board[p.y]?.[p.x]!==p){const next=remain[0];if(next){p.x=next.x;p.y=next.y;g.board[next.y][next.x]=p;}}p.bigParts=remain;for(const c of remain){if(c.x===p.x&&c.y===p.y)continue;g.board[c.y][c.x]={type:'BIGPART',side:p.side,anchorX:p.x,anchorY:p.y};}return {destroyed:false,piece:p};}
-function bigRayMoves(g,x,y,p,dirs){const out=[],parts=p.bigParts||[{x,y}];for(const[dx,dy]of dirs)for(let n=1;n<12;n++){const dest=parts.map(c=>({x:c.x+dx*n,y:c.y+dy*n}));if(dest.some(c=>!inBounds(c.x,c.y)))break;let blocked=false,hit=null;for(const c of dest){const q=g.board[c.y][c.x];if(!q)continue;if(q.type==='BALL'){blocked=true;break;}if(q===p||q.type==='BIGPART'&&q.anchorX===p.x&&q.anchorY===p.y)continue;if(q.side===p.side||isProtected(g,q,c.x,c.y,p.side)){blocked=true;break;}hit={x:c.x,y:c.y};}if(blocked)break;out.push({x:x+dx*n,y:y+dy*n,bigMove:true,bigCaptureAt:hit});if(hit)break;}return out;}
+function bigRayMoves(g,x,y,p,dirs){const out=[],parts=p.bigParts||[{x,y}];for(const[dx,dy]of dirs)for(let n=1;n<12;n++){const dest=parts.map(c=>({x:c.x+dx*n,y:c.y+dy*n}));if(dest.some(c=>!inBounds(c.x,c.y)||isShadowSquare(c.x,c.y)&&!p.shadowActive))break;let blocked=false,hit=null;for(const c of dest){const q=g.board[c.y][c.x];if(!q)continue;if(q.type==='BALL'){blocked=true;break;}if(q===p||q.type==='BIGPART'&&q.anchorX===p.x&&q.anchorY===p.y)continue;if(q.side===p.side||isProtected(g,q,c.x,c.y,p.side)){blocked=true;break;}hit={x:c.x,y:c.y};}if(blocked)break;out.push({x:x+dx*n,y:y+dy*n,bigMove:true,bigCaptureAt:hit});if(hit)break;}return out;}
 function addMove(g,out,x,y,p,opts={}){
  if(!inBounds(x,y))return false;
  const q=g.board[y][x];
@@ -227,6 +227,7 @@ function makeMove(g,from,to,side,promo){
  // 악어는 이동 경로의 지정된 x 또는 y 칸도 공격한다. 아군은 영향을 받지 않는다.
  for(const a of (m.attacks||[])){
   const hit=g.board[a.y]?.[a.x];
+  if(hit?.type==='PRD'&&hit.prophecy>0){const spaces=[];for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++)if(!g.board[yy][xx])spaces.push({x:xx,y:yy});if(spaces.length){const spot=spaces[Math.floor(Math.random()*spaces.length)];g.board[spot.y][spot.x]=hit;if(isShadowSquare(spot.x,spot.y)){hit.shadowActive=true;hit.shadowEnteredPly=g.ply[hit.side]||0;}hit.prophecy--;continue;}}
   if(hit&&hit.side!==side&&hit.type!=='BALL'){if(hit.guardianAt){const ga=hit.guardianAt,guard=g.board[ga.y]?.[ga.x];if(guard?.type==='PEN'&&guard.side===hit.side){g.board[ga.y][ga.x]=null;g.board[from.y][from.x]=null;hit.guardianAt=null;g.turnMoveDone=true;g.log.push({side,text:'수호천사 희생 · 공격자와 수호천사 제거'});return {ok:true};}}if(hit.type==='K'||hit.type==='gm')g.winner=side==='w'?'백 승리 · 킹 포획':'흑 승리 · 킹 포획';if(p.type==='PRD'){p.captures=(p.captures||0)+1;if(p.captures%2===0)p.prophecy=(p.prophecy||0)+1;}if(hit.type==='CHER')for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++){const pre=g.board[yy][xx];if(pre?.type==='PRE'&&pre.side===side){pre.absorbedTypes=pre.absorbedTypes||[];if(!['BALL','bp','PRE'].includes(hit.type)&&!pre.absorbedTypes.includes(hit.type))pre.absorbedTypes.push(hit.type);}}if(hit.type==='BIGPART'||hit.type==='BIGR'||hit.type==='BIGB')damageBigAt(g,a.x,a.y);else g.board[a.y][a.x]=null;}
  }
  if(m.carry){const passenger=g.board[m.carry.y][m.carry.x];if(passenger?.side===side){g.board[m.carry.y][m.carry.x]=null;const dx=Math.sign(m.carry.dropX-to.x),dy=Math.sign(m.carry.dropY-to.y);const drop={x:m.carry.dropX,y:m.carry.dropY};if(inBounds(drop.x,drop.y)&&!g.board[drop.y][drop.x])g.board[drop.y][drop.x]=passenger;else{const fallback={x:to.x-dx,y:to.y-dy};if(inBounds(fallback.x,fallback.y)&&!g.board[fallback.y][fallback.x])g.board[fallback.y][fallback.x]=passenger;}}}
@@ -248,7 +249,7 @@ function manhattanToKing(g,side,x,y){const k=findKing(g,side);return k?Math.abs(
 function fusionOptions(g,type,side){const r=RECIPES[type];if(g.turnMoveDone)return {ok:false,why:'이미 일반 수를 두었습니다. 특수 스킬을 쓰거나 턴을 넘기세요.'};if(!r)return {ok:false,why:'아직 재료 규칙이 정리되지 않은 기물입니다.'};if(g.ply[side]+1<r.min)return {ok:false,why:r.min+'수부터 합체할 수 있습니다.'};if(r.queen&&!g.board.flat().some(p=>p?.side===side&&p.type==='Q'))return {ok:false,why:'퀸이 판 위에 있어야 합체할 수 있습니다.'};if(r.unique&&g.board.flat().some(p=>p?.type===type))return {ok:false,why:'이 기물은 체스판에 하나만 존재할 수 있습니다.'};return {ok:true,need:r.need};}
 function candidatesForFusion(g,coords,side,type){
  if(type==='CHEL'){const pos={x:3,y:6},occupant=g.board[pos.y][pos.x];return !occupant||coords.some(c=>c.x===pos.x&&c.y===pos.y)?[pos]:[];}
- if(type==='BIGR'||type==='BIGB'){let spots=coords.filter(c=>c.x<=10&&c.y<=10);return spots.filter(c=>{const chosen=new Set(coords.map(z=>z.x+','+z.y));for(let yy=c.y;yy<c.y+2;yy++)for(let xx=c.x;xx<c.x+2;xx++)if(g.board[yy][xx]&&!chosen.has(xx+','+yy))return false;return true;});}
+ if(type==='BIGR'||type==='BIGB'){let spots=coords.filter(c=>c.x>=1&&c.y>=1&&c.x<=9&&c.y<=9);return spots.filter(c=>{const chosen=new Set(coords.map(z=>z.x+','+z.y));for(let yy=c.y;yy<c.y+2;yy++)for(let xx=c.x;xx<c.x+2;xx++)if(g.board[yy][xx]&&!chosen.has(xx+','+yy))return false;return true;});}
  let max=-Infinity;for(const c of coords){const p=g.board[c.y][c.x];max=Math.max(max,materialPoints(p));}let c=coords.filter(a=>materialPoints(g.board[a.y][a.x])===max);let d=Math.min(...c.map(a=>manhattanToKing(g,side,a.x,a.y)));c=c.filter(a=>manhattanToKing(g,side,a.x,a.y)===d);return c;
 }
 function completeFusion(g,type,coords,side,chosen){
@@ -292,7 +293,9 @@ function gmDirection(gmX,gmY,x,y){
 function rotateGMOffset(x,y,turns){for(let i=0;i<turns;i++){const nx=-y;y=x;x=nx;}return {x,y};}
 function gmRemoveTarget(g,x,y,side){
  const p=g.board[y]?.[x];if(!p||p.side===side||p.type==='BALL')return;
+ if(p.guardianAt){const ga=p.guardianAt,guard=g.board[ga.y]?.[ga.x];if(guard?.type==='PEN'&&guard.side===p.side){g.board[ga.y][ga.x]=null;const gm=findGM(g,side);if(gm)g.board[gm.y][gm.x]=null;g.winner=(p.side==='w'?'백':'흑')+' 승리 · 수호천사 반격';return;}}
  if(p.type==='K'||p.type==='gm')g.winner=side==='w'?'백 승리 · 킹 포획':'흑 승리 · 킹 포획';
+ if(p.type==='BIGPART'||p.type==='BIGR'||p.type==='BIGB'){damageBigAt(g,x,y);return;}
  g.board[y][x]=null;
 }
 function gmStunTarget(g,x,y,side){

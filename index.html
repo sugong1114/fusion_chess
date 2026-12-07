@@ -20,7 +20,7 @@
 const $=id=>document.getElementById(id);
 const FILES='abcdefghijkl';
 const GLYPH={TGS:'🥋',TGT:'🥋',TGW:'🥋',PRD:'🔮',AK:'🦙',GRA:'🦍',BALL:'⚽',CHER:'♟',PRE:'👹',LMA:'🦙',ANARCHY:'☠',TWp:'⚔',DRM:'🌀',PEN:'😇',BIGR:'🏰',BIGB:'⛪',K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟︎',pin:'⌁',min:'⌖',bp:'♗',gm:'⚙',gr:'♖',el:'♘',cm:'♘',amaz:'♕',GH:'♘',DB:'♗',POPE:'♝',TemR:'♖',Ge:'♖',Winm:'♖',Gou:'鉤行',nu:'눌',CHEL:'♕',KM:'♘',ber:'♗'};
-const LABEL={TGS:'태권도 단원',TGT:'태권도 단원(TGT)',TGW:'태권도 사범(TGW)',PRD:'예언가',AK:'알파카',GRA:'고릴라',BALL:'공',CHER:'체커',PRE:'포식자',LMA:'라마',ANARCHY:'무정부주의',TWp:'양날의 검',DRM:'망상가',PEN:'수호천사',BIGR:'빅룩',BIGB:'빅숍',K:'킹',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',pin:'포탈 설치자',min:'마비 지뢰 설치자',bp:'비숍 폭탄',gm:'건 마스터',gr:'고스트 룩',el:'악어',cm:'낙타',amaz:'아마존',GH:'그래스호퍼',DB:'바운싱 비숍',POPE:'교황',TemR:'템페스트 룩',Ge:'제네럴',Winm:'윈드밀',Gou:'鉤行',nu:'눌',CHEL:'응원단장',KM:'기사단장',ber:'신자'};
+const LABEL={TGS:'태권도 단원',TGT:'태권도 사범',TGW:'태권도 국가대표',PRD:'예언가',AK:'알파카',GRA:'고릴라',BALL:'공',CHER:'체커',PRE:'포식자',LMA:'라마',ANARCHY:'무정부주의',TWp:'양날의 검',DRM:'망상가',PEN:'수호천사',BIGR:'빅룩',BIGB:'빅숍',K:'킹',Q:'퀸',R:'룩',B:'비숍',N:'나이트',P:'폰',pin:'포탈 설치자',min:'마비 지뢰 설치자',bp:'비숍 폭탄',gm:'건 마스터',gr:'고스트 룩',el:'악어',cm:'낙타',amaz:'아마존',GH:'그래스호퍼',DB:'바운싱 비숍',POPE:'교황',TemR:'템페스트 룩',Ge:'제네럴',Winm:'윈드밀',Gou:'鉤行',nu:'눌',CHEL:'응원단장',KM:'기사단장',ber:'신자'};
 const VALUE={TGS:5,PRD:6,AK:6,GRA:6,BALL:0,CHER:4,PRE:7,LMA:5,ANARCHY:0,TWp:4,DRM:8,PEN:7,BIGR:5,BIGB:5,P:1,N:3,B:3,R:5,Q:9,K:Infinity,pin:3,min:3,bp:5,gm:Infinity,gr:4,el:6,cm:3,amaz:15,GH:7,DB:7,TemR:10,Ge:8,Winm:6,CHEL:10,KM:5,ber:6};
 const RECIPES={PRD:{need:{Q:1,P:1},min:1},AK:{need:{N:2,P:2},min:2},GRA:{need:{N:1,P:2},min:3},BALL:{need:{P:2},min:1},CHER:{need:{B:1,P:2},min:1},PRE:{need:{Q:1},min:1},LMA:{need:{N:1,P:3},min:3},ANARCHY:{need:{K:1,Q:1},min:1},TWp:{need:{P:3},min:1},DRM:{need:{P:7},min:1},PEN:{need:{B:1},min:3},BIGR:{need:{R:2},min:1},BIGB:{need:{B:2},min:1},bp:{need:{B:1,P:2},min:1},gr:{need:{R:1,P:2},min:1},el:{need:{N:1,P:3},min:1},cm:{need:{N:2},min:1},amaz:{need:{Q:1,N:1},min:7},pin:{need:{P:2},min:1,queen:true},min:{need:{P:2},min:1,queen:true},Gou:{need:{R:2,Q:2,N:2},min:9},nu:{need:{R:1,P:2},min:1},Ge:{need:{R:1,N:1},min:5},Winm:{need:{B:1,R:1},min:1},TemR:{need:{R:2},min:10},DB:{need:{B:2},min:1,unique:true},GH:{need:{B:1,N:1},min:5},CHEL:{need:{Q:1},min:3},KM:{need:{N:1,P:2},min:1,unique:true},ber:{need:{B:1,P:2},min:4}};
 const otherPieces=['TemR','DB','GH','Ge','Winm','CHEL','KM','ber'];
@@ -32,8 +32,8 @@ function isInsideHeaven(x,y){return x>=1&&x<=10&&y>=1&&y<=10;}
 function shadowMoveAllowed(p,fx,fy,tx,ty,ply){if(isShadowSquare(tx,ty)&&!p.shadowActive)return false;if(isShadowSquare(fx,fy)&&isInsideHeaven(tx,ty)&&p.shadowEnteredPly===ply)return false;return true;}
 function initialGame(name='연습 대국',white='백',black='흑'){
  const b=Array.from({length:12},()=>Array(12).fill(null));
- const whiteBack=['pin','R','N','B','TGT','TGW','B','N','R','min'];
- const blackBack=['min','R','N','B','TGT','TGW','B','N','R','pin'];
+ const whiteBack=['pin','R','N','B','TGW','TGT','B','N','R','min'];
+ const blackBack=['min','R','N','B','TGW','TGT','B','N','R','pin'];
  whiteBack.forEach((t,x)=>b[10][x+1]=piece(t,'w'));
  blackBack.forEach((t,x)=>b[1][x+1]=piece(t,'b'));
  for(let x=0;x<10;x++){b[9][x+1]=piece('P','w');b[2][x+1]=piece('P','b');}
@@ -101,8 +101,8 @@ function legalMoves(g,x,y){
  const leap=ds=>ds.forEach(([dx,dy])=>addMove(g,out,x+dx,y+dy,p));
  const moveOnly=ds=>ds.forEach(([dx,dy])=>{const xx=x+dx,yy=y+dy;if(inBounds(xx,yy)&&!g.board[yy][xx]&&!mineAt(g,xx,yy))out.push({x:xx,y:yy});});
  if(t==='TGS'){const masters=(g.tkMasters&&g.tkMasters[p.side])||1;if(masters===1)leap([...ORTH,...DIAG]);else if(masters===2)out=rayMoves(g,x,y,p,ORTH,2);else out=rayMoves(g,x,y,p,[...ORTH,...DIAG],2);}
- else if(t==='TGT')out=rayMoves(g,x,y,p,[...ORTH,...DIAG],11);
- else if(t==='TGW'){out=rayMoves(g,x,y,p,[...ORTH,...DIAG],2);leap(KNIGHT);}
+ else if(t==='TGT'){out=rayMoves(g,x,y,p,[...ORTH,...DIAG],2);leap(KNIGHT);}
+ else if(t==='TGW')out=rayMoves(g,x,y,p,[...ORTH,...DIAG],11);
  else if(t==='PRD')out=rayMoves(g,x,y,p,[...ORTH,...DIAG],2);
  else if(t==='AK'){leap(KNIGHT);leap(CAMEL);}
  else if(t==='GRA'){
@@ -486,8 +486,8 @@ function onSquare(x,y){if(!G||G.winner)return;const myTurn=mode==='local'||(mySi
 
 const PIECE_SKILLS={
  TGS:{move:'현재 사범 수에 따라 킹 / 5×5 룩 / 5×5 퀸 행마를 사용합니다.',skill:'18마리 생성 · 1마리당 5점 · 시작 사범 1명. 단원이 승급할 때마다 사범이 1명 늘어나 모든 단원이 강해집니다. 4명에서 최대 단계입니다.'},
- TGT:{move:'퀸 행마법(T-M)을 사용합니다.',skill:'퀸 자리에 배치되는 태권도 국가대표입니다.'},
- TGW:{move:'5×5 제한 퀸 + 나이트 행마법을 사용합니다.',skill:'T-M 행마와 뛰어넘기(H)를 사용합니다. 킹 자리에 배치되는 태권도 사범입니다.'},
+ TGT:{move:'5×5 제한 퀸 + 나이트 행마법을 사용합니다.',skill:'T-M 행마와 뛰어넘기(H)를 사용하는 태권도 사범입니다. 킹 자리에 배치됩니다.'},
+ TGW:{move:'퀸 행마법(T-M)을 사용합니다.',skill:'태권도 국가대표입니다. 퀸 자리에 배치됩니다.'},
  PRD:{move:'5×5 범위의 퀸 행마법을 사용합니다.',skill:'적 기물 2개를 잡을 때마다 예지 1스택을 얻습니다. 공격받으면 1스택을 소모해 12×12 판의 빈 칸으로 무작위 이동합니다. 포탈·지뢰가 있는 칸도 빈 칸으로 취급합니다.'},
  AK:{move:'나이트와 낙타 행마법을 함께 사용합니다.',skill:'2수부터 합체할 수 있습니다.'},
  GRA:{move:'5×5 범위 안에서 룩 이동을 두 번 이어서 합니다. 두 이동 방향을 바꿀 수 있습니다.',skill:'이동 경로의 아군 한 기물을 업고 도착지 앞에 내려놓을 수 있습니다.'},

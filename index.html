@@ -37,7 +37,7 @@ function initialGame(name='연습 대국',white='백',black='흑'){
  whiteBack.forEach((t,x)=>b[10][x+1]=piece(t,'w'));
  blackBack.forEach((t,x)=>b[1][x+1]=piece(t,'b'));
  for(let x=0;x<10;x++){b[9][x+1]=piece('P','w');b[2][x+1]=piece('P','b');}
- return {board:b,turn:'w',ply:{w:0,b:0},tkMasters:{w:1,b:1},winner:null,log:[],ep:null,lastMove:null,chainMove:null,genghis:{w:false,b:false},portals:[],mines:[],portalCount:{w:0,b:0},mineCount:{w:0,b:0},players:{w:white,b:black},name,turnMoveDone:false,bonusMove:null,gmState:{w:{ammo:0,reloadStreak:0},b:{ammo:0,reloadStreak:0}},history:[]};
+ return {board:b,turn:'w',ply:{w:0,b:0},tkMasters:{w:1,b:1},winner:null,log:[],ep:null,lastMove:null,chainMove:null,genghis:{w:false,b:false},portals:[],mines:[],portalCount:{w:0,b:0},mineCount:{w:0,b:0},players:{w:white,b:black},name,turnMoveDone:false,bonusMove:null,gmState:{w:{ammo:0,reloadStreak:0,cooldownUntil:0},b:{ammo:0,reloadStreak:0,cooldownUntil:0}},history:[]};
 }
 function squareName(x,y){return FILES[x]+(12-y);}
 function inBounds(x,y){return x>=0&&x<12&&y>=0&&y<12;}
@@ -300,10 +300,10 @@ function completeFusion(g,type,coords,side,chosen){
  pushHistory(g);for(const c of coords)g.board[c.y][c.x]=null;let n=piece(type,side);if(type==='BIGR'||type==='BIGB'){n.x=pos.x;n.y=pos.y;n.bigParts=[{x:pos.x,y:pos.y},{x:pos.x+1,y:pos.y},{x:pos.x,y:pos.y+1},{x:pos.x+1,y:pos.y+1}];}if(type==='bp')n.armed=3;g.board[pos.y][pos.x]=n;if(type==='BIGR'||type==='BIGB')for(const c of n.bigParts)if(c.x!==pos.x||c.y!==pos.y)g.board[c.y][c.x]={type:'BIGPART',side,anchorX:pos.x,anchorY:pos.y};g.log.push({side,text:'합체 · '+LABEL[type]+' 생성'+(type==='CHEL'?' · D4 배치':'')});g.turnMoveDone=true;g.bonusMove=null;return {ok:true};
 }
 function ensureGMState(g,side){
- if(!g.gmState)g.gmState={w:{ammo:0,reloadStreak:0},b:{ammo:0,reloadStreak:0}};
- if(!g.gmState[side])g.gmState[side]={ammo:0,reloadStreak:0};
+ if(!g.gmState)g.gmState={w:{ammo:0,reloadStreak:0,cooldownUntil:0},b:{ammo:0,reloadStreak:0,cooldownUntil:0}};
+ if(!g.gmState[side])g.gmState[side]={ammo:0,reloadStreak:0,cooldownUntil:0};
  if(!Number.isFinite(g.gmState[side].ammo))g.gmState[side].ammo=0;
- if(!Number.isFinite(g.gmState[side].reloadStreak))g.gmState[side].reloadStreak=0;
+ if(!Number.isFinite(g.gmState[side].reloadStreak))g.gmState[side].reloadStreak=0;if(!Number.isFinite(g.gmState[side].cooldownUntil))g.gmState[side].cooldownUntil=0;
  return g.gmState[side];
 }
 function findGM(g,side){for(let y=0;y<12;y++)for(let x=0;x<12;x++){const p=g.board[y][x];if(p&&p.type==='gm'&&p.side===side)return {x,y,p};}return null;}
@@ -312,7 +312,7 @@ function gmReload(g,side){
  if(g.turn!==side||g.winner||g.turnMoveDone)return {ok:false,why:'이번 턴에는 이미 행동했습니다.'};
  const gm=findGM(g,side);if(!gm||isStunned(g,gm.p))return {ok:false,why:'행동할 수 있는 건 마스터가 없습니다.'};
  const st=ensureGMState(g,side);if(st.ammo>=10)return {ok:false,why:'탄환이 이미 가득 찼습니다.'};
- pushHistory(g);const gain=st.reloadStreak+1,loaded=Math.min(gain,10-st.ammo);st.ammo+=loaded;st.reloadStreak++;g.turnMoveDone=true;g.log.push({side,text:'건 마스터 재장전 +'+loaded+'발 ('+st.ammo+'/10)'});return {ok:true};
+ pushHistory(g);const gain=st.reloadStreak===0?1:2,loaded=Math.min(gain,10-st.ammo);st.ammo+=loaded;st.reloadStreak++;g.turnMoveDone=true;g.log.push({side,text:'건 마스터 재장전 +'+loaded+'발 ('+st.ammo+'/10)'});return {ok:true};
 }
 const GM_AMMO_COST={sniper:1,shotgun:2,rpg:5,machinegun:6};
 function gmDirection(gmX,gmY,x,y){
@@ -344,15 +344,15 @@ function gmFire(g,weapon,x,y,side){
  if(g.turn!==side||g.winner||g.turnMoveDone)return {ok:false,why:'이번 턴에는 이미 행동했습니다.'};
  const gm=findGM(g,side);if(!gm||isStunned(g,gm.p))return {ok:false,why:'행동할 수 있는 건 마스터가 없습니다.'};
  const cost=GM_AMMO_COST[weapon];if(!cost)return {ok:false,why:'알 수 없는 스킬입니다.'};
- const st=ensureGMState(g,side);if(st.ammo<cost)return {ok:false,why:'탄환이 부족합니다. '+cost+'발이 필요합니다.'};
+ const st=ensureGMState(g,side);if((g.ply[side]||0)<st.cooldownUntil)return {ok:false,why:'건 마스터 사격은 1턴 쿨타임 중입니다.'};if(st.ammo<cost)return {ok:false,why:'탄환이 부족합니다. '+cost+'발이 필요합니다.'};
  let direction=null;
  if(!Number.isInteger(x)||!Number.isInteger(y)||!inBounds(x,y))return {ok:false,why:'체스판의 목표 칸을 선택하세요.'};
  direction=gmDirection(gm.x,gm.y,x,y);if(!direction)return {ok:false,why:'목표는 건 마스터 기준 직선 또는 대각선 칸이어야 합니다.'};
  if(weapon==='rpg'&&direction.steps>4)return {ok:false,why:'RPG는 최대 4칸 거리까지입니다.'};
- pushHistory(g);st.ammo-=cost;st.reloadStreak=0;g.turnMoveDone=true;
+ pushHistory(g);st.ammo-=cost;st.reloadStreak=0;st.cooldownUntil=(g.ply[side]||0)+2;g.turnMoveDone=true;
  if(weapon==='sniper'){
-  let hits=0,xx=gm.x,yy=gm.y;
-  for(let n=1;n<10;n++){xx+=direction.dx;yy+=direction.dy;if(!inBounds(xx,yy))break;const p=g.board[yy][xx];if(!p||p.side===side)continue;hits++;if(hits<=2)gmRemoveTarget(g,xx,yy,side);else gmStunTarget(g,xx,yy,side);}
+  let xx=gm.x,yy=gm.y;
+  for(let n=1;n<10;n++){xx+=direction.dx;yy+=direction.dy;if(!inBounds(xx,yy))break;const p=g.board[yy][xx];if(p&&p.side!==side){gmRemoveTarget(g,xx,yy,side);break;}}
  }else if(weapon==='machinegun'){
   let xx=gm.x,yy=gm.y;for(let n=1;n<10;n++){xx+=direction.dx;yy+=direction.dy;if(!inBounds(xx,yy))break;const p=g.board[yy][xx];if(p&&p.side!==side)gmRemoveTarget(g,xx,yy,side);}
  }else if(weapon==='rpg'){
@@ -524,7 +524,7 @@ const PIECE_SKILLS={
  pin:{move:'상하좌우로 최대 두 칸 이동합니다.',skill:'포탈 설치: 설치자 위치에 포탈을 놓습니다. 두 번째 포탈이 설치되면 한 쌍이 되고, 자기 차례 시작 때 포탈 위의 아군 기물이 이동합니다.'},
  min:{move:'상하좌우로 최대 두 칸 이동합니다.',skill:'마비 지뢰 설치: 현재 위치에 지뢰를 설치합니다. 적 기물이 지뢰를 밟으면 주변 기물이 마비되고 인접 지뢰도 연쇄 작동합니다.'},
  bp:{move:'비숍처럼 대각선으로 이동하며 기물을 잡을 수 없습니다.',skill:'폭발: 중심 3×3 안의 기물을 제거하고 바깥 고리의 기물을 마비시킵니다. 킹은 폭발로 제거되지 않으며, 사용 후 폰으로 바뀝니다.'},
- gm:{move:'룩처럼 상하좌우로 최대 두 칸 이동합니다. 이동도 한 턴의 행동을 사용합니다.',skill:'재장전·저격·RPG·샷건·머신건을 각각 선택해 사용할 수 있습니다. 재장전 또는 사격도 한 턴의 행동이며, 사격한 턴에는 이동할 수 없습니다.'},
+ gm:{move:'킹처럼 8방향으로 한 칸 이동합니다. 이동도 한 턴의 행동을 사용합니다.',skill:'재장전은 첫 +1발, 이후 매번 +2발입니다. 저격은 적 기물 한 개만 제거하며, 모든 사격 기술은 사용 후 1턴 쿨타임이 적용됩니다.'},
  gr:{move:'룩처럼 상하좌우로 이동합니다.',skill:'매 이동마다 진행 방향에서 처음 만나는 기물 하나를 통과합니다. 두 번째 기물부터는 적이면 잡고 아군이면 막힙니다.'},
  el:{move:'첫 이동은 킹처럼 한 칸 이동합니다. 이후 이동은 악어의 순환 이동을 사용합니다.',skill:'두 번째·세 번째 이동은 이동 경로의 지정된 칸도 공격합니다. 세 번의 이동 주기로 패턴이 반복됩니다.'},
  cm:{move:'낙타처럼 1×3 또는 3×1 칸으로 뛰어넘어 이동합니다.',skill:'별도의 버튼형 스킬은 없습니다.'},
@@ -563,16 +563,16 @@ function renderPieceSkillPanel(){
   const armed=!!p.armed;
   actions='<button class="btn primary skillAction" id="skillBomb" '+(canAct&&armed?'':'disabled')+'>비숍 폭탄 폭발</button><p class="skillSub">'+(armed?'폭발을 사용할 수 있습니다.':'아직 폭발 준비가 되지 않았습니다.')+'</p>';
  }else if(p.type==='gm'){
-  const st=ensureGMState(G,p.side),gmCanAct=canAct&&!G.turnMoveDone,needAim=gmAim?.weapon;
+  const st=ensureGMState(G,p.side),gmCanAct=canAct&&!G.turnMoveDone,gmCooldown=(G.ply[p.side]||0)<st.cooldownUntil,needAim=gmAim?.weapon;
   actions='<div class="gmStateBadge">탄환 <b>'+st.ammo+'</b> / 10 · 연속 재장전 '+st.reloadStreak+'회 · 다음 재장전 +'+Math.min(st.reloadStreak+1,10-st.ammo)+'발</div>'+
    '<div class="gmWeaponGrid">'+
    '<button class="btn primary" id="gmReloadBtn" '+(gmCanAct&&st.ammo<10?'':'disabled')+'>재장전</button>'+
-   '<button class="btn" id="gmSniperBtn" '+(gmCanAct&&st.ammo>=1?'':'disabled')+'>저격 · 1발</button>'+
-   '<button class="btn" id="gmRpgBtn" '+(gmCanAct&&st.ammo>=5?'':'disabled')+'>RPG · 5발</button>'+
-   '<button class="btn" id="gmShotgunBtn" '+(gmCanAct&&st.ammo>=2?'':'disabled')+'>샷건 · 2발</button>'+
-   '<button class="btn" id="gmMachinegunBtn" '+(gmCanAct&&st.ammo>=6?'':'disabled')+'>머신건 · 6발</button>'+
+   '<button class="btn" id="gmSniperBtn" '+(gmCanAct&&!gmCooldown&&st.ammo>=1?'':'disabled')+'>저격 · 1발</button>'+
+   '<button class="btn" id="gmRpgBtn" '+(gmCanAct&&!gmCooldown&&st.ammo>=5?'':'disabled')+'>RPG · 5발</button>'+
+   '<button class="btn" id="gmShotgunBtn" '+(gmCanAct&&!gmCooldown&&st.ammo>=2?'':'disabled')+'>샷건 · 2발</button>'+
+   '<button class="btn" id="gmMachinegunBtn" '+(gmCanAct&&!gmCooldown&&st.ammo>=6?'':'disabled')+'>머신건 · 6발</button>'+
    '</div><p class="skillSub">저격·샷건·머신건은 버튼을 누른 뒤 체스판에서 한 방향을 고르세요. 머신건은 선택한 퀸 방향 직선의 적을 모두 제거합니다. RPG는 사거리 4칸 안의 착탄 칸을 고릅니다.</p>'+
-   '<p class="skillSub">재장전: 연속 사용 시 +1, +2, +3…발(최대 10발). 이동하거나 사격하면 연속 재장전이 초기화됩니다.</p>'+
+   '<p class="skillSub">재장전: 첫 장전은 +1발, 이후 장전은 매번 +2발(최대 10발). 사격하면 연속 장전 횟수가 초기화됩니다.</p>'+ (gmCooldown?'<p class="gmAimHint">사격 쿨타임: 다음 자기 턴까지 사용 불가</p>':'')+
    (needAim?'<div class="gmAimHint">'+({sniper:'저격 방향',rpg:'RPG 착탄 위치',shotgun:'샷건 방향',machinegun:'머신건 방향'}[needAim]||'목표')+(gmAim.target?' · '+squareName(gmAim.target.x,gmAim.target.y)+' 선택됨':' · 체스판에서 칸을 선택하세요.')+'</div>'+(gmAim.target?'<button class="btn primary skillAction" id="gmAimFire">발사 확정</button>':'')+'<p class="skillSub">샷건: 8방향 공격 범위를 미리 표시하고 X로 발사 방향 선택 · 번개(⚡): RPG 마비 범위</p><button class="btn small" id="gmAimCancel">조준 취소</button>':'');
  }
  const status=p.side===G.turn?'현재 차례의 기물':'상대 기물 · 정보 보기';

@@ -249,7 +249,7 @@ function makeMove(g,from,to,side,promo){
  const isChainMove=!!(g.chainMove&&g.chainMove.side===side&&p.type==='JING'&&!g.chainMove.used?.some(c=>c.x===from.x&&c.y===from.y));
  const isBonusMove=!!(g.turnMoveDone&&g.bonusMove&&g.bonusMove.side===side&&g.bonusMove.x===from.x&&g.bonusMove.y===from.y);
  if(g.turnMoveDone&&!isBonusMove&&!isChainMove)return {ok:false,why:'일반 이동은 한 턴에 한 번만 가능합니다. 단, 응원단장·칸 범위 또는 징기즈 체인 이동은 예외입니다.'};
- const gainsBonus=!g.turnMoveDone&&hasCheerAura(g,side,from.x,from.y);
+ const gainsBonus=(!g.turnMoveDone||isChainMove)&&hasCheerAura(g,side,from.x,from.y);
  const m=legalMoves(g,from.x,from.y).find(z=>z.x===to.x&&z.y===to.y);if(!m)return {ok:false,why:'이동할 수 없는 칸입니다.'};
  if(m.kickBall){pushHistory(g);const ball=g.board[m.kickBall.from.y][m.kickBall.from.x];g.board[m.kickBall.from.y][m.kickBall.from.x]=null;g.board[m.kickBall.to.y][m.kickBall.to.x]=ball;g.turnMoveDone=true;g.bonusMove=null;g.log.push({side,text:'공 차기 · '+squareName(m.kickBall.from.x,m.kickBall.from.y)+'→'+squareName(m.kickBall.to.x,m.kickBall.to.y)});return {ok:true};}
  if(m.stunShot){const target=g.board[to.y][to.x];if(!target||target.side===side)return {ok:false,why:'마비침은 적 기물만 맞힐 수 있습니다.'};pushHistory(g);target.stunUntil=Math.max(target.stunUntil||0,(g.ply[target.side]||0)+1);g.turnMoveDone=true;g.log.push({side,text:'라마 마비침 · '+squareName(to.x,to.y)});return {ok:true};}
@@ -279,7 +279,7 @@ function makeMove(g,from,to,side,promo){
  // 지뢰 칸은 이동 경로 생성 단계에서 멈추며, 도착한 기물은 지뢰 효과를 받는다.
  if(p.type==='gm')ensureGMState(g,side).reloadStreak=0;g.lastMove={from:{...from},to:{...to},side,type:p.type};g.log.push({side,text:m.ep||m.epAny?'앙파상 · '+squareName(from.x,from.y)+'×'+squareName(to.x,to.y):LABEL[p.type]+' '+squareName(from.x,from.y)+'→'+squareName(to.x,to.y)});
  g.turnMoveDone=true;g.bonusMove=isBonusMove?null:(gainsBonus?{x:to.x,y:to.y,side}:null);
- if(isChainMove){g.chainMove=null;g.log.push({side,text:'징기즈 체인 이동 · 두 번째 기물 이동 완료'});}else if(p.type==='JING'&&!g.winner){g.chainMove={side,used:[{x:to.x,y:to.y}]};g.log.push({side,text:g.bonusMove?'응원단장 + 징기즈 체인 · 같은 징기즈 2회 이동 후 다른 징기즈 이동 가능':'징기즈 체인 이동 · 두 번째 징기즈는 빈칸으로만 이동 가능'});}else if(isBonusMove&&p.type==='JING'&&g.chainMove){g.chainMove.used=(g.chainMove.used||[]).map(c=>c.x===from.x&&c.y===from.y?{x:to.x,y:to.y}:c);}
+ if(isChainMove){g.chainMove=null;g.log.push({side,text:'징기즈 체인 이동 · 두 번째 기물 이동 완료'});}else if(isBonusMove&&p.type==='JING'&&g.chainMove){g.chainMove.used=(g.chainMove.used||[]).map(c=>c.x===from.x&&c.y===from.y?{x:to.x,y:to.y}:c);}else if(p.type==='JING'&&!g.winner&&!isBonusMove){g.chainMove={side,used:[{x:to.x,y:to.y}]};g.log.push({side,text:g.bonusMove?'응원단장 + 징기즈 체인 · 같은 징기즈 2회 이동 후 다른 징기즈 이동 가능':'징기즈 체인 이동 · 두 번째 징기즈는 빈칸으로만 이동 가능'});}
  checkElimination(g);return {ok:true};
 }
 function materialPoints(p){return VALUE[p.type]??0;}

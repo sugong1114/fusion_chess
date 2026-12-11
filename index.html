@@ -106,7 +106,7 @@ function legalMoves(g,x,y){
  const t=p.type;let out=[];
  const leap=ds=>ds.forEach(([dx,dy])=>addMove(g,out,x+dx,y+dy,p));
  const moveOnly=ds=>ds.forEach(([dx,dy])=>{const xx=x+dx,yy=y+dy;if(inBounds(xx,yy)&&!g.board[yy][xx]&&!mineAt(g,xx,yy))out.push({x:xx,y:yy});});
- if(t==='TGS'){const masters=(g.tkMasters&&g.tkMasters[p.side])||1;if(masters===1)leap([...ORTH,...DIAG]);else if(masters===2)out=rayMoves(g,x,y,p,ORTH,2);else out=rayMoves(g,x,y,p,[...ORTH,...DIAG],2);const forward=p.side==='w'?-1:1;for(let n=1;n<=3;n++){const yy=y+forward*n;if(!inBounds(x,yy)||mineAt(g,x,yy))break;const q=g.board[yy][x];if(q){if(q.side!==p.side&&q.type!=='BALL'&&!isProtected(g,q,x,yy,p.side))out.push({x,y:yy,tgsForwardCapture:true});continue;}out.push({x,y:yy,tgsForwardMove:true});}}
+ if(t==='TGS'){const masters=(g.tkMasters&&g.tkMasters[p.side])||1;if(masters===1)leap([...ORTH,...DIAG]);else if(masters===2)out=rayMoves(g,x,y,p,ORTH,2);else out=rayMoves(g,x,y,p,[...ORTH,...DIAG],2);const forward=p.side==='w'?-1:1,pathHits=[];for(let n=1;n<=3;n++){const yy=y+forward*n;if(!inBounds(x,yy)||mineAt(g,x,yy))break;const q=g.board[yy][x];if(q){if(q.side!==p.side&&q.type!=='BALL'&&!isProtected(g,q,x,yy,p.side)){out.push({x,y:yy,tgsForwardCapture:true});pathHits.push({x,y:yy});}else break;continue;}out.push({x,y:yy,tgsForwardMove:true,attacks:(p.tkMode||'TM')==='TM'?pathHits.map(a=>({...a})):[]});}}
  else if(t==='TGT')out=rayMoves(g,x,y,p,[...ORTH,...DIAG],11);
  else if(t==='TGW'){out=rayMoves(g,x,y,p,[...ORTH,...DIAG],2,'ghostAll');leap(KNIGHT);}
  else if(t==='PRD')out=rayMoves(g,x,y,p,[...ORTH,...DIAG],2);

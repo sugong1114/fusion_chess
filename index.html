@@ -23,6 +23,9 @@ const sb=window.supabase.createClient('https://jjjyskptvrvxdvezwylu.supabase.co'
 let fusionUser=null,fusionProfile=null,fusionAchievements=[];
 let fusionAchievementCatalog=[['knight_only_win','나이트의 길'],['pawn_only_win','폰의 반란'],['no_capture_win','평화주의자'],['flawless_win','무손실 승리'],['comeback_win','역전의 명수'],['fusion_win','합체의 힘'],['last_piece_win','최후의 생존자'],['win_streak_5','연승 질주'],['unbeaten_10','철벽'],['all_fusions_10','합체 수집가']];
 const submittedFusionMatches=new Set();
+const LOCAL_ELO_KEY='fusionChessLocalElo';
+function isEligibleRatedMatch(g){const w=g?.authPlayers?.w,b=g?.authPlayers?.b;return !!(g?.matchId&&w&&b&&w!==b&&['online-host','online-guest'].includes(mode)&&g.ratedEligible!==false);}
+function lockRatedMatchIdentity(g){if(g)g.ratedEligible=!!(g.authPlayers?.w&&g.authPlayers?.b&&g.authPlayers.w!==g.authPlayers.b);}
 function fusionTier(r){return r>=2500?'Grandmaster':r>=2200?'Master':r>=1800?'Diamond':r>=1500?'Platinum':r>=1200?'Gold':r>=900?'Silver':'Bronze';}
 function accountPanelMarkup(){
  if(fusionUser){const r=fusionProfile?.rating??1000;const got=new Set(fusionAchievements.map(a=>a.achievement_code));return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTier(r)+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+' · 경기 '+(fusionProfile?.games_played||0)+' · 최고 '+(fusionProfile?.peak_rating||1000)+'</div></div><button class="btn small" id="fusionSignOut">로그아웃</button></div><div class="divider"></div><b>업적 ('+got.size+'/'+fusionAchievementCatalog.length+')</b><details><summary style="cursor:pointer">업적 100개 목록 펼치기</summary><div style="display:grid;gap:5px;margin-top:10px;max-height:360px;overflow:auto">'+fusionAchievementCatalog.map(a=>'<div class="note">'+(got.has(a[0])?'🏅 ':'🔒 ')+'<b>'+escapeHtml(a[1])+'</b> · '+escapeHtml(a[2]||'')+'</div>').join('')+'</div></details><p class="note">온라인 대국은 양쪽 계정이 같은 결과를 확인하면 승리 +200 / 패배 -100 / 무승부 0점으로 반영됩니다.</p></section>';}
@@ -36,7 +39,7 @@ async function refreshFusionAccount(){
 async function maybeConfirmFusionMatch(){
  if(!G||!G.winner||!G.matchId||!G.authPlayers||!fusionUser||!['online-host','online-guest'].includes(mode))return;
  const own=G.authPlayers[mySide],whiteId=G.authPlayers.w,blackId=G.authPlayers.b;
- if(!own||own!==fusionUser.id||!whiteId||!blackId||whiteId===blackId||submittedFusionMatches.has(G.matchId))return;
+ if(!own||own!==fusionUser.id||!whiteId||!blackId||whiteId===blackId||submittedFusionMatches.has(G.matchId)||!isEligibleRatedMatch(G))return;
  const result=G.winner.startsWith('백 승리')?'white_win':G.winner.startsWith('흑 승리')?'black_win':null;
  if(!result)return;
  submittedFusionMatches.add(G.matchId);
@@ -421,7 +424,7 @@ function renderLobby(){
  <section class="panel stack"><div><h2>최근 만든 방 코드</h2><p class="note">이 기기에 저장된 코드 기록입니다. 방이 현재 열려 있는지는 코드로 접속해 확인하세요.</p></div><div class="roomList">${saved||'<p class="note">아직 만든 방이 없습니다.</p>'}</div><div class="divider"></div><div class="hint">방을 만든 사람이 브라우저를 닫거나 방 삭제를 누르면 방이 종료됩니다. 참가하려면 6자리 코드나 초대 링크를 사용하세요.</div><p class="note">방 목록은 이 기기의 기록만 표시합니다. 공개 전체 방 목록은 별도 서버 저장소가 필요합니다.</p></section></div>`);
  $('nickname').addEventListener('change',e=>localStorage.setItem('fusionNick',e.target.value.trim()||'플레이어'));
  bindFusionAccount();
- $('createRoom').onclick=createOnlineRoom;$('joinRoom').onclick=()=>joinOnlineRoom($('joinCode').value.trim().toUpperCase());$('localGame').onclick=()=>{G=initialGame('연습 대국','백','흑');mode='local';mySide=null;isHost=false;renderGame();};
+ $('createRoom').onclick=createOnlineRoom;$('joinRoom').onclick=()=>joinOnlineRoom($('joinCode').value.trim().toUpperCase());$('localGame').onclick=()=>{G=initialGame('연습 대국','백','흑');G.ratedEligible=false;G.authPlayers=null;mode='local';mySide=null;isHost=false;renderGame();};
  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy));document.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{roomsLocal.splice(+b.dataset.forget,1);saveRooms();renderLobby();});
 }
 function copyText(s){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(s).then(()=>toast('복사했습니다.')).catch(()=>prompt('복사하세요',s));}else prompt('복사하세요',s);}
@@ -438,21 +441,21 @@ function createOnlineRoom(){
   if(tries>4){isHost=false;setStatus('연결 실패','bad');toast('방을 만들지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');renderLobby();return;}
   clearRoomTimer();roomCode=codeGen();hostPeer=new Peer('fc_'+roomCode.toLowerCase());
   roomTimer=setTimeout(()=>{try{hostPeer?.destroy();}catch{}hostPeer=null;isHost=false;setStatus('연결 시간 초과','bad');toast('연결 시간이 초과됐어요. 네트워크에서 실시간 연결이 허용되는지 확인해 주세요.');renderLobby();},12000);
-  hostPeer.on('open',()=>{clearRoomTimer();G=initialGame(roomName,hostSide==='w'?nm:'대기 중',hostSide==='b'?nm:'대기 중');G.matchId=crypto.randomUUID();G.authPlayers={w:hostSide==='w'?(fusionUser?.id||null):null,b:hostSide==='b'?(fusionUser?.id||null):null};G.hostSide=hostSide;G.hostName=nm;mode='online-host';roomsLocal.unshift({name:roomName,code:roomCode,created:Date.now()});roomsLocal=roomsLocal.slice(0,12);saveRooms();location.hash='room='+roomCode;renderGame();setStatus('방 생성됨','ok');});
+  hostPeer.on('open',()=>{clearRoomTimer();G=initialGame(roomName,hostSide==='w'?nm:'대기 중',hostSide==='b'?nm:'대기 중');G.matchId=crypto.randomUUID();G.authPlayers={w:hostSide==='w'?(fusionUser?.id||null):null,b:hostSide==='b'?(fusionUser?.id||null):null};G.ratedEligible=false;G.hostSide=hostSide;G.hostName=nm;mode='online-host';roomsLocal.unshift({name:roomName,code:roomCode,created:Date.now()});roomsLocal=roomsLocal.slice(0,12);saveRooms();location.hash='room='+roomCode;renderGame();setStatus('방 생성됨','ok');});
   hostPeer.on('connection',conn=>acceptGuest(conn));
   hostPeer.on('error',e=>{clearRoomTimer();if(e.type==='unavailable-id'){try{hostPeer.destroy();}catch{}attempt(tries+1);}else{try{hostPeer?.destroy();}catch{}hostPeer=null;isHost=false;setStatus('연결 오류','bad');toast('온라인 방을 만들지 못했습니다: '+e.type);renderLobby();}});
  };
  attempt();
 }
 function acceptGuest(conn){hostConns.add(conn);conn.on('open',()=>{});conn.on('data',msg=>{if(!msg||typeof msg!=='object')return;if(msg.type==='hello'){
- let side=G.players.w==='대기 중'?'w':G.players.b==='대기 중'?'b':'spectator';conn._nick=String(msg.nick||'상대').trim().slice(0,16)||'상대';if(side!=='spectator'){G.players[side]=conn._nick;conn._side=side;G.authPlayers=G.authPlayers||{w:null,b:null};G.authPlayers[side]=typeof msg.userId==='string'?msg.userId:null;}else conn._side='spectator';conn.send({type:'welcome',side,roomCode,state:G,chat:chatMessages.slice(-50)});broadcastState();
+ let side=G.players.w==='대기 중'?'w':G.players.b==='대기 중'?'b':'spectator';conn._nick=String(msg.nick||'상대').trim().slice(0,16)||'상대';if(side!=='spectator'){G.players[side]=conn._nick;conn._side=side;G.authPlayers=G.authPlayers||{w:null,b:null};G.authPlayers[side]=typeof msg.userId==='string'?msg.userId:null;lockRatedMatchIdentity(G);}else conn._side='spectator';conn.send({type:'welcome',side,roomCode,state:G,chat:chatMessages.slice(-50)});broadcastState();
  }else if(msg.type==='action'&&conn._side&&conn._side!=='spectator'){
   const result=applyAction(G,msg.action,conn._side);if(result.ok)broadcastState();else conn.send({type:'error',message:result.why});
  }else if(msg.type==='chat'){
   const body=String(msg.text||'').trim().slice(0,240);if(!body||!conn._side)return;const now=Date.now();if(conn._lastChatAt&&now-conn._lastChatAt<650)return;conn._lastChatAt=now;
   relayChat({author:conn._nick||'참가자',side:conn._side,text:body,time:chatTime()});
  }});conn.on('close',()=>{hostConns.delete(conn);if(conn._side&&conn._side!=='spectator'&&G){G.players[conn._side]='대기 중';broadcastState();}});conn.on('error',()=>{});}
-function broadcastState(){for(const c of hostConns)if(c.open)try{c.send({type:'state',state:G});}catch{}renderGame();}
+function broadcastState(){lockRatedMatchIdentity(G);for(const c of hostConns)if(c.open)try{c.send({type:'state',state:G});}catch{}renderGame();}
 function chatTime(){return new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});}
 function paintChat(){
  const box=$('chatMessages');if(!box)return;

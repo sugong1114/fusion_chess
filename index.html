@@ -446,6 +446,41 @@ function applyAction(g,action,side){
  if(g.winner){const win=g.winner.startsWith('백 승리')?'w':g.winner.startsWith('흑 승리')?'b':null;if(win){const st=stats[win];g.achievementEvidence={side:win,flawless:!st.lost,noCapture:st.captures===0,knightOnly:!st.special&&st.movedTypes.length>0&&st.movedTypes.every(t=>t==='N'),pawnOnly:!st.special&&st.movedTypes.length>0&&st.movedTypes.every(t=>t==='P'),fusion:st.fusions.length>0,fusions:st.fusions.slice(0,40),lastPiece:achPieceCount(g,win)===1,comeback:st.wasBehind&&achMaterial(g,win)>=achMaterial(g,win==='w'?'b':'w')};}}
  return result;
 }
+let roomDirectoryChannel=null,roomHeartbeatTimer=null,roomDirectoryTimer=null;
+async function refreshRoomDirectory(){
+ const box=$('liveRoomList');if(!box)return;
+ const {data,error}=await sb.from('fusion_rooms').select('room_code,room_name,host_name,host_side,last_seen').gte('last_seen',new Date(Date.now()-75000).toISOString()).order('last_seen',{ascending:false}).limit(30);
+ if(error){box.innerHTML='<p class="note">실시간 방 목록을 불러오지 못했습니다.</p>';return;}
+ const rows=data||[];
+ box.innerHTML=rows.length?rows.map(r=>'<div class="roomItem"><div class="roomInfo"><div class="roomName">'+escapeHtml(r.room_name)+'</div><div class="roomMeta">방장 '+escapeHtml(r.host_name)+' · '+(r.host_side==='w'?'백':'흑')+' · 코드 <b>'+escapeHtml(r.room_code)+'</b></div></div><button class="btn small primary" data-livejoin="'+escapeHtml(r.room_code)+'">참가</button></div>').join(''):'<p class="note">현재 열려 있는 방이 없습니다. 방을 만들면 여기에 표시됩니다.</p>';
+ box.querySelectorAll('[data-livejoin]').forEach(b=>b.onclick=()=>joinOnlineRoom(b.dataset.livejoin));
+}
+function startRoomDirectory(){
+ stopRoomDirectory();
+ refreshRoomDirectory();
+ roomDirectoryChannel=sb.channel('fusion-room-directory').on('postgres_changes',{event:'*',schema:'public',table:'fusion_rooms'},()=>refreshRoomDirectory()).subscribe();
+ roomDirectoryTimer=setInterval(refreshRoomDirectory,15000);
+}
+function stopRoomDirectory(){
+ if(roomDirectoryTimer){clearInterval(roomDirectoryTimer);roomDirectoryTimer=null;}
+ if(roomDirectoryChannel){sb.removeChannel(roomDirectoryChannel);roomDirectoryChannel=null;}
+}
+async function publishRoomPresence(){
+ if(!roomCode||mode!=='online-host')return;
+ const payload={room_code:roomCode,room_name:roomName,host_name:G?.hostName||nick(),host_side:hostSide,last_seen:new Date().toISOString()};
+ const {error}=await sb.from('fusion_rooms').upsert(payload,{onConflict:'room_code'});
+ if(error)console.warn('Room presence update failed',error.message);
+}
+async function removeRoomPresence(code=roomCode){
+ if(!code)return;
+ await sb.from('fusion_rooms').delete().eq('room_code',code);
+}
+function startRoomHeartbeat(){
+ if(roomHeartbeatTimer)clearInterval(roomHeartbeatTimer);
+ publishRoomPresence();
+ roomHeartbeatTimer=setInterval(publishRoomPresence,20000);
+}
+function stopRoomHeartbeat(){if(roomHeartbeatTimer){clearInterval(roomHeartbeatTimer);roomHeartbeatTimer=null;}}
 function setStatus(text,kind=''){const e=$('connectionStatus');e.textContent=text;e.className='conn '+kind;}
 function safeLocalRooms(){try{return JSON.parse(localStorage.getItem('fusionChessRooms')||'[]');}catch{return [];}}
 function saveRooms(){try{localStorage.setItem('fusionChessRooms',JSON.stringify(roomsLocal.slice(0,12)));}catch{}}
@@ -464,12 +499,13 @@ function nick(){
 }
 function homeLobby(){mode='lobby';selected=null;targets=[];fusionDraft=null;placementChoices=null;pendingPromotion=null;gmAim=null;chatMessages=[];setStatus('로비');renderLobby();}
 function renderLobby(){
+ startRoomDirectory();
  const saved=roomsLocal.map((r,i)=>`<div class="roomItem"><div class="roomInfo"><div class="roomName">${escapeHtml(r.name)}</div><div class="roomMeta">방 코드 <b>${escapeHtml(r.code)}</b> · 내가 만든 방</div></div><button class="btn small" data-copy="${r.code}">코드 복사</button><button class="btn small danger" data-forget="${i}">기록 삭제</button></div>`).join('');
  setScreen(`${accountPanelMarkup()}<div class="lobby"><section class="panel stack"><div><h2>새 온라인 방</h2><p class="note">방을 만든 사람의 브라우저가 열려 있는 동안 대국이 유지됩니다.</p></div><label class="field">방 이름<input id="newRoomName" maxlength="28" placeholder="예: 체스부 친선전"></label><label class="field">내 색상<select id="newRoomSide"><option value="w">백</option><option value="b">흑</option><option value="random">랜덤</option></select></label><button class="btn primary" id="createRoom">방 만들기</button><div class="divider"></div><h2>방 코드로 참가</h2><label class="field">초대 코드<input class="codeInput" id="joinCode" maxlength="6" placeholder="예: A8K2QZ" autocomplete="off"></label><button class="btn" id="joinRoom">참가하기</button><p class="note">초대 링크를 받았다면 링크를 열어도 자동으로 참가를 시도합니다.</p><div class="divider"></div><button class="btn" id="localGame">한 기기에서 두기</button></section>
- <section class="panel stack"><div><h2>최근 만든 방 코드</h2><p class="note">이 기기에 저장된 코드 기록입니다. 방이 현재 열려 있는지는 코드로 접속해 확인하세요.</p></div><div class="roomList">${saved||'<p class="note">아직 만든 방이 없습니다.</p>'}</div><div class="divider"></div><div class="hint">방을 만든 사람이 브라우저를 닫거나 방 삭제를 누르면 방이 종료됩니다. 참가하려면 6자리 코드나 초대 링크를 사용하세요.</div><p class="note">방 목록은 이 기기의 기록만 표시합니다. 공개 전체 방 목록은 별도 서버 저장소가 필요합니다.</p></section></div>`);
+ <section class="panel stack"><div><h2>현재 열린 방</h2><p class="note">온라인 방은 실시간으로 표시됩니다.</p></div><div class="roomList" id="liveRoomList"><p class="note">방 목록 불러오는 중…</p></div><div class="divider"></div><div><h2>최근 만든 방 코드</h2><p class="note">이 기기에 저장된 코드 기록입니다. 방이 현재 열려 있는지는 코드로 접속해 확인하세요.</p></div><div class="roomList">${saved||'<p class="note">아직 만든 방이 없습니다.</p>'}</div><div class="divider"></div><div class="hint">방을 만든 사람이 브라우저를 닫거나 방 삭제를 누르면 방이 종료됩니다. 참가하려면 6자리 코드나 초대 링크를 사용하세요.</div><p class="note">방 목록은 이 기기의 기록만 표시합니다. 공개 전체 방 목록은 별도 서버 저장소가 필요합니다.</p></section></div>`);
  bindFusionAccount();
  $('createRoom').onclick=createOnlineRoom;$('joinRoom').onclick=()=>joinOnlineRoom($('joinCode').value.trim().toUpperCase());$('localGame').onclick=()=>{G=initialGame('연습 대국','백','흑');G.ratedEligible=false;G.authPlayers=null;mode='local';mySide=null;isHost=false;renderGame();};
- document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy));document.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{roomsLocal.splice(+b.dataset.forget,1);saveRooms();renderLobby();});
+ refreshRoomDirectory();document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy));document.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{roomsLocal.splice(+b.dataset.forget,1);saveRooms();renderLobby();});
 }
 function copyText(s){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(s).then(()=>toast('복사했습니다.')).catch(()=>prompt('복사하세요',s));}else prompt('복사하세요',s);}
 let toastTimer;function toast(s){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#18212b;color:white;padding:10px 14px;border-radius:8px;z-index:100';document.body.append(t);}t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',2500);}
@@ -485,7 +521,7 @@ function createOnlineRoom(){
   if(tries>4){isHost=false;setStatus('연결 실패','bad');toast('방을 만들지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');renderLobby();return;}
   clearRoomTimer();roomCode=codeGen();hostPeer=new Peer('fc_'+roomCode.toLowerCase());
   roomTimer=setTimeout(()=>{try{hostPeer?.destroy();}catch{}hostPeer=null;isHost=false;setStatus('연결 시간 초과','bad');toast('연결 시간이 초과됐어요. 네트워크에서 실시간 연결이 허용되는지 확인해 주세요.');renderLobby();},12000);
-  hostPeer.on('open',()=>{clearRoomTimer();G=initialGame(roomName,hostSide==='w'?nm:'대기 중',hostSide==='b'?nm:'대기 중');G.matchId=crypto.randomUUID();G.authPlayers={w:hostSide==='w'?(fusionUser?.id||null):null,b:hostSide==='b'?(fusionUser?.id||null):null};G.ratedEligible=false;G.hostSide=hostSide;G.hostName=nm;mode='online-host';roomsLocal.unshift({name:roomName,code:roomCode,created:Date.now()});roomsLocal=roomsLocal.slice(0,12);saveRooms();location.hash='room='+roomCode;renderGame();setStatus('방 생성됨','ok');});
+  hostPeer.on('open',()=>{clearRoomTimer();G=initialGame(roomName,hostSide==='w'?nm:'대기 중',hostSide==='b'?nm:'대기 중');G.matchId=crypto.randomUUID();G.authPlayers={w:hostSide==='w'?(fusionUser?.id||null):null,b:hostSide==='b'?(fusionUser?.id||null):null};G.ratedEligible=false;G.hostSide=hostSide;G.hostName=nm;mode='online-host';stopRoomDirectory();startRoomHeartbeat();roomsLocal.unshift({name:roomName,code:roomCode,created:Date.now()});roomsLocal=roomsLocal.slice(0,12);saveRooms();location.hash='room='+roomCode;renderGame();setStatus('방 생성됨','ok');});
   hostPeer.on('connection',conn=>acceptGuest(conn));
   hostPeer.on('error',e=>{clearRoomTimer();if(e.type==='unavailable-id'){try{hostPeer.destroy();}catch{}attempt(tries+1);}else{try{hostPeer?.destroy();}catch{}hostPeer=null;isHost=false;setStatus('연결 오류','bad');toast('온라인 방을 만들지 못했습니다: '+e.type);renderLobby();}});
  };
@@ -545,7 +581,7 @@ function joinOnlineRoom(code){
  guestPeer.on('error',e=>{clearRoomTimer();closeGuest();setStatus('연결 오류','bad');toast('온라인 연결 실패: '+e.type);homeLobby();});
 }
 function closeGuest(){clearRoomTimer();try{guestConn?.close();guestPeer?.destroy();}catch{}guestConn=null;guestPeer=null;}
-function deleteOnlineRoom(){if(!isHost)return;if(!confirm('방을 삭제할까요? 접속 중인 상대도 로비로 이동합니다.'))return;clearRoomTimer();for(const c of hostConns)try{c.send({type:'closed'});c.close();}catch{}hostConns.clear();try{hostPeer?.destroy();}catch{}hostPeer=null;roomsLocal=roomsLocal.filter(r=>r.code!==roomCode);saveRooms();location.hash='';homeLobby();}
+function deleteOnlineRoom(){if(!isHost)return;if(!confirm('방을 삭제할까요? 접속 중인 상대도 로비로 이동합니다.'))return;clearRoomTimer();stopRoomHeartbeat();removeRoomPresence(roomCode);for(const c of hostConns)try{c.send({type:'closed'});c.close();}catch{}hostConns.clear();try{hostPeer?.destroy();}catch{}hostPeer=null;roomsLocal=roomsLocal.filter(r=>r.code!==roomCode);saveRooms();location.hash='';homeLobby();}
 function leaveRoom(){if(isHost){if(!confirm('방에서 나가면 방이 종료됩니다. 나갈까요?'))return;deleteOnlineRoom();}else{closeGuest();location.hash='';homeLobby();}}
 function requestAction(action){if(mode==='online-guest'){if(mySide==='spectator'){toast('관전자입니다.');return;}guestConn?.send({type:'action',action});}else{const side=isHost?mySide:G.turn;const r=applyAction(G,action,side);if(r.ok){if(mode==='online-host')broadcastState();else renderGame();}else toast(r.why||'실행할 수 없습니다.');}}
 function renderGame(){if(!G)return;maybeConfirmFusionMatch();selected=null;targets=[];gmAim=null;const host=isHost,online=mode!=='local',myTurn=mode==='local'||(mySide&&mySide!=='spectator'&&G.turn===mySide);const status=G.winner||((G.turn==='w'?'백':'흑')+' 차례');
@@ -769,7 +805,7 @@ function undoLocal(){if(mode!=='local'||!G.history.length)return;const old=G.his
 function joinByHash(){const match=location.hash.match(/^#(?:join=|room=)([A-Z0-9]{6})$/i);if(match&&mode==='lobby'){const code=match[1].toUpperCase();renderLobby();$('joinCode').value=code;joinOnlineRoom(code);}}
 function boot(){roomsLocal=safeLocalRooms();renderLobby();const h=location.hash;if(h)joinByHash();}
 $('home').onclick=()=>{if(mode==='online-host'){leaveRoom();return;}if(mode==='online-guest')leaveRoom();else homeLobby();};
-window.addEventListener('beforeunload',()=>{try{hostPeer?.destroy();guestPeer?.destroy();}catch{}});
+window.addEventListener('beforeunload',()=>{try{if(mode==='online-host'){navigator.sendBeacon?.('https://jjjyskptvrvxdvezwylu.supabase.co/rest/v1/fusion_rooms?room_code=eq.'+encodeURIComponent(roomCode),new Blob([], {type:'application/json'}));}hostPeer?.destroy();guestPeer?.destroy();}catch{}});
 window.addEventListener('hashchange',()=>{if(!location.hash){if(mode!=='lobby'){if(isHost){try{hostPeer?.destroy();}catch{}}else closeGuest();homeLobby();}}});
 boot();
 </script></body></html>

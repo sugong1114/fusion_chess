@@ -452,7 +452,16 @@ function saveRooms(){try{localStorage.setItem('fusionChessRooms',JSON.stringify(
 function codeGen(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s;}
 function setScreen(html){$('app').innerHTML=html;}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function nick(){return (localStorage.getItem('fusionNick')||'플레이어').slice(0,16);}
+function nick(){
+ if(fusionUser&&fusionProfile?.username)return fusionProfile.username.slice(0,16);
+ const saved=localStorage.getItem('fusionGuestNick');
+ if(saved)return saved.slice(0,16);
+ const moods=['따뜻한','시원한','상큼한','달콤한','포근한','새콤한','향긋한','차분한','반짝이는','말랑한','산뜻한','고요한'];
+ const fruits=['사과','살구','복숭아','자두','귤','레몬','체리','포도','배','망고','딸기','멜론','키위','오렌지'];
+ const generated=moods[Math.floor(Math.random()*moods.length)]+' '+fruits[Math.floor(Math.random()*fruits.length)];
+ try{localStorage.setItem('fusionGuestNick',generated);}catch{}
+ return generated;
+}
 function homeLobby(){mode='lobby';selected=null;targets=[];fusionDraft=null;placementChoices=null;pendingPromotion=null;gmAim=null;chatMessages=[];setStatus('로비');renderLobby();}
 function renderLobby(){
  const saved=roomsLocal.map((r,i)=>`<div class="roomItem"><div class="roomInfo"><div class="roomName">${escapeHtml(r.name)}</div><div class="roomMeta">방 코드 <b>${escapeHtml(r.code)}</b> · 내가 만든 방</div></div><button class="btn small" data-copy="${r.code}">코드 복사</button><button class="btn small danger" data-forget="${i}">기록 삭제</button></div>`).join('');

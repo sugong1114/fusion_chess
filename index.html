@@ -143,7 +143,8 @@ function legalMoves(g,x,y){
  else if(t==='K')leap([...ORTH,...DIAG]);
  else if(t==='Q')out=rayMoves(g,x,y,p,[...ORTH,...DIAG]);
  else if(t==='amaz'){out=rayMoves(g,x,y,p,[...ORTH,...DIAG]);leap(KNIGHT);} 
- else if(t==='R'||t==='gm')out=rayMoves(g,x,y,p,ORTH,t==='gm'?2:9);
+ else if(t==='R')out=rayMoves(g,x,y,p,ORTH,9);
+ else if(t==='gm')leap([...ORTH,...DIAG]);
  else if(t==='B'||t==='bp')out=rayMoves(g,x,y,p,DIAG,9,t==='bp'?'quiet':'normal');
  else if(t==='N')leap(KNIGHT);
  else if(t==='KM'){pawnMoves(g,x,y,p,out);leap(KNIGHT);}
@@ -356,10 +357,9 @@ function gmFire(g,weapon,x,y,side){
   let xx=gm.x,yy=gm.y;for(let n=1;n<10;n++){xx+=direction.dx;yy+=direction.dy;if(!inBounds(xx,yy))break;const p=g.board[yy][xx];if(p&&p.side!==side)gmRemoveTarget(g,xx,yy,side);}
  }else if(weapon==='rpg'){
   const cx=x,cy=y;
-  for(let yy=Math.max(0,cy-2);yy<=Math.min(9,cy+2);yy++)for(let xx=Math.max(0,cx-2);xx<=Math.min(9,cx+2);xx++){
-   const p=g.board[yy][xx];if(!p)continue;const dx=Math.abs(xx-cx),dy=Math.abs(yy-cy);
-   if(dx<=1&&dy<=1){if(!(p.type==='gm'&&p.side===side))gmRemoveTarget(g,xx,yy,side);}
-   else if(Math.max(dx,dy)===2&&!(dx===2&&dy===2)){if(!(p.type==='gm'&&p.side===side))gmStunTarget(g,xx,yy,side);}
+  // 착탄점 T와 주변 3x3 범위의 적 기물을 한 턴 동안 마비시킨다.
+  for(let yy=Math.max(0,cy-1);yy<=Math.min(11,cy+1);yy++)for(let xx=Math.max(0,cx-1);xx<=Math.min(11,cx+1);xx++){
+   const p=g.board[yy][xx];if(p&&p.side!==side)gmStunTarget(g,xx,yy,side);
   }
  }else if(weapon==='shotgun'){
   for(const o of gmShotgunOffsets(direction))gmRemoveTarget(g,gm.x+o.x,gm.y+o.y,side);
@@ -643,10 +643,8 @@ function paintGmAim(){
  }else if(gmAim.weapon==='shotgun'){
   for(const o of gmShotgunOffsets(dir))add(selected.x+o.x,selected.y+o.y,'gm-aim-hit');
  }else if(gmAim.weapon==='rpg'){
-  for(let y=Math.max(0,ty-2);y<=Math.min(9,ty+2);y++)for(let x=Math.max(0,tx-2);x<=Math.min(9,tx+2);x++){
-   const dx=Math.abs(x-tx),dy=Math.abs(y-ty),p=G.board[y][x];
-   if(dx<=1&&dy<=1){if(!(p?.type==='gm'&&p.side===G.turn))add(x,y,'gm-aim-hit');}
-   else if(Math.max(dx,dy)===2&&!(dx===2&&dy===2)){if(!(p?.type==='gm'&&p.side===G.turn)){add(x,y,'gm-aim-stun');add(x,y,'gm-aim-rpg-stun');}}
+  for(let y=Math.max(0,ty-1);y<=Math.min(11,ty+1);y++)for(let x=Math.max(0,tx-1);x<=Math.min(11,tx+1);x++){
+   const p=G.board[y][x];if(!(p?.side===G.turn))add(x,y,'gm-aim-stun','gm-aim-rpg-stun');
   }
   add(tx,ty,'gm-aim-center');
  }

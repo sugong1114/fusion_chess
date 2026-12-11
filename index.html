@@ -41,7 +41,7 @@ function initialGame(name='연습 대국',white='백',black='흑'){
 }
 function squareName(x,y){return FILES[x]+(12-y);}
 function inBounds(x,y){return x>=0&&x<12&&y>=0&&y<12;}
-function findKing(g,side){for(let y=0;y<12;y++)for(let x=0;x<12;x++){let p=g.board[y][x];if(p&&p.side===side&&(p.type==='K'||p.type==='TGW'))return{x,y};}return null;}
+function findKing(g,side){for(let y=0;y<12;y++)for(let x=0;x<12;x++){let p=g.board[y][x];if(p&&p.side===side&&(p.type==='K'||p.type==='TGW'||p.type==='KAN'))return{x,y};}return null;}
 function completesTaekwondoCapture(g,type,victimSide){if(type!=='TGT'&&type!=='TGW')return false;const other=type==='TGT'?'TGW':'TGT';for(let y=0;y<12;y++)for(let x=0;x<12;x++){const p=g.board[y][x];if(p&&p.side===victimSide&&p.type===other)return false;}return true;}
 function captureWins(g,type,victimSide){return type==='K'||type==='gm'||completesTaekwondoCapture(g,type,victimSide);}
 function checkElimination(g){for(const side of ['w','b']){let count=0,kans=0;for(let y=0;y<12;y++)for(let x=0;x<12;x++){const p=g.board[y][x];if(p&&p.side===side&&p.type!=='BIGPART'){count++;if(p.type==='KAN')kans++;}}if(!count)g.winner=(side==='w'?'흑':'백')+' 승리 · 모든 기물 포획';if(g.genghis?.[side]&&kans===0)g.winner=(side==='w'?'흑':'백')+' 승리 · 칸 2명 모두 포획';}return g.winner;}

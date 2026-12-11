@@ -23,7 +23,6 @@ const sb=window.supabase.createClient('https://jjjyskptvrvxdvezwylu.supabase.co'
 let fusionUser=null,fusionProfile=null,fusionAchievements=[];
 let fusionAchievementCatalog=[['knight_only_win','나이트의 길'],['pawn_only_win','폰의 반란'],['no_capture_win','평화주의자'],['flawless_win','무손실 승리'],['comeback_win','역전의 명수'],['fusion_win','합체의 힘'],['last_piece_win','최후의 생존자'],['win_streak_5','연승 질주'],['unbeaten_10','철벽'],['all_fusions_10','합체 수집가']];
 const submittedFusionMatches=new Set();
-const LOCAL_ELO_KEY='fusionChessLocalElo';
 function isEligibleRatedMatch(g){const w=g?.authPlayers?.w,b=g?.authPlayers?.b;return !!(g?.matchId&&w&&b&&w!==b&&['online-host','online-guest'].includes(mode)&&g.ratedEligible!==false);}
 function lockRatedMatchIdentity(g){if(g)g.ratedEligible=!!(g.authPlayers?.w&&g.authPlayers?.b&&g.authPlayers.w!==g.authPlayers.b);}
 function fusionTier(r){return r>=2500?'Grandmaster':r>=2200?'Master':r>=1800?'Diamond':r>=1500?'Platinum':r>=1200?'Gold':r>=900?'Silver':'Bronze';}

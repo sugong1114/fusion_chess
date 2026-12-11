@@ -456,9 +456,8 @@ function nick(){return (localStorage.getItem('fusionNick')||'플레이어').slic
 function homeLobby(){mode='lobby';selected=null;targets=[];fusionDraft=null;placementChoices=null;pendingPromotion=null;gmAim=null;chatMessages=[];setStatus('로비');renderLobby();}
 function renderLobby(){
  const saved=roomsLocal.map((r,i)=>`<div class="roomItem"><div class="roomInfo"><div class="roomName">${escapeHtml(r.name)}</div><div class="roomMeta">방 코드 <b>${escapeHtml(r.code)}</b> · 내가 만든 방</div></div><button class="btn small" data-copy="${r.code}">코드 복사</button><button class="btn small danger" data-forget="${i}">기록 삭제</button></div>`).join('');
- setScreen(`${accountPanelMarkup()}<div class="lobby"><section class="panel stack"><div><h2>새 온라인 방</h2><p class="note">방을 만든 사람의 브라우저가 열려 있는 동안 대국이 유지됩니다.</p></div><label class="field">방 이름<input id="newRoomName" maxlength="28" placeholder="예: 체스부 친선전"></label><label class="field">내 색상<select id="newRoomSide"><option value="w">백</option><option value="b">흑</option><option value="random">랜덤</option></select></label><label class="field">닉네임<input id="nickname" maxlength="16" value="${escapeHtml(nick())}"></label><button class="btn primary" id="createRoom">방 만들기</button><div class="divider"></div><h2>방 코드로 참가</h2><label class="field">초대 코드<input class="codeInput" id="joinCode" maxlength="6" placeholder="예: A8K2QZ" autocomplete="off"></label><button class="btn" id="joinRoom">참가하기</button><p class="note">초대 링크를 받았다면 링크를 열어도 자동으로 참가를 시도합니다.</p><div class="divider"></div><button class="btn" id="localGame">한 기기에서 두기</button></section>
+ setScreen(`${accountPanelMarkup()}<div class="lobby"><section class="panel stack"><div><h2>새 온라인 방</h2><p class="note">방을 만든 사람의 브라우저가 열려 있는 동안 대국이 유지됩니다.</p></div><label class="field">방 이름<input id="newRoomName" maxlength="28" placeholder="예: 체스부 친선전"></label><label class="field">내 색상<select id="newRoomSide"><option value="w">백</option><option value="b">흑</option><option value="random">랜덤</option></select></label><button class="btn primary" id="createRoom">방 만들기</button><div class="divider"></div><h2>방 코드로 참가</h2><label class="field">초대 코드<input class="codeInput" id="joinCode" maxlength="6" placeholder="예: A8K2QZ" autocomplete="off"></label><button class="btn" id="joinRoom">참가하기</button><p class="note">초대 링크를 받았다면 링크를 열어도 자동으로 참가를 시도합니다.</p><div class="divider"></div><button class="btn" id="localGame">한 기기에서 두기</button></section>
  <section class="panel stack"><div><h2>최근 만든 방 코드</h2><p class="note">이 기기에 저장된 코드 기록입니다. 방이 현재 열려 있는지는 코드로 접속해 확인하세요.</p></div><div class="roomList">${saved||'<p class="note">아직 만든 방이 없습니다.</p>'}</div><div class="divider"></div><div class="hint">방을 만든 사람이 브라우저를 닫거나 방 삭제를 누르면 방이 종료됩니다. 참가하려면 6자리 코드나 초대 링크를 사용하세요.</div><p class="note">방 목록은 이 기기의 기록만 표시합니다. 공개 전체 방 목록은 별도 서버 저장소가 필요합니다.</p></section></div>`);
- $('nickname').addEventListener('change',e=>localStorage.setItem('fusionNick',e.target.value.trim()||'플레이어'));
  bindFusionAccount();
  $('createRoom').onclick=createOnlineRoom;$('joinRoom').onclick=()=>joinOnlineRoom($('joinCode').value.trim().toUpperCase());$('localGame').onclick=()=>{G=initialGame('연습 대국','백','흑');G.ratedEligible=false;G.authPlayers=null;mode='local';mySide=null;isHost=false;renderGame();};
  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy));document.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{roomsLocal.splice(+b.dataset.forget,1);saveRooms();renderLobby();});
@@ -472,7 +471,7 @@ function clearRoomTimer(){if(roomTimer){clearTimeout(roomTimer);roomTimer=null;}
 function createOnlineRoom(){
  chatMessages=[];hostConns.clear();
  if(!window.Peer){toast('온라인 연결 모듈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.');return;}
- const sideVal=$('newRoomSide').value;hostSide=sideVal==='random'?(Math.random()<.5?'w':'b'):sideVal;mySide=hostSide;isHost=true;roomName=$('newRoomName').value.trim()||'새 대국';const nm=$('nickname').value.trim()||'플레이어';localStorage.setItem('fusionNick',nm);setStatus('방 만드는 중…');$('createRoom').disabled=true;
+ const sideVal=$('newRoomSide').value;hostSide=sideVal==='random'?(Math.random()<.5?'w':'b'):sideVal;mySide=hostSide;isHost=true;roomName=$('newRoomName').value.trim()||'새 대국';const nm=(fusionProfile?.username||fusionUser?.user_metadata?.username||nick()).slice(0,16);setStatus('방 만드는 중…');$('createRoom').disabled=true;
  const attempt=(tries=0)=>{
   if(tries>4){isHost=false;setStatus('연결 실패','bad');toast('방을 만들지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');renderLobby();return;}
   clearRoomTimer();roomCode=codeGen();hostPeer=new Peer('fc_'+roomCode.toLowerCase());
@@ -518,7 +517,7 @@ function sendChat(){
 function joinOnlineRoom(code){
  if(!/^[A-Z0-9]{6}$/.test(code)){toast('6자리 초대 코드를 입력하세요.');return;}
  if(!window.Peer){toast('온라인 연결 모듈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.');return;}
- clearRoomTimer();roomCode=code;isHost=false;mySide=null;mode='lobby';setStatus('방 찾는 중…');const nm=$('nickname')?.value?.trim()||nick();localStorage.setItem('fusionNick',nm);
+ clearRoomTimer();roomCode=code;isHost=false;mySide=null;mode='lobby';setStatus('방 찾는 중…');const nm=(fusionProfile?.username||fusionUser?.user_metadata?.username||nick()).slice(0,16);
  guestPeer=new Peer();
  roomTimer=setTimeout(()=>{closeGuest();setStatus('연결 시간 초과','bad');toast('방을 찾지 못했습니다. 코드를 확인하거나 방장이 접속 중인지 확인해 주세요.');homeLobby();},12000);
  guestPeer.on('open',()=>{

@@ -21,16 +21,30 @@
 const $=id=>document.getElementById(id);
 const sb=window.supabase.createClient('https://jjjyskptvrvxdvezwylu.supabase.co','sb_publishable_jCHRnmns9HBnu2U9FlEKIg_eCrKVmt9');
 let fusionUser=null,fusionProfile=null,fusionAchievements=[];
-const fusionAchievementCatalog=[['knight_only_win','나이트의 길'],['pawn_only_win','폰의 반란'],['no_capture_win','평화주의자'],['flawless_win','무손실 승리'],['comeback_win','역전의 명수'],['fusion_win','합체의 힘'],['last_piece_win','최후의 생존자'],['win_streak_5','연승 질주'],['unbeaten_10','철벽'],['all_fusions_10','합체 수집가']];
+let fusionAchievementCatalog=[['knight_only_win','나이트의 길'],['pawn_only_win','폰의 반란'],['no_capture_win','평화주의자'],['flawless_win','무손실 승리'],['comeback_win','역전의 명수'],['fusion_win','합체의 힘'],['last_piece_win','최후의 생존자'],['win_streak_5','연승 질주'],['unbeaten_10','철벽'],['all_fusions_10','합체 수집가']];
+const submittedFusionMatches=new Set();
 function fusionTier(r){return r>=2500?'Grandmaster':r>=2200?'Master':r>=1800?'Diamond':r>=1500?'Platinum':r>=1200?'Gold':r>=900?'Silver':'Bronze';}
 function accountPanelMarkup(){
- if(fusionUser){const r=fusionProfile?.rating??1000;const got=new Set(fusionAchievements.map(a=>a.achievement_code));return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTier(r)+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+'</div></div><button class="btn small" id="fusionSignOut">로그아웃</button></div><div class="divider"></div><b>업적 ('+got.size+'/'+fusionAchievementCatalog.length+')</b><div class="note">'+fusionAchievementCatalog.map(a=>(got.has(a[0])?'🏅 ':'🔒 ')+escapeHtml(a[1])).join(' · ')+'</div><p class="note">승패·Elo 자동 반영은 대국 결과 검증 서버를 연결한 뒤 활성화됩니다.</p></section>';}
+ if(fusionUser){const r=fusionProfile?.rating??1000;const got=new Set(fusionAchievements.map(a=>a.achievement_code));return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTier(r)+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+' · 경기 '+(fusionProfile?.games_played||0)+' · 최고 '+(fusionProfile?.peak_rating||1000)+'</div></div><button class="btn small" id="fusionSignOut">로그아웃</button></div><div class="divider"></div><b>업적 ('+got.size+'/'+fusionAchievementCatalog.length+')</b><div class="note">'+fusionAchievementCatalog.map(a=>(got.has(a[0])?'🏅 ':'🔒 ')+escapeHtml(a[1])).join(' · ')+'</div><p class="note">승패·Elo 자동 반영은 대국 결과 검증 서버를 연결한 뒤 활성화됩니다.</p></section>';}
  return '<section class="panel stack" style="margin-bottom:16px"><b>Fusion Chess 계정</b><p class="note">이메일과 비밀번호로 가입·로그인합니다. 비밀번호는 Supabase Auth에서 관리됩니다.</p><div class="lobby" style="grid-template-columns:1fr 1fr;gap:10px"><div class="stack"><label class="field">아이디(닉네임)<input id="fusionUsername" maxlength="20" placeholder="3~20자"></label><label class="field">이메일<input id="fusionEmail" type="email" placeholder="you@example.com"></label><label class="field">비밀번호<input id="fusionPassword" type="password" minlength="6" placeholder="6자 이상"></label><button class="btn primary" id="fusionSignUp">회원가입</button></div><div class="stack"><p class="note">기존 계정은 이메일과 비밀번호로 로그인하세요.</p><button class="btn" id="fusionSignIn">로그인</button><div id="fusionAuthMessage" class="note"></div></div></div></section>';
 }
 async function refreshFusionAccount(){
  const {data:{session}}=await sb.auth.getSession();fusionUser=session?.user||null;fusionProfile=null;fusionAchievements=[];
- if(fusionUser){const [p,a]=await Promise.all([sb.from('profiles').select('id,username,rating,wins,losses,draws').eq('id',fusionUser.id).maybeSingle(),sb.from('user_achievements').select('achievement_code').eq('user_id',fusionUser.id)]);fusionProfile=p.data;fusionAchievements=a.data||[];}
+ if(fusionUser){const [p,a]=await Promise.all([sb.from('profiles').select('id,username,rating,wins,losses,draws,games_played,win_streak,peak_rating').eq('id',fusionUser.id).maybeSingle(),sb.from('user_achievements').select('achievement_code').eq('user_id',fusionUser.id)]);fusionProfile=p.data;fusionAchievements=a.data||[];}
  if(mode==='lobby')renderLobby();
+}
+async function maybeConfirmFusionMatch(){
+ if(!G||!G.winner||!G.matchId||!G.authPlayers||!fusionUser||!['online-host','online-guest'].includes(mode))return;
+ const own=G.authPlayers[mySide],whiteId=G.authPlayers.w,blackId=G.authPlayers.b;
+ if(!own||own!==fusionUser.id||!whiteId||!blackId||whiteId===blackId||submittedFusionMatches.has(G.matchId))return;
+ const result=G.winner.startsWith('백 승리')?'white_win':G.winner.startsWith('흑 승리')?'black_win':null;
+ if(!result)return;
+ submittedFusionMatches.add(G.matchId);
+ const {data,error}=await sb.functions.invoke('confirm-fusion-match',{body:{matchId:G.matchId,whiteId,blackId,result}});
+ if(error){submittedFusionMatches.delete(G.matchId);toast('경기 확인 실패: '+error.message);return;}
+ if(data?.status==='waiting_for_opponent')toast('경기 결과 전송 완료. 상대 확인 대기 중.');
+ else if(data?.status==='recorded'){await refreshFusionAccount();toast('경기 확정! 백 '+data.white_change+' / 흑 '+data.black_change+' Elo');}
+ else if(data?.status==='already_recorded'){await refreshFusionAccount();toast('이미 반영된 경기야.');}
 }
 function bindFusionAccount(){
  if(fusionUser){$('fusionSignOut')?.addEventListener('click',async()=>{const {error}=await sb.auth.signOut();if(error)toast(error.message);});return;}
@@ -424,14 +438,14 @@ function createOnlineRoom(){
   if(tries>4){isHost=false;setStatus('연결 실패','bad');toast('방을 만들지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');renderLobby();return;}
   clearRoomTimer();roomCode=codeGen();hostPeer=new Peer('fc_'+roomCode.toLowerCase());
   roomTimer=setTimeout(()=>{try{hostPeer?.destroy();}catch{}hostPeer=null;isHost=false;setStatus('연결 시간 초과','bad');toast('연결 시간이 초과됐어요. 네트워크에서 실시간 연결이 허용되는지 확인해 주세요.');renderLobby();},12000);
-  hostPeer.on('open',()=>{clearRoomTimer();G=initialGame(roomName,hostSide==='w'?nm:'대기 중',hostSide==='b'?nm:'대기 중');G.hostSide=hostSide;G.hostName=nm;mode='online-host';roomsLocal.unshift({name:roomName,code:roomCode,created:Date.now()});roomsLocal=roomsLocal.slice(0,12);saveRooms();location.hash='room='+roomCode;renderGame();setStatus('방 생성됨','ok');});
+  hostPeer.on('open',()=>{clearRoomTimer();G=initialGame(roomName,hostSide==='w'?nm:'대기 중',hostSide==='b'?nm:'대기 중');G.matchId=crypto.randomUUID();G.authPlayers={w:hostSide==='w'?(fusionUser?.id||null):null,b:hostSide==='b'?(fusionUser?.id||null):null};G.hostSide=hostSide;G.hostName=nm;mode='online-host';roomsLocal.unshift({name:roomName,code:roomCode,created:Date.now()});roomsLocal=roomsLocal.slice(0,12);saveRooms();location.hash='room='+roomCode;renderGame();setStatus('방 생성됨','ok');});
   hostPeer.on('connection',conn=>acceptGuest(conn));
   hostPeer.on('error',e=>{clearRoomTimer();if(e.type==='unavailable-id'){try{hostPeer.destroy();}catch{}attempt(tries+1);}else{try{hostPeer?.destroy();}catch{}hostPeer=null;isHost=false;setStatus('연결 오류','bad');toast('온라인 방을 만들지 못했습니다: '+e.type);renderLobby();}});
  };
  attempt();
 }
 function acceptGuest(conn){hostConns.add(conn);conn.on('open',()=>{});conn.on('data',msg=>{if(!msg||typeof msg!=='object')return;if(msg.type==='hello'){
- let side=G.players.w==='대기 중'?'w':G.players.b==='대기 중'?'b':'spectator';conn._nick=String(msg.nick||'상대').trim().slice(0,16)||'상대';if(side!=='spectator'){G.players[side]=conn._nick;conn._side=side;}else conn._side='spectator';conn.send({type:'welcome',side,roomCode,state:G,chat:chatMessages.slice(-50)});broadcastState();
+ let side=G.players.w==='대기 중'?'w':G.players.b==='대기 중'?'b':'spectator';conn._nick=String(msg.nick||'상대').trim().slice(0,16)||'상대';if(side!=='spectator'){G.players[side]=conn._nick;conn._side=side;G.authPlayers=G.authPlayers||{w:null,b:null};G.authPlayers[side]=typeof msg.userId==='string'?msg.userId:null;}else conn._side='spectator';conn.send({type:'welcome',side,roomCode,state:G,chat:chatMessages.slice(-50)});broadcastState();
  }else if(msg.type==='action'&&conn._side&&conn._side!=='spectator'){
   const result=applyAction(G,msg.action,conn._side);if(result.ok)broadcastState();else conn.send({type:'error',message:result.why});
  }else if(msg.type==='chat'){
@@ -470,7 +484,7 @@ function joinOnlineRoom(code){
  roomTimer=setTimeout(()=>{closeGuest();setStatus('연결 시간 초과','bad');toast('방을 찾지 못했습니다. 코드를 확인하거나 방장이 접속 중인지 확인해 주세요.');homeLobby();},12000);
  guestPeer.on('open',()=>{
   guestConn=guestPeer.connect('fc_'+code.toLowerCase(),{reliable:true});
-  guestConn.on('open',()=>guestConn.send({type:'hello',nick:nm}));
+  guestConn.on('open',()=>guestConn.send({type:'hello',nick:nm,userId:fusionUser?.id||null}));
   guestConn.on('data',msg=>{
    if(msg.type==='welcome'){clearRoomTimer();mySide=msg.side;G=clone(msg.state);mode='online-guest';location.hash='room='+code;renderGame();setStatus(mySide==='spectator'?'관전 중':'온라인 연결됨','ok');}
    else if(msg.type==='state'){G=clone(msg.state);renderGame();}
@@ -487,7 +501,7 @@ function closeGuest(){clearRoomTimer();try{guestConn?.close();guestPeer?.destroy
 function deleteOnlineRoom(){if(!isHost)return;if(!confirm('방을 삭제할까요? 접속 중인 상대도 로비로 이동합니다.'))return;clearRoomTimer();for(const c of hostConns)try{c.send({type:'closed'});c.close();}catch{}hostConns.clear();try{hostPeer?.destroy();}catch{}hostPeer=null;roomsLocal=roomsLocal.filter(r=>r.code!==roomCode);saveRooms();location.hash='';homeLobby();}
 function leaveRoom(){if(isHost){if(!confirm('방에서 나가면 방이 종료됩니다. 나갈까요?'))return;deleteOnlineRoom();}else{closeGuest();location.hash='';homeLobby();}}
 function requestAction(action){if(mode==='online-guest'){if(mySide==='spectator'){toast('관전자입니다.');return;}guestConn?.send({type:'action',action});}else{const side=isHost?mySide:G.turn;const r=applyAction(G,action,side);if(r.ok){if(mode==='online-host')broadcastState();else renderGame();}else toast(r.why||'실행할 수 없습니다.');}}
-function renderGame(){if(!G)return;selected=null;targets=[];gmAim=null;const host=isHost,online=mode!=='local',myTurn=mode==='local'||(mySide&&mySide!=='spectator'&&G.turn===mySide);const status=G.winner||((G.turn==='w'?'백':'흑')+' 차례');
+function renderGame(){if(!G)return;maybeConfirmFusionMatch();selected=null;targets=[];gmAim=null;const host=isHost,online=mode!=='local',myTurn=mode==='local'||(mySide&&mySide!=='spectator'&&G.turn===mySide);const status=G.winner||((G.turn==='w'?'백':'흑')+' 차례');
  let rows='';for(let y=0;y<12;y++)for(let x=0;x<12;x++){const p=G.board[y][x];if(p?.type==='BIGPART'){const owner=G.board[p.anchorY]?.[p.anchorX];if(owner&&!(owner.bigHits>0))continue;}const po=portalAt(G,x,y),mi=mineAt(G,x,y),last=G.lastMove&&(G.lastMove.from.x===x&&G.lastMove.from.y===y||G.lastMove.to.x===x&&G.lastMove.to.y===y);rows+=`<button style="${(p?.type==='BIGR'||p?.type==='BIGB')&&!(p.bigHits>0)?`grid-column:${x+1}/span 2;grid-row:${y+1}/span 2;`:''}" class="sq ${((x+y)%2===0)?'light':'dark'}${isShadowSquare(x,y)?' shadow':''}${last?' last':''}" data-x="${x}" data-y="${y}" aria-label="${squareName(x,y)} ${p?.type==='BIGPART'?'빅기물 부위':p?LABEL[p.type]:'빈 칸'}">${p&&p.type!=='BIGPART'?`<span class="pc ${p.side==='w'?'white':'black'}${!['K','Q','R','B','N','P'].includes(p.type)?' flipped':''}">${GLYPH[p.type]||p.type}</span>${!['K','Q','R','B','N','P'].includes(p.type)?`<small class="tag">${p.type}</small>`:''}`:''}${po?'<small class="tag">포탈</small>':''}${mi?'<small class="tag">지뢰</small>':''}${x===0?`<small class="coord">${12-y}</small>`:'' }${y===11?`<small class="coord file">${FILES[x]}</small>`:'' }</button>`;}
  const canHostDelete=host,joinInfo=online?(mySide==='spectator'?'관전자':mySide==='w'?'백 플레이어':'흑 플레이어'):'로컬 대국';
  setScreen(`<div class="game"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">${escapeHtml(G.name)}</div><div class="note">${online?'방 코드: ':'모드: '}${online?`<span class="code">${roomCode}</span>`:'한 기기에서 두기'}</div></div><div class="gameHeadActions"><button class="btn small" id="copyInvite">초대 링크 복사</button><button class="btn small" id="backLobby">로비</button>${canHostDelete?'<button class="btn small danger" id="deleteRoom">방 삭제</button>':''}</div></div>

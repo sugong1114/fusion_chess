@@ -28,7 +28,7 @@ function lockRatedMatchIdentity(g){if(g)g.ratedEligible=!!(g.authPlayers?.w&&g.a
 function fusionTier(r){return r>=2500?'Grandmaster':r>=2200?'Master':r>=1800?'Diamond':r>=1500?'Platinum':r>=1200?'Gold':r>=900?'Silver':'Bronze';}
 function accountPanelMarkup(){
  if(fusionUser){const r=fusionProfile?.rating??1000;const got=new Set(fusionAchievements.map(a=>a.achievement_code));return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTier(r)+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+' · 경기 '+(fusionProfile?.games_played||0)+' · 최고 '+(fusionProfile?.peak_rating||1000)+'</div></div><button class="btn small" id="fusionSignOut">로그아웃</button></div><div class="divider"></div><b>업적 ('+got.size+'/'+fusionAchievementCatalog.length+')</b><details><summary style="cursor:pointer">업적 100개 목록 펼치기</summary><div style="display:grid;gap:5px;margin-top:10px;max-height:360px;overflow:auto">'+fusionAchievementCatalog.map(a=>'<div class="note">'+(got.has(a[0])?'🏅 ':'🔒 ')+'<b>'+escapeHtml(a[1])+'</b> · '+escapeHtml(a[2]||'')+'</div>').join('')+'</div></details><p class="note">온라인 대국은 양쪽 계정이 결과를 확인한 뒤 Elo 공식(K=32)에 따라 점수가 조정됩니다.</p></section>';}
- return '<section class="panel stack" style="margin-bottom:16px"><b>Fusion Chess 계정</b><p class="note">이메일과 비밀번호로 가입·로그인합니다. 비밀번호는 Supabase Auth에서 관리됩니다.</p><div class="lobby" style="grid-template-columns:1fr 1fr;gap:10px"><div class="stack"><label class="field">아이디(닉네임)<input id="fusionUsername" maxlength="20" placeholder="3~20자"></label><label class="field">이메일<input id="fusionEmail" type="email" placeholder="you@example.com"></label><label class="field">비밀번호<input id="fusionPassword" type="password" minlength="6" placeholder="6자 이상"></label><button class="btn primary" id="fusionSignUp">회원가입</button></div><div class="stack"><p class="note">기존 계정은 이메일과 비밀번호로 로그인하세요.</p><button class="btn" id="fusionSignIn">로그인</button><div id="fusionAuthMessage" class="note"></div></div></div></section>';
+ return '<section class="panel stack" style="margin-bottom:16px"><b>Fusion Chess 계정</b><p class="note">이메일 없이 아이디와 비밀번호로 가입·로그인합니다. 닉네임은 게임에 표시됩니다.</p><div class="lobby" style="grid-template-columns:1fr 1fr;gap:10px"><div class="stack"><b>회원가입</b><label class="field">아이디<input id="fusionSignupId" maxlength="20" autocomplete="username" placeholder="영문·숫자·밑줄, 3~20자"></label><label class="field">닉네임<input id="fusionNickname" maxlength="20" placeholder="3~20자"></label><label class="field">비밀번호<input id="fusionSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="6자 이상"></label><button class="btn primary" id="fusionSignUp">회원가입</button></div><div class="stack"><b>로그인</b><label class="field">아이디<input id="fusionLoginId" maxlength="20" autocomplete="username" placeholder="가입한 아이디"></label><label class="field">비밀번호<input id="fusionLoginPassword" type="password" autocomplete="current-password" placeholder="비밀번호"></label><button class="btn" id="fusionSignIn">로그인</button><div id="fusionAuthMessage" class="note"></div></div></div></section>';
 }
 async function refreshFusionAccount(){
  const {data:{session}}=await sb.auth.getSession();fusionUser=session?.user||null;fusionProfile=null;fusionAchievements=[];
@@ -48,11 +48,28 @@ async function maybeConfirmFusionMatch(){
  else if(data?.status==='recorded'){await refreshFusionAccount();toast('경기 확정! 백 '+data.white_change+' / 흑 '+data.black_change+' Elo');}
  else if(data?.status==='already_recorded'){await refreshFusionAccount();toast('이미 반영된 경기야.');}
 }
+function fusionLoginEmail(loginId){return loginId.trim().toLowerCase()+'@users.fusionchess.invalid';}
 function bindFusionAccount(){
  if(fusionUser){$('fusionSignOut')?.addEventListener('click',async()=>{const {error}=await sb.auth.signOut();if(error)toast(error.message);});return;}
  const msg=$('fusionAuthMessage');
- $('fusionSignUp')?.addEventListener('click',async()=>{const username=$('fusionUsername').value.trim(),email=$('fusionEmail').value.trim(),password=$('fusionPassword').value;if(username.length<3||username.length>20){msg.textContent='아이디는 3~20자로 입력하세요.';return;}if(!email||password.length<6){msg.textContent='이메일과 6자 이상의 비밀번호를 입력하세요.';return;}const {data,error}=await sb.auth.signUp({email,password,options:{data:{username},emailRedirectTo:'https://sugong1114.github.io/fusion_chess/'}});if(error){msg.textContent=error.message;return;}if(data.session){await refreshFusionAccount();toast('가입 및 로그인 완료');}else msg.textContent='가입 요청 완료! 이메일 인증 후 로그인하세요.';});
- $('fusionSignIn')?.addEventListener('click',async()=>{const email=$('fusionEmail').value.trim(),password=$('fusionPassword').value;if(!email||!password){msg.textContent='이메일과 비밀번호를 입력하세요.';return;}const {error}=await sb.auth.signInWithPassword({email,password});if(error){msg.textContent=error.message;return;}await refreshFusionAccount();toast('로그인했습니다.');});
+ $('fusionSignUp')?.addEventListener('click',async()=>{
+  const loginId=$('fusionSignupId').value.trim(),nickname=$('fusionNickname').value.trim(),password=$('fusionSignupPassword').value;
+  if(!/^[a-zA-Z0-9_]{3,20}$/.test(loginId)){msg.textContent='아이디는 영문·숫자·밑줄로 3~20자 입력하세요.';return;}
+  if(nickname.length<3||nickname.length>20){msg.textContent='닉네임은 3~20자로 입력하세요.';return;}
+  if(password.length<6){msg.textContent='비밀번호는 6자 이상 입력하세요.';return;}
+  msg.textContent='가입 중...';
+  const {data,error}=await sb.auth.signUp({email:fusionLoginEmail(loginId),password,options:{data:{username:nickname}}});
+  if(error){msg.textContent=error.message.includes('profiles_username_key')?'이미 사용 중인 닉네임이야. 다른 닉네임을 입력해줘.':error.message;return;}
+  if(data.session){await refreshFusionAccount();toast('가입 및 로그인 완료');}
+  else msg.textContent='가입은 접수됐지만 로그인 세션이 없어. Supabase에서 Confirm email을 OFF로 설정해야 이메일 없이 바로 로그인돼.';
+ });
+ $('fusionSignIn')?.addEventListener('click',async()=>{
+  const loginId=$('fusionLoginId').value.trim(),password=$('fusionLoginPassword').value;
+  if(!/^[a-zA-Z0-9_]{3,20}$/.test(loginId)||!password){msg.textContent='아이디와 비밀번호를 확인하세요.';return;}
+  const {error}=await sb.auth.signInWithPassword({email:fusionLoginEmail(loginId),password});
+  if(error){msg.textContent='로그인 실패: 아이디 또는 비밀번호를 확인하세요.';return;}
+  await refreshFusionAccount();toast('로그인했습니다.');
+ });
 }
 sb.auth.onAuthStateChange((_event,session)=>{fusionUser=session?.user||null;setTimeout(()=>refreshFusionAccount(),0);});
 

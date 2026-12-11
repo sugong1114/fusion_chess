@@ -423,7 +423,7 @@ function applyAction(g,action,side){
  else if(action.type!=='endTurn'&&action.type!=='resign')stats[side].special=true;
  const afterCount={w:achPieceCount(g,'w'),b:achPieceCount(g,'b')},afterMat={w:achMaterial(g,'w'),b:achMaterial(g,'b')};
  const opp=side==='w'?'b':'w';if(beforeCount[opp]>afterCount[opp])stats[side].captures+=beforeCount[opp]-afterCount[opp];
- if(afterCount[side]<beforeCount[side])stats[side].lost=true;
+ if(afterCount[side]<beforeCount[side]&&action.type!=='fusion')stats[side].lost=true;
  if(afterCount[opp]<beforeCount[opp])stats[opp].lost=true;
  for(const s of ['w','b'])if(afterMat[s]<afterMat[s==='w'?'b':'w'])stats[s].disadvantage=true;
  if(g.winner){const win=g.winner.startsWith('백 승리')?'w':g.winner.startsWith('흑 승리')?'b':null;if(win){const st=stats[win];g.achievementEvidence={side:win,flawless:!st.lost,noCapture:st.captures===0,knightOnly:!st.special&&st.movedTypes.length>0&&st.movedTypes.every(t=>t==='N'),pawnOnly:!st.special&&st.movedTypes.length>0&&st.movedTypes.every(t=>t==='P'),fusion:st.fusions.length>0,lastPiece:achPieceCount(g,win)===1,comeback:st.disadvantage};}}

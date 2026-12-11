@@ -135,7 +135,7 @@ function legalMoves(g,x,y){
  else if(t==='PEN'||t==='ANARCHY')leap([...ORTH,...DIAG]);
  else if(t==='LMA'){leap(KNIGHT);out.push(...rayMoves(g,x,y,p,[...ORTH,...DIAG],11).filter(m=>g.board[m.y][m.x]&&g.board[m.y][m.x].side!==p.side).map(m=>({...m,stunShot:true})));}
  else if(t==='TWp'){for(const dx of [-1,0,1])for(const dy of [-1,1])addMove(g,out,x+dx,y+dy,p,{quiet:dx===0});moveOnly([...ORTH,...DIAG]);}
- else if(t==='DRM')out=rayMoves(g,x,y,p,ORTH,4);
+ else if(t==='DRM')out=rayMoves(g,x,y,p,ORTH,2);
  else if(t==='BIGR')out=bigRayMoves(g,x,y,p,ORTH);
  else if(t==='BIGB')out=bigRayMoves(g,x,y,p,DIAG);
  else if(t==='K')leap([...ORTH,...DIAG]);

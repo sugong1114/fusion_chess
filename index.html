@@ -9,37 +9,20 @@
 .chatStage{background:#111820;border:1px solid #263746;border-radius:12px;padding:10px;color:#fff;display:grid;gap:9px;box-shadow:inset 0 1px 8px #0008}
 .chatProfiles{display:grid;grid-template-columns:1fr 1fr;gap:9px}.chatProfile{display:flex;align-items:center;gap:8px;min-width:0;background:#202c37;border:1px solid #3a4a58;border-radius:10px;padding:8px}
 .chatAvatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:850;font-size:13px;background:#e9eef2;color:#1b2833;border:2px solid #aab8c3}.chatProfile.blackSeat .chatAvatar{background:#26323d;color:#fff;border-color:#728493}
+.chatAvatar[data-tier="Bronze"]{background:radial-gradient(circle at 30% 22%,#d99a65,#874a2a 62%,#43251f);color:#fff7ec;border-color:#d69a68;box-shadow:0 0 0 2px #d69a6840,0 2px 9px #0007}
+.chatAvatar[data-tier="Silver"]{background:radial-gradient(circle at 30% 22%,#f3f7fb,#71899d 62%,#354b5d);color:#172b3a;border-color:#c9d8e3;box-shadow:0 0 0 2px #c9d8e340,0 2px 9px #0007}
+.chatAvatar[data-tier="Gold"]{background:radial-gradient(circle at 30% 22%,#fff0a8,#c08b20 62%,#68470e);color:#382606;border-color:#f1cb5f;box-shadow:0 0 0 2px #f1cb5f40,0 2px 9px #0007}
+.chatAvatar[data-tier="Platinum"]{background:radial-gradient(circle at 30% 22%,#b8f0e5,#3d9c98 62%,#164d54);color:#092e34;border-color:#9bded3;box-shadow:0 0 0 2px #9bded340,0 2px 9px #0007}
+.chatAvatar[data-tier="Diamond"]{background:radial-gradient(circle at 30% 22%,#c7efff,#368bc1 62%,#163d78);color:#092c49;border-color:#9cddff;box-shadow:0 0 0 2px #9cddff40,0 2px 9px #0007}
+.chatAvatar[data-tier="Master"]{background:radial-gradient(circle at 30% 22%,#e1c8ff,#8050b6 62%,#35204f);color:#fff4ff;border-color:#c8a2f3;box-shadow:0 0 0 2px #c8a2f340,0 2px 9px #0007}
+.chatAvatar[data-tier="Grandmaster"]{background:radial-gradient(circle at 30% 22%,#ffeab0,#a4772d 40%,#27202c 78%);color:#fff8df;border-color:#e8c36e;box-shadow:0 0 0 2px #e8c36e55,0 0 12px #c4974d70}
+
 .chatProfileText{min-width:0;display:grid;line-height:1.3}.chatProfileText b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chatProfileText small{font-size:10px;color:#b6c4cf}.chatProfile.activeTurn{border-color:#e8c76b;box-shadow:0 0 0 1px #e8c76b66}
 .chatStageActions{display:flex;gap:7px;flex-wrap:wrap}.chatStageActions .btn{flex:1;min-width:0;background:#293744;border-color:#526474;color:#fff;font-size:12px;padding:7px}.chatStageActions .btn.primary{background:#286f8b;border-color:#438eaa}
 .chatStageComposer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.chatStageComposer input{width:100%;min-width:0;border:1px solid #536575;border-radius:7px;background:#f8fafb;color:#18212b;padding:8px}.chatStageComposer button{font-size:12px;padding:7px 10px}
 .chatBubbleLayer{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chatBubble{position:relative;justify-self:start;max-width:100%;padding:7px 10px;border-radius:13px;background:#fff;color:#17232e;font-size:12px;line-height:1.35;overflow-wrap:anywhere;box-shadow:0 3px 10px #0006;animation:bubblePop .18s ease-out}.chatBubble.blackBubble{justify-self:end;background:#e5f3ff}.chatBubble b{display:block;font-size:10px;color:#526474;margin-bottom:2px}.chatBubble:after{content:"";position:absolute;bottom:-5px;left:16px;border-width:6px 6px 0;border-style:solid;border-color:#fff transparent transparent}.chatBubble.blackBubble:after{left:auto;right:16px;border-color:#e5f3ff transparent transparent}
 .chatSpectators{font-size:10px;color:#bdc9d2;text-align:center;border-top:1px solid #344451;padding-top:6px}@keyframes bubblePop{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 .specialList{display:grid;gap:7px}.specialRow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.hidden{display:none!important}.code{font:700 18px ui-monospace,monospace;letter-spacing:.15em;color:var(--accent)}.hint{background:var(--accent-soft);border-radius:8px;padding:10px;font-size:12px;color:#30596b}
-
-.profileHero{position:relative;isolation:isolate;overflow:hidden;color:#fff;border:1px solid #6c5145;gap:14px;box-shadow:0 12px 30px rgba(18,24,32,.13)}
-.profileHero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 86% 12%,rgba(255,255,255,.32),transparent 27%),repeating-linear-gradient(135deg,rgba(255,255,255,.045) 0 1px,transparent 1px 12px)}
-.profileHero[data-background="bronze"]{background:linear-gradient(130deg,#321b18 0%,#86492b 54%,#c58a56 100%);border-color:#b5774b}
-.profileHero[data-background="silver"]{background:linear-gradient(130deg,#263746 0%,#718899 52%,#c5d2dc 100%);border-color:#b7c8d4}
-.profileHero[data-background="gold"]{background:linear-gradient(130deg,#49310c 0%,#a97813 52%,#f0c85b 100%);border-color:#e4bd55}
-.profileHero[data-background="platinum"]{background:linear-gradient(130deg,#123c42 0%,#317f83 52%,#a3d4ca 100%);border-color:#8ec9c0}
-.profileHero[data-background="diamond"]{background:linear-gradient(130deg,#102b50 0%,#286ca5 54%,#8ec9ed 100%);border-color:#80bfe8}
-.profileHero[data-background="master"]{background:linear-gradient(130deg,#23123f 0%,#623d91 54%,#b39add 100%);border-color:#a98bd5}
-.profileHero[data-background="grandmaster"]{background:linear-gradient(130deg,#10151e 0%,#39313e 48%,#9b7135 100%);border-color:#c49b50}
-.profileHeroHead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.profileAvatarPreview{width:70px;height:70px;display:grid;place-items:center;flex:none;border-radius:18px;border:1px solid rgba(255,255,255,.65);background:rgba(10,18,28,.22);box-shadow:inset 0 1px 10px rgba(255,255,255,.12);font:42px/1 "Segoe UI Symbol","Noto Sans Symbols 2",serif}
-.profileTierEyebrow{font-size:11px;font-weight:850;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.82)}
-.profileHero h2{margin:3px 0 4px;color:#fff;font-size:22px}
-.profileTierCurrent,.profileTierUnlock{font-size:12px;color:rgba(255,255,255,.84)}
-.profileBackgroundControls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px 12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.25)}
-.profileBackgroundControls label{display:grid;gap:5px;color:#fff;font-size:12px;font-weight:700}
-.profileBackgroundControls select{width:100%;min-width:0;border:1px solid rgba(255,255,255,.55);border-radius:7px;background:rgba(255,255,255,.94);color:#1b2935;padding:9px 10px}
-.profileBackgroundControls .btn{background:#fff;border-color:#fff;color:#1c2934;white-space:nowrap}
-.profileBackgroundControls .note{grid-column:1/-1;color:rgba(255,255,255,.8)}
-.profileStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.profileStat{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid rgba(255,255,255,.22);border-radius:8px;background:rgba(8,16,26,.19);font-size:12px}
-.profileStat span{color:rgba(255,255,255,.8)}
-.profileStat b{color:#fff;text-align:right;font-variant-numeric:tabular-nums}
-@media(max-width:560px){.profileBackgroundControls{grid-template-columns:1fr}.profileBackgroundControls .btn{width:100%}.profileStats{grid-template-columns:1fr 1fr}}
 
 @media(max-width:980px){.game{grid-template-columns:1fr}.boardWrap{max-width:100%}.side{grid-template-columns:1fr 1fr}.side .panel:first-child{grid-column:1/-1}}
 @media(max-width:600px){body{padding:0 10px 20px}.top{height:56px}.brand{font-size:19px}.screen{padding-top:14px}.lobby{grid-template-columns:1fr;gap:12px}.panel{padding:14px}.game{gap:12px}.side{grid-template-columns:1fr}.side .panel:first-child{grid-column:auto}.sq{font-size:calc(100cqw / 10 * .75)}.seatbar{font-size:11px}}
@@ -56,20 +39,14 @@
 const $=id=>document.getElementById(id);
 const sb=window.supabase.createClient('https://jjjyskptvrvxdvezwylu.supabase.co','sb_publishable_jCHRnmns9HBnu2U9FlEKIg_eCrKVmt9');
 let fusionUser=null,fusionProfile=null,fusionAchievements=[];
+const chatProfileCache=new Map();
+let chatProfileFetchKey='';
+let chatProfileFetchToken=0;
 let fusionAchievementCatalog=[['knight_only_win','나이트의 길'],['pawn_only_win','폰의 반란'],['no_capture_win','평화주의자'],['flawless_win','무손실 승리'],['comeback_win','역전의 명수'],['fusion_win','합체의 힘'],['last_piece_win','최후의 생존자'],['win_streak_5','연승 질주'],['unbeaten_10','철벽'],['all_fusions_10','합체 수집가']];
 const submittedFusionMatches=new Set();
 function isEligibleRatedMatch(g){const w=g?.authPlayers?.w,b=g?.authPlayers?.b;return !!(g?.matchId&&w&&b&&w!==b&&['online-host','online-guest'].includes(mode)&&g.ratedEligible!==false);}
 function lockRatedMatchIdentity(g){if(g)g.ratedEligible=!!(g.authPlayers?.w&&g.authPlayers?.b&&g.authPlayers.w!==g.authPlayers.b);}
 function fusionTier(r){return r>=2500?'Grandmaster':r>=2200?'Master':r>=1800?'Diamond':r>=1500?'Platinum':r>=1200?'Gold':r>=900?'Silver':'Bronze';}
-const FUSION_PROFILE_BACKGROUNDS=[
- {id:'bronze',tier:'Bronze',name:'사막의 투기장',minRating:0},
- {id:'silver',tier:'Silver',name:'은빛 서리',minRating:900},
- {id:'gold',tier:'Gold',name:'황금 왕관',minRating:1200},
- {id:'platinum',tier:'Platinum',name:'백금 오로라',minRating:1500},
- {id:'diamond',tier:'Diamond',name:'다이아 성운',minRating:1800},
- {id:'master',tier:'Master',name:'마스터의 은하',minRating:2200},
- {id:'grandmaster',tier:'Grandmaster',name:'그랜드마스터 왕좌',minRating:2500}
-];
 function accountPanelMarkup(){
  if(fusionUser){const r=fusionProfile?.rating??1000;return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTier(r)+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+' · 경기 '+(fusionProfile?.games_played||0)+'</div></div><div style="display:flex;gap:7px"><button class="btn small primary" id="openFusionProfile">👤 프로필</button><button class="btn small" id="fusionSignOut">로그아웃</button></div></div></section>';}
  return '<section class="panel stack" style="margin-bottom:16px"><b>Fusion Chess 계정</b><p class="note">이메일 없이 아이디와 비밀번호로 가입·로그인합니다. 닉네임은 게임에 표시됩니다.</p><div class="lobby" style="grid-template-columns:1fr 1fr;gap:10px"><div class="stack"><b>회원가입</b><label class="field">아이디<input id="fusionSignupId" maxlength="20" autocomplete="username" placeholder="영문·숫자·밑줄, 3~20자"></label><label class="field">닉네임<input id="fusionNickname" maxlength="20" placeholder="3~20자"></label><label class="field">비밀번호<input id="fusionSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="6자 이상"></label><button class="btn primary" id="fusionSignUp">회원가입</button></div><div class="stack"><b>로그인</b><label class="field">아이디<input id="fusionLoginId" maxlength="20" autocomplete="username" placeholder="가입한 아이디"></label><label class="field">비밀번호<input id="fusionLoginPassword" type="password" autocomplete="current-password" placeholder="비밀번호"></label><button class="btn" id="fusionSignIn">로그인</button><div id="fusionAuthMessage" class="note"></div></div></div></section>';
@@ -82,7 +59,7 @@ async function openFusionProfile(){
  const uid=fusionUser.id;
  const {data:matches,error}=await sb.from('match_history').select('id,white_id,black_id,result,white_rating_change,black_rating_change,played_at').or('white_id.eq.'+uid+',black_id.eq.'+uid).order('played_at',{ascending:false}).limit(30);
  const {data:earned}=await sb.from('user_achievements').select('achievement_code,earned_at').eq('user_id',uid).order('earned_at',{ascending:false});
- const got=new Set((earned||[]).map(x=>x.achievement_code)),r=fusionProfile?.rating??1000;const peakRating=fusionProfile?.peak_rating??r;const unlockedPieces=[...new Set((fusionProfile?.king_capture_pieces||[]).filter(t=>GLYPH[t]))];const avatar=fusionProfile?.profile_avatar_piece||'P';const unlockedBackgrounds=FUSION_PROFILE_BACKGROUNDS.filter(bg=>peakRating>=bg.minRating);const savedBackground=fusionProfile?.profile_background||'bronze';const background=unlockedBackgrounds.some(bg=>bg.id===savedBackground)?savedBackground:unlockedBackgrounds[unlockedBackgrounds.length-1].id;
+ const got=new Set((earned||[]).map(x=>x.achievement_code)),r=fusionProfile?.rating??1000;const unlockedPieces=[...new Set((fusionProfile?.king_capture_pieces||[]).filter(t=>GLYPH[t]))];const avatar=fusionProfile?.profile_avatar_piece||'P';
  const opponentIds=[...new Set((matches||[]).map(m=>m.white_id===uid?m.black_id:m.white_id).filter(Boolean))];
  const {data:opponents}=opponentIds.length?await sb.from('profiles').select('id,username').in('id',opponentIds):{data:[]};
  const opponentNames=new Map((opponents||[]).map(p=>[p.id,p.username]));
@@ -91,14 +68,12 @@ async function openFusionProfile(){
   return '<div class="specialRow"><div><b>'+(win?'🏆 승리':draw?'🤝 무승부':'패배')+'</b><div class="note">'+new Date(m.played_at).toLocaleString('ko-KR')+' · 상대 '+escapeHtml(opponentNames.get(opponent)||'상대 플레이어')+'</div></div><b style="color:'+(delta>0?'#16a34a':delta<0?'#dc5555':'inherit')+'">'+(delta>0?'+':'')+(delta??0)+' Elo</b></div>';
  }).join(''):'<p class="note">아직 기록된 온라인 대국이 없습니다.</p>';
  const achievements=fusionAchievementCatalog.map(a=>'<div class="specialRow"><span>'+(got.has(a[0])?'🏅':'🔒')+' '+escapeHtml(a[1])+'<small class="note" style="display:block">'+escapeHtml(a[2]||'')+'</small></span><b>'+(got.has(a[0])?'획득':'미획득')+'</b></div>').join('');
- $('profileContent').innerHTML='<section class="panel stack profileHero" id="profileHero" data-background="'+background+'"><div class="profileHeroHead"><div class="profileAvatarPreview" id="profileAvatarPreview">'+escapeHtml(GLYPH[avatar]||GLYPH.P)+'</div><div><div class="profileTierEyebrow">'+escapeHtml(fusionTier(peakRating))+' TIER</div><h2>'+escapeHtml(fusionProfile?.username||'플레이어')+'</h2><div class="profileTierCurrent">현재 티어 '+escapeHtml(fusionTier(r))+' · 최고 Elo '+peakRating+'</div><div class="profileTierUnlock">달성한 티어의 프로필 배경을 사용할 수 있어요.</div></div></div><div class="profileBackgroundControls"><label for="profileBackgroundSelect">프로필 배경 꾸미기<select id="profileBackgroundSelect">'+FUSION_PROFILE_BACKGROUNDS.map(bg=>{const unlocked=unlockedBackgrounds.some(item=>item.id===bg.id);return '<option value="'+bg.id+'" '+(unlocked?'':'disabled ')+(background===bg.id?'selected':'')+'>'+escapeHtml(bg.tier+' · '+bg.name+(unlocked?'':' · 잠김 · '+bg.minRating+' Elo'))+'</option>';}).join('')+'</select></label><button class="btn small" id="profileBackgroundSave">배경 저장</button><p class="note">최고 Elo 기준으로 잠금 해제돼요. 한 번 달성한 티어의 배경은 계속 사용할 수 있어요.</p></div><div class="profileStats"><div class="profileStat"><span>Elo</span><b>'+r+' · '+fusionTier(r)+'</b></div><div class="profileStat"><span>최고 Elo</span><b>'+peakRating+'</b></div><div class="profileStat"><span>승 / 패 / 무</span><b>'+(fusionProfile?.wins||0)+' / '+(fusionProfile?.losses||0)+' / '+(fusionProfile?.draws||0)+'</b></div><div class="profileStat"><span>총 대국</span><b>'+(fusionProfile?.games_played||0)+'</b></div></div><div class="profileBackgroundControls"><label for="profileAvatarSelect">프로필 기물 바꾸기<select id="profileAvatarSelect"><option value="P">♙ 폰 (기본)</option>'+unlockedPieces.map(t=>'<option value="'+escapeHtml(t)+'" '+(avatar===t?'selected':'')+'>'+escapeHtml(GLYPH[t]+' '+(LABEL[t]||t))+'</option>').join('')+'</select></label><p class="note">킹을 잡아 승리한 기물만 선택할 수 있어요.</p></div></section><section class="panel stack"><h3>⚔️ 전투 기록</h3><div class="specialList">'+history+'</div><p class="note">최근 온라인 대국 최대 30개를 표시합니다.</p></section><section class="panel stack"><h3>🏅 업적 ('+got.size+'/'+fusionAchievementCatalog.length+')</h3><div class="specialList">'+achievements+'</div></section>';
+ $('profileContent').innerHTML='<section class="panel stack"><div style="display:flex;align-items:center;gap:12px"><div class="chatAvatar" id="profileAvatarPreview" style="width:54px;height:54px;font-size:24px">'+escapeHtml(GLYPH[avatar]||GLYPH.P)+'</div><div><h2 style="margin:0">'+escapeHtml(fusionProfile?.username||'플레이어')+'</h2><div class="note">Fusion Chess 플레이어 프로필</div><label class="note" for="profileAvatarSelect">프로필 기물 바꾸기</label><select id="profileAvatarSelect" class="field" style="display:block;margin-top:4px"><option value="P">♙ 폰 (기본)</option>'+unlockedPieces.map(t=>'<option value="'+escapeHtml(t)+'" '+(avatar===t?'selected':'')+'>'+escapeHtml(GLYPH[t]+' '+(LABEL[t]||t))+'</option>').join('')+'</select><small class="note">킹을 잡아 승리한 기물만 선택할 수 있어요.</small></div></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class="specialRow"><span>Elo</span><b>'+r+' · '+fusionTier(r)+'</b></div><div class="specialRow"><span>최고 Elo</span><b>'+(fusionProfile?.peak_rating||1000)+'</b></div><div class="specialRow"><span>승 / 패 / 무</span><b>'+(fusionProfile?.wins||0)+' / '+(fusionProfile?.losses||0)+' / '+(fusionProfile?.draws||0)+'</b></div><div class="specialRow"><span>총 대국</span><b>'+(fusionProfile?.games_played||0)+'</b></div></div></section><section class="panel stack"><h3>⚔️ 전투 기록</h3><div class="specialList">'+history+'</div><p class="note">최근 온라인 대국 최대 30개를 표시합니다.</p></section><section class="panel stack"><h3>🏅 업적 ('+got.size+'/'+fusionAchievementCatalog.length+')</h3><div class="specialList">'+achievements+'</div></section>';
  $('profileAvatarSelect').onchange=async()=>{const value=$('profileAvatarSelect').value;if(value!=='P'&&!unlockedPieces.includes(value))return;const {error:avatarError}=await sb.from('profiles').update({profile_avatar_piece:value}).eq('id',uid);if(avatarError){toast('프로필 변경 실패: '+avatarError.message);return;}if(fusionProfile)fusionProfile.profile_avatar_piece=value;$('profileAvatarPreview').textContent=GLYPH[value]||GLYPH.P;toast('프로필 기물을 변경했어.');};
- $('profileBackgroundSelect').onchange=()=>{const value=$('profileBackgroundSelect').value;if(!unlockedBackgrounds.some(bg=>bg.id===value))return;$('profileHero').dataset.background=value;};
- $('profileBackgroundSave').onclick=async()=>{const value=$('profileBackgroundSelect').value;const selectedBackground=unlockedBackgrounds.find(bg=>bg.id===value);if(!selectedBackground){toast('아직 잠금 해제되지 않은 배경이야.');return;}const button=$('profileBackgroundSave');button.disabled=true;const {error:backgroundError}=await sb.from('profiles').update({profile_background:value}).eq('id',uid);button.disabled=false;if(backgroundError){toast('배경 저장 실패: '+backgroundError.message);return;}if(fusionProfile)fusionProfile.profile_background=value;toast(selectedBackground.name+' 배경을 적용했어.');};
 }
 async function refreshFusionAccount(){
  const {data:{session}}=await sb.auth.getSession();fusionUser=session?.user||null;fusionProfile=null;fusionAchievements=[];
- if(fusionUser){const [p,a,c]=await Promise.all([sb.from('profiles').select('id,username,rating,wins,losses,draws,games_played,win_streak,peak_rating,king_capture_pieces,profile_avatar_piece,profile_background').eq('id',fusionUser.id).maybeSingle(),sb.from('user_achievements').select('achievement_code').eq('user_id',fusionUser.id),sb.from('achievements').select('code,name,description').order('name')]);fusionProfile=p.data;fusionAchievements=a.data||[];if(c.data?.length)fusionAchievementCatalog=c.data.map(x=>[x.code,x.name,x.description]);}
+ if(fusionUser){const [p,a,c]=await Promise.all([sb.from('profiles').select('id,username,rating,wins,losses,draws,games_played,win_streak,peak_rating,king_capture_pieces,profile_avatar_piece').eq('id',fusionUser.id).maybeSingle(),sb.from('user_achievements').select('achievement_code').eq('user_id',fusionUser.id),sb.from('achievements').select('code,name,description').order('name')]);fusionProfile=p.data;fusionAchievements=a.data||[];if(c.data?.length)fusionAchievementCatalog=c.data.map(x=>[x.code,x.name,x.description]);}
  if(mode==='lobby')renderLobby();
 }
 async function maybeConfirmFusionMatch(){
@@ -615,8 +590,31 @@ function showChatBubble(message){
  const timer=setTimeout(()=>{bubble.style.transition='opacity .25s,transform .25s';bubble.style.opacity='0';bubble.style.transform='translateY(-5px)';setTimeout(()=>bubble.remove(),260);chatBubbleTimers.delete(key);},6000);chatBubbleTimers.set(key,timer);
 }
 function toggleChatComposer(){const form=$('chatStageComposer');if(!form)return;form.classList.toggle('hidden');if(!form.classList.contains('hidden'))$('chatInput')?.focus();}
+function getChatPlayerProfile(side){
+ const id=G?.authPlayers?.[side]||null;
+ if(id&&fusionUser?.id===id&&fusionProfile){chatProfileCache.set(id,{id,rating:fusionProfile.rating??1000,profile_avatar_piece:fusionProfile.profile_avatar_piece||'P'});}
+ return (id&&chatProfileCache.get(id))||{id,rating:1000,profile_avatar_piece:'P'};
+}
+function loadChatPlayerProfiles(){
+ const ids=['w','b'].map(side=>G?.authPlayers?.[side]).filter(id=>typeof id==='string'&&id);
+ if(!ids.length)return;
+ const unique=[...new Set(ids)].sort(),key=(G?.matchId||'no-match')+':'+unique.join(':');
+ if(key===chatProfileFetchKey)return;
+ chatProfileFetchKey=key;
+ const token=++chatProfileFetchToken;
+ sb.from('profiles').select('id,rating,profile_avatar_piece').in('id',unique).then(({data,error})=>{
+  if(token!==chatProfileFetchToken||error||!Array.isArray(data))return;
+  data.forEach(row=>chatProfileCache.set(row.id,{id:row.id,rating:Number(row.rating)||1000,profile_avatar_piece:row.profile_avatar_piece||'P'}));
+  if(G)renderChatStage();
+ }).catch(()=>{});
+}
 function renderChatStage(){const profiles=$('chatProfiles');if(!profiles)return;
- const profile=side=>{const name=playerName(side)||(side==='w'?'백 대기 중':'흑 대기 중'),initial=side===mySide?(GLYPH[fusionProfile?.profile_avatar_piece||'P']||GLYPH.P):GLYPH.P;return '<div class="chatProfile '+(side==='b'?'blackSeat':'')+(G.turn===side&&!G.winner?' activeTurn':'')+'"><div class="chatAvatar">'+escapeHtml(initial)+'</div><div class="chatProfileText"><b>'+escapeHtml(name)+'</b><small>'+(side==='w'?'백 플레이어':'흑 플레이어')+(G.turn===side&&!G.winner?' · 차례':'')+'</small></div></div>';};
+ loadChatPlayerProfiles();
+ const profile=side=>{
+  const name=playerName(side)||(side==='w'?'백 대기 중':'흑 대기 중'),data=getChatPlayerProfile(side);
+  const tier=fusionTier(data.rating),initial=GLYPH[data.profile_avatar_piece]||GLYPH.P;
+  return '<div class="chatProfile '+(side==='b'?'blackSeat':'')+(G.turn===side&&!G.winner?' activeTurn':'')+'"><div class="chatAvatar" data-tier="'+tier+'" title="'+tier+' · '+data.rating+' Elo">'+escapeHtml(initial)+'</div><div class="chatProfileText"><b>'+escapeHtml(name)+'</b><small>'+(side==='w'?'백 플레이어':'흑 플레이어')+' · '+tier+(G.turn===side&&!G.winner?' · 차례':'')+'</small></div></div>';
+ };
  profiles.innerHTML=profile('w')+profile('b');const spectators=$('chatSpectators');if(spectators)spectators.textContent=mode!=='local'&&mySide==='spectator'?'👁 관전 중 · 아래 채팅에서 대화할 수 있어요':'관전자 메시지도 이곳에 표시됩니다.';
 }
 function paintChat(){

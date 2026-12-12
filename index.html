@@ -290,19 +290,21 @@ async function openFusionXpShop(){
  if(!fusionUser){toast('XP 상점은 로그인 후 이용할 수 있어.');return;}
  setScreen('<section class="panel stack"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>🎁 XP 상자 & 꾸미기</h2><button class="btn small" id="shopBack">로비로</button></div><div id="shopContent" class="stack"><p class="note">상점 불러오는 중…</p></div></section>');
  $('shopBack').onclick=renderLobby;
- const [questResult,catalogResult,inventoryResult,equippedResult]=await Promise.all([
+ const [questResult,catalogResult,inventoryResult,equippedResult,chestInventoryResult]=await Promise.all([
   sb.rpc('get_fusion_quest_data'),
   sb.from('fusion_cosmetic_catalog').select('cosmetic_code,slot,side,rarity,display_name,description,style_key').eq('enabled',true).order('rarity'),
   sb.from('fusion_cosmetic_inventory').select('cosmetic_code').eq('user_id',fusionUser.id),
-  sb.from('fusion_equipped_cosmetics').select('slot,cosmetic_code').eq('user_id',fusionUser.id)
+  sb.from('fusion_equipped_cosmetics').select('slot,cosmetic_code').eq('user_id',fusionUser.id),
+  sb.from('fusion_chest_inventory').select('tier_key,quantity').eq('user_id',fusionUser.id)
  ]);
- if(questResult.error||catalogResult.error||inventoryResult.error||equippedResult.error){
-  $('shopContent').innerHTML='<p class="note">상점 데이터를 불러오지 못했어. '+escapeHtml(questResult.error?.message||catalogResult.error?.message||inventoryResult.error?.message||equippedResult.error?.message||'')+'</p>';return;
+ if(questResult.error||catalogResult.error||inventoryResult.error||equippedResult.error||chestInventoryResult.error){
+  $('shopContent').innerHTML='<p class="note">상점 데이터를 불러오지 못했어. '+escapeHtml(questResult.error?.message||catalogResult.error?.message||inventoryResult.error?.message||equippedResult.error?.message||chestInventoryResult.error?.message||'')+'</p>';return;
  }
  fusionXp=Number(questResult.data?.xp)||0;
  equippedCosmetics={bubble:'',white_piece:'',black_piece:''};
  (equippedResult.data||[]).forEach(row=>{if(Object.hasOwn(equippedCosmetics,row.slot))equippedCosmetics[row.slot]=COSMETIC_STYLE_BY_CODE[row.cosmetic_code]||'';});
  const owned=new Set((inventoryResult.data||[]).map(x=>x.cosmetic_code));
+ const freeChests=new Map((chestInventoryResult.data||[]).map(x=>[x.tier_key,Number(x.quantity)||0]));
  const equippedBySlot=new Map((equippedResult.data||[]).map(x=>[x.slot,x.cosmetic_code]));
  const chestTiers=[
   {key:'bronze',name:'브론즈',cost:500,odds:'일반 70% · 고급 22% · 희귀 7% · 영웅 1% · 전설 0%'},
@@ -320,7 +322,8 @@ async function openFusionXpShop(){
   {key:'world_ranker',name:'월드 랭커급',cost:6500,odds:'일반 1% · 고급 6% · 희귀 16% · 영웅 32% · 전설 45%'}
  ];
  let selectedChest='bronze';
- const chestOptions=chestTiers.map(t=>'<option value="'+t.key+'">'+t.name+' 상자 · '+t.cost.toLocaleString('ko-KR')+' XP</option>').join('');
+ const chestOptions=chestTiers.map(t=>'<option value="'+t.key+'">'+t.name+' 상자 · '+t.cost.toLocaleString('ko-KR')+' XP'+((freeChests.get(t.key)||0)>0?' · 무료 출석 상자 '+freeChests.get(t.key)+'개':'')+'</option>').join('');
+ const freeChestSummary=chestTiers.filter(t=>(freeChests.get(t.key)||0)>0).map(t=>t.name+' × '+freeChests.get(t.key)).join(' · ')||'없음';
  const items=(catalogResult.data||[]).map(item=>{
   const has=owned.has(item.cosmetic_code),isEquipped=equippedBySlot.get(item.slot)===item.cosmetic_code;
   const action=has?'<button class="btn small '+(isEquipped?'':'primary')+'" data-equip="'+escapeHtml(item.cosmetic_code)+'" '+(isEquipped?'disabled':'')+'>'+(isEquipped?'장착 중':'장착하기')+'</button>':'<span class="note">상자에서 획득 가능</span>';
@@ -329,25 +332,34 @@ async function openFusionXpShop(){
  $('shopContent').innerHTML=
   '<div class="panel stack"><div class="note">보유 XP</div><div class="xpBalance">✦ '+fusionXp.toLocaleString('ko-KR')+' XP</div></div>'+
   '<div class="panel stack"><div class="questCardTop"><div><b>🎁 상자 선택</b><div class="note">엘로와 관계없이 원하는 등급의 상자를 고를 수 있어.</div></div></div>'+
+  '<div class="turnHint">🎁 보유 출석 상자: '+freeChestSummary+'</div>'+
   '<label class="field">열 상자 등급<select id="chestTierSelect" class="codeInput">'+chestOptions+'</select></label>'+
   '<div id="chestOdds" class="turnHint"></div><button class="btn primary" id="openTierChest">상자 열기</button>'+
-  '<p class="note">높은 등급 상자는 희귀·영웅·전설 아이템의 등장 확률이 높아. 이미 보유한 아이템은 중복으로 나오지 않으며, 남은 아이템을 기준으로 확률이 다시 계산돼.</p></div>'+
+  '<p class="note">출석 상자가 있으면 XP를 차감하지 않고 먼저 사용해. 무료 상자가 없을 때만 기존 XP 비용으로 열 수 있어. 높은 등급 상자는 희귀·영웅·전설 아이템 확률이 높고, 이미 보유한 아이템은 중복으로 나오지 않아.</p></div>'+
   '<h3>✨ 꾸미기 보관함</h3><div class="cosmeticGrid">'+items+'</div>';
  const chestSelect=$('chestTierSelect'),chestOdds=$('chestOdds'),openButton=$('openTierChest');
  const selectedInfo=()=>chestTiers.find(t=>t.key===selectedChest)||chestTiers[0];
  const renderChestSelection=()=>{
-  const t=selectedInfo();chestOdds.textContent=t.name+' 상자 · '+t.cost.toLocaleString('ko-KR')+' XP 필요 · '+t.odds;
-  openButton.textContent=t.name+' 상자 열기 · '+t.cost.toLocaleString('ko-KR')+' XP';
-  openButton.disabled=fusionXp<t.cost;
+  const t=selectedInfo(),freeCount=freeChests.get(t.key)||0;
+  if(freeCount>0){
+   chestOdds.textContent=t.name+' 출석 상자 '+freeCount+'개 보유 · XP 소모 없음 · '+t.odds;
+   openButton.textContent=t.name+' 무료 출석 상자 열기 · '+freeCount+'개 보유';
+   openButton.disabled=false;
+  }else{
+   chestOdds.textContent=t.name+' 상자 · '+t.cost.toLocaleString('ko-KR')+' XP 필요 · '+t.odds;
+   openButton.textContent=t.name+' 상자 열기 · '+t.cost.toLocaleString('ko-KR')+' XP';
+   openButton.disabled=fusionXp<t.cost;
+  }
  };
  chestSelect.onchange=()=>{selectedChest=chestSelect.value;renderChestSelection();};
  renderChestSelection();
  openButton.onclick=async()=>{
-  const chosen=selectedInfo();if(fusionXp<chosen.cost){toast('XP가 부족해.');return;}
+  const chosen=selectedInfo(),hasFreeChest=(freeChests.get(selectedChest)||0)>0;
+  if(!hasFreeChest&&fusionXp<chosen.cost){toast('XP가 부족해.');return;}
   openButton.disabled=true;
   const {data,error}=await sb.rpc('open_fusion_chest',{p_tier_key:selectedChest});
   if(error){toast('상자 열기 실패: '+error.message);renderChestSelection();return;}
-  toast('🎉 '+data.chest_name+'에서 '+data.item_name+' 획득! ('+data.rarity+')');
+  toast((data.free_ticket?'🎁 출석 ':'🎉 ')+data.chest_name+'에서 '+data.item_name+' 획득! ('+data.rarity+')');
   await refreshFusionAccount();openFusionXpShop();
  };
  document.querySelectorAll('[data-equip]').forEach(button=>button.addEventListener('click',async()=>{
@@ -386,15 +398,20 @@ async function openFusionProfile(){
 async function refreshFusionAccount(){
  const {data:{session}}=await sb.auth.getSession();fusionUser=session?.user||null;fusionProfile=null;fusionAchievements=[];fusionXp=0;
  if(fusionUser){
-  const [p,a,c,q,st]=await Promise.all([
+  // Daily attendance is claimed only with an authenticated Supabase session.
+  // Await it before loading XP so the newly awarded balance is immediately visible.
+  const st=await sb.rpc('claim_fusion_daily_login');
+  fusionDailyStreak=st.error?null:st.data;
+  const [p,a,c,q]=await Promise.all([
    sb.from('profiles').select('id,username,rating,wins,losses,draws,games_played,win_streak,peak_rating,king_capture_pieces,profile_avatar_piece').eq('id',fusionUser.id).maybeSingle(),
    sb.from('user_achievements').select('achievement_code').eq('user_id',fusionUser.id),
    sb.from('achievements').select('code,name,description').order('name'),
-   sb.rpc('get_fusion_quest_data'),
-   sb.rpc('claim_fusion_daily_login')
+   sb.rpc('get_fusion_quest_data')
   ]);
-  fusionProfile=p.data;fusionAchievements=a.data||[];fusionXp=Number(q.data?.xp)||0;fusionDailyStreak=st.error?null:st.data;
+  fusionProfile=p.data;fusionAchievements=a.data||[];fusionXp=Number(q.data?.xp ?? st.data?.xp_balance)||0;
   if(c.data?.length)fusionAchievementCatalog=c.data.map(x=>[x.code,x.name,x.description]);
+  if(st.error){console.warn('Daily attendance claim failed:',st.error.message);}
+  else if(st.data?.claimed_today){toast('🎁 '+st.data.chest_name+' 1개 + '+Number(st.data.xp_awarded||0).toLocaleString('ko-KR')+' XP 출석 보상!');}
   await refreshCosmeticLoadout();
  }else{equippedCosmetics={bubble:'',white_piece:'',black_piece:''};fusionDailyStreak=null;}
  if(mode==='lobby')renderLobby();

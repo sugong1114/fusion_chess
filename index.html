@@ -395,23 +395,27 @@ async function openFusionProfile(){
  document.querySelectorAll('[data-replay]').forEach(button=>button.addEventListener('click',()=>openMatchReplay(button.dataset.replay)));
  $('profileAvatarSelect').onchange=async()=>{const value=$('profileAvatarSelect').value;if(value!=='P'&&!unlockedPieces.includes(value))return;const {error:avatarError}=await sb.from('profiles').update({profile_avatar_piece:value}).eq('id',uid);if(avatarError){toast('프로필 변경 실패: '+avatarError.message);return;}if(fusionProfile)fusionProfile.profile_avatar_piece=value;$('profileAvatarPreview').textContent=GLYPH[value]||GLYPH.P;toast('프로필 기물을 변경했어.');};
 }
-async function refreshFusionAccount(){
+async function refreshFusionAccount(claimDaily=false){
  const {data:{session}}=await sb.auth.getSession();fusionUser=session?.user||null;fusionProfile=null;fusionAchievements=[];fusionXp=0;
  if(fusionUser){
-  // Daily attendance is claimed only with an authenticated Supabase session.
-  // Await it before loading XP so the newly awarded balance is immediately visible.
-  const st=await sb.rpc('claim_fusion_daily_login');
-  fusionDailyStreak=st.error?null:st.data;
+  let st={data:null,error:null};
+  if(claimDaily){
+   // Claim only on sign-in or restored initial session, never on ordinary profile refreshes.
+   st=await sb.rpc('claim_fusion_daily_login');
+   fusionDailyStreak=st.error?null:st.data;
+  }
   const [p,a,c,q]=await Promise.all([
    sb.from('profiles').select('id,username,rating,wins,losses,draws,games_played,win_streak,peak_rating,king_capture_pieces,profile_avatar_piece').eq('id',fusionUser.id).maybeSingle(),
    sb.from('user_achievements').select('achievement_code').eq('user_id',fusionUser.id),
    sb.from('achievements').select('code,name,description').order('name'),
    sb.rpc('get_fusion_quest_data')
   ]);
-  fusionProfile=p.data;fusionAchievements=a.data||[];fusionXp=Number(q.data?.xp ?? st.data?.xp_balance)||0;
+  fusionProfile=p.data;fusionAchievements=a.data||[];fusionXp=Number(q.data?.xp)||0;
   if(c.data?.length)fusionAchievementCatalog=c.data.map(x=>[x.code,x.name,x.description]);
-  if(st.error){console.warn('Daily attendance claim failed:',st.error.message);}
-  else if(st.data?.claimed_today){toast('🎁 '+st.data.chest_name+' 1개 + '+Number(st.data.xp_awarded||0).toLocaleString('ko-KR')+' XP 출석 보상!');}
+  if(claimDaily){
+   if(st.error){console.warn('Daily attendance claim failed:',st.error.message);}
+   else if(st.data?.claimed_today){toast('🎁 '+st.data.chest_name+' 1개 + '+Number(st.data.xp_awarded||0).toLocaleString('ko-KR')+' XP 출석 보상!');}
+  }
   await refreshCosmeticLoadout();
  }else{equippedCosmetics={bubble:'',white_piece:'',black_piece:''};fusionDailyStreak=null;}
  if(mode==='lobby')renderLobby();
@@ -493,10 +497,10 @@ function bindFusionAccount(){
   if(!/^[a-zA-Z0-9_]{3,20}$/.test(loginId)||!password){msg.textContent='아이디와 비밀번호를 확인하세요.';return;}
   const {error}=await sb.auth.signInWithPassword({email:fusionLoginEmail(loginId),password});
   if(error){msg.textContent='로그인 실패: 아이디 또는 비밀번호를 확인하세요.';return;}
-  await refreshFusionAccount();toast('로그인했습니다.');
+  await refreshFusionAccount(true);toast('로그인했습니다.');
  });
 }
-sb.auth.onAuthStateChange((_event,session)=>{fusionUser=session?.user||null;setTimeout(()=>refreshFusionAccount(),0);});
+sb.auth.onAuthStateChange((event,session)=>{fusionUser=session?.user||null;const claimAttendance=event==='INITIAL_SESSION'||event==='SIGNED_IN';setTimeout(()=>refreshFusionAccount(claimAttendance),0);});
 
 const FILES='abcdefghijklmn';
 const GLYPH={TGS:'🥋',TGT:'🥇',TGW:'🏅',PRD:'🔮',AK:'🦙',GRA:'🦍',BALL:'⚽',CHER:'♟',PRE:'👹',LMA:'🦙',ANARCHY:'☠',TWp:'⚔',DRM:'🌀',KAN:'♖',JING:'♘',PEN:'😇',BIGR:'🏰',BIGB:'⛪',K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟︎',pin:'⌁',min:'⌖',bp:'♗',gm:'⚙',gr:'♖',el:'♘',cm:'♘',amaz:'♕',GH:'♘',DB:'♗',POPE:'♝',TemR:'♖',Ge:'♖',Winm:'♖',Gou:'鉤行',nu:'눌',CHEL:'♕',KM:'♘',ber:'♗'};

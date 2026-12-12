@@ -240,6 +240,31 @@ async function refreshFusionAccount(){
  if(fusionUser){const [p,a,c]=await Promise.all([sb.from('profiles').select('id,username,rating,wins,losses,draws,games_played,win_streak,peak_rating,king_capture_pieces,profile_avatar_piece').eq('id',fusionUser.id).maybeSingle(),sb.from('user_achievements').select('achievement_code').eq('user_id',fusionUser.id),sb.from('achievements').select('code,name,description').order('name')]);fusionProfile=p.data;fusionAchievements=a.data||[];if(c.data?.length)fusionAchievementCatalog=c.data.map(x=>[x.code,x.name,x.description]);}
  if(mode==='lobby')renderLobby();
 }
+async function waitForRecordedMatch(matchId,playerId,oldRating,attempt=0){
+ if(playerId!==fusionUser?.id)return;
+ const {data,error}=await sb.from('match_history').select('id,result').eq('match_id',matchId).maybeSingle();
+ if(data){
+  submittedFusionMatches.add(matchId);
+  const timer=confirmRetryTimers.get(matchId);if(timer)clearTimeout(timer);
+  confirmRetryTimers.delete(matchId);
+  await refreshFusionAccount();
+  const after=Number(fusionProfile?.rating??oldRating);
+  showRankPromotion(oldRating,after);
+  toast('상대도 결과를 확인했어. Elo가 반영됐어!');
+  matchRatingBefore.delete(matchId);
+  return;
+ }
+ if(attempt>=40){
+  confirmRetryTimers.delete(matchId);
+  toast('상대 확인이 아직 끝나지 않았어. 프로필에서 Elo를 새로 확인해 줘.');
+  return;
+ }
+ const timer=setTimeout(()=>{
+  confirmRetryTimers.delete(matchId);
+  waitForRecordedMatch(matchId,playerId,oldRating,attempt+1);
+ },2500);
+ confirmRetryTimers.set(matchId,timer);
+}
 async function maybeConfirmFusionMatch(){
  if(!G||!G.winner||!G.matchId||!G.authPlayers||!fusionUser||!['online-host','online-guest'].includes(mode))return;
  const matchId=G.matchId,own=G.authPlayers[mySide],whiteId=G.authPlayers.w,blackId=G.authPlayers.b;
@@ -256,10 +281,8 @@ async function maybeConfirmFusionMatch(){
  if(error){submittedFusionMatches.delete(matchId);toast('경기 확인 실패: '+error.message);return;}
  if(capturePiece){const {data:profileRow}=await sb.from('profiles').select('king_capture_pieces').eq('id',playerId).maybeSingle();const pieces=[...new Set([...(profileRow?.king_capture_pieces||[]),capturePiece])];const {error:saveError}=await sb.from('profiles').update({king_capture_pieces:pieces}).eq('id',playerId);if(!saveError&&fusionProfile)fusionProfile.king_capture_pieces=pieces;}
  if(data?.status==='waiting_for_opponent'){
-  submittedFusionMatches.delete(matchId);
   toast('경기 결과 전송 완료. 상대 확인 대기 중.');
-  const timer=setTimeout(()=>{confirmRetryTimers.delete(matchId);if(G?.matchId===matchId&&G?.winner)maybeConfirmFusionMatch();},5000);
-  confirmRetryTimers.set(matchId,timer);
+  waitForRecordedMatch(matchId,playerId,oldRating);
   return;
  }
  if(data?.status==='recorded'||data?.status==='already_recorded'){

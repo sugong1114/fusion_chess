@@ -2230,7 +2230,7 @@ function renderPuzzlePage(){
  $('claimDailyPuzzleBtn')?.addEventListener('click',claimDailyPuzzleXp);
  $('puzzleNextBtn')?.addEventListener('click',()=>{const index=PUZZLES.findIndex(p=>p.id===def.id),next=PUZZLES[index+1];if(next)startPuzzle(next.id);else renderPuzzleCenter();});
 }
-function decodeSharedPuzzle(encoded){try{const def=JSON.parse(decodeURIComponent(escape(atob(encoded))));return validCustomPuzzle(def)?def:null;}catch{return null;}}
+function decodeSharedPuzzle(encoded){try{const raw=atob(decodeURIComponent(encoded));const def=JSON.parse(decodeURIComponent(escape(raw)));return validCustomPuzzle(def)?def:null;}catch{return null;}}
 function joinByHash(){
  const match=location.hash.match(/^#join=([A-Z0-9]{6})$/i);
  if(match&&mode==='lobby'){const code=match[1].toUpperCase();renderLobby();$('joinCode').value=code;joinOnlineRoom(code);return;}

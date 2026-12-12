@@ -684,7 +684,31 @@ function isProtected(g,p,x,y,attacker){let po=portalAt(g,x,y);return !!(po&&p&&p
 function isStunned(g,p){return p.stunUntil>(g.ply[p.side]||0);}
 function bigOwner(g,x,y){const q=g.board[y]?.[x];if(!q)return null;if(q.type==='BIGR'||q.type==='BIGB')return q;if(q.type==='BIGPART')return g.board[q.anchorY]?.[q.anchorX]||null;return null;}
 function damageBigAt(g,x,y){const p=bigOwner(g,x,y);if(!p)return {destroyed:false};const key=x+','+y;p.bigDamaged=p.bigDamaged||[];if(!p.bigDamaged.includes(key))p.bigDamaged.push(key);p.bigHits=(p.bigHits||0)+1;const parts=p.bigParts||[{x:p.x,y:p.y}];if(p.bigHits>=2){for(const c of parts){const q=g.board[c.y]?.[c.x];if(q===p||q?.type==='BIGPART'&&q.anchorX===p.x&&q.anchorY===p.y)g.board[c.y][c.x]=null;}return {destroyed:true,piece:p};}const remain=parts.filter(c=>c.x!==x||c.y!==y);if(g.board[y][x]?.type==='BIGPART'||g.board[y][x]===p)g.board[y][x]=null;if(g.board[p.y]?.[p.x]!==p){const next=remain[0];if(next){p.x=next.x;p.y=next.y;g.board[next.y][next.x]=p;}}p.bigParts=remain;for(const c of remain){if(c.x===p.x&&c.y===p.y)continue;g.board[c.y][c.x]={type:'BIGPART',side:p.side,anchorX:p.x,anchorY:p.y};}return {destroyed:false,piece:p};}
-function bigRayMoves(g,x,y,p,dirs){const out=[],parts=p.bigParts||[{x,y}];for(const[dx,dy]of dirs)for(let n=1;n<14;n++){const dest=parts.map(c=>({x:c.x+dx*n,y:c.y+dy*n}));if(dest.some(c=>!inBounds(c.x,c.y)||isShadowSquare(c.x,c.y)&&!p.shadowActive))break;let blocked=false,hit=null;for(const c of dest){const q=g.board[c.y][c.x];if(!q)continue;if(q.type==='BALL'){blocked=true;break;}if(q===p||q.type==='BIGPART'&&q.anchorX===p.x&&q.anchorY===p.y)continue;if(q.side===p.side||isProtected(g,q,c.x,c.y,p.side)||hit){blocked=true;break;}hit={x:c.x,y:c.y};}if(blocked)break;out.push({x:x+dx*n,y:y+dy*n,bigMove:true,bigPartsTo:dest,bigCaptureAt:hit});if(hit)break;}return out;}
+function bigRayMoves(g,x,y,p,dirs){
+ const out=[];
+ const parts=(Array.isArray(p.bigParts)&&p.bigParts.length?p.bigParts:[{x,y},{x:x+1,y},{x,y:y+1},{x:x+1,y:y+1}]).map(c=>({x:c.x,y:c.y}));
+ const ownFootprint=new Set(parts.map(c=>c.x+','+c.y));
+ for(const [dx,dy] of dirs){
+  for(let n=1;n<14;n++){
+   const dest=parts.map(c=>({x:c.x+dx*n,y:c.y+dy*n}));
+   if(dest.some(c=>!inBounds(c.x,c.y)||(isShadowSquare(c.x,c.y)&&!p.shadowActive)))break;
+   let blocked=false,hit=null;
+   for(const c of dest){
+    const q=g.board[c.y][c.x];
+    if(!q)continue;
+    const key=c.x+','+c.y;
+    // A 2×2 piece overlaps its own old footprint while sliding one square.
+    if(ownFootprint.has(key)||(q===p)||(q.type==='BIGPART'&&q.anchorX===p.x&&q.anchorY===p.y))continue;
+    if(q.type==='BALL'||q.side===p.side||isProtected(g,q,c.x,c.y,p.side)||hit){blocked=true;break;}
+    hit={x:c.x,y:c.y};
+   }
+   if(blocked)break;
+   out.push({x:x+dx*n,y:y+dy*n,bigMove:true,bigPartsTo:dest,bigCaptureAt:hit});
+   if(hit)break;
+  }
+ }
+ return out;
+}
 function addMove(g,out,x,y,p,opts={}){
  if(!inBounds(x,y))return false;
  const q=g.board[y][x];
@@ -888,7 +912,7 @@ function makeMove(g,from,to,side,promo){
  if(m.kickBall){pushHistory(g);const ball=g.board[m.kickBall.from.y][m.kickBall.from.x];g.board[m.kickBall.from.y][m.kickBall.from.x]=null;g.board[m.kickBall.to.y][m.kickBall.to.x]=ball;g.turnMoveDone=true;g.bonusMove=null;g.log.push({side,text:'공 차기 · '+squareName(m.kickBall.from.x,m.kickBall.from.y)+'→'+squareName(m.kickBall.to.x,m.kickBall.to.y)});return {ok:true};}
  if(m.stunShot){const target=g.board[to.y][to.x];if(!target||target.side===side)return {ok:false,why:'마비침은 적 기물만 맞힐 수 있습니다.'};pushHistory(g);target.stunUntil=Math.max(target.stunUntil||0,(g.ply[target.side]||0)+1);g.turnMoveDone=true;g.log.push({side,text:'라마 마비침 · '+squareName(to.x,to.y)});return {ok:true};}
  
- pushHistory(g);let captured=m.bigCaptureAt?g.board[m.bigCaptureAt.y][m.bigCaptureAt.x]:g.board[to.y][to.x];if(m.epAny){captured=g.board[m.capturedAt.y][m.capturedAt.x];g.board[m.capturedAt.y][m.capturedAt.x]=null;}if(captured?.type==='BIGPART')captured=bigOwner(g,m.bigCaptureAt?.x??to.x,m.bigCaptureAt?.y??to.y);if(captured?.type==='BIGR'||captured?.type==='BIGB'){const hit=damageBigAt(g,m.bigCaptureAt?.x??to.x,m.bigCaptureAt?.y??to.y);if(!hit.destroyed)captured=null;}if(captured?.type==='PEN'){const gx=m.bigCaptureAt?.x??to.x,gy=m.bigCaptureAt?.y??to.y;for(let yy=0;yy<14;yy++)for(let xx=0;xx<14;xx++){const q=g.board[yy][xx];if(q?.guardianAt?.x===gx&&q?.guardianAt?.y===gy)q.guardianAt=null;}}
+ pushHistory(g);let captured=m.bigMove?(m.bigCaptureAt?g.board[m.bigCaptureAt.y][m.bigCaptureAt.x]:null):(m.bigCaptureAt?g.board[m.bigCaptureAt.y][m.bigCaptureAt.x]:g.board[to.y][to.x]);if(m.epAny){captured=g.board[m.capturedAt.y][m.capturedAt.x];g.board[m.capturedAt.y][m.capturedAt.x]=null;}if(captured?.type==='BIGPART')captured=bigOwner(g,m.bigCaptureAt?.x??to.x,m.bigCaptureAt?.y??to.y);if(captured?.type==='BIGR'||captured?.type==='BIGB'){const hit=damageBigAt(g,m.bigCaptureAt?.x??to.x,m.bigCaptureAt?.y??to.y);if(!hit.destroyed)captured=null;}if(captured?.type==='PEN'){const gx=m.bigCaptureAt?.x??to.x,gy=m.bigCaptureAt?.y??to.y;for(let yy=0;yy<14;yy++)for(let xx=0;xx<14;xx++){const q=g.board[yy][xx];if(q?.guardianAt?.x===gx&&q?.guardianAt?.y===gy)q.guardianAt=null;}}
  if(m.ep){captured=g.board[from.y][to.x];g.board[from.y][to.x]=null;}
  if(captured?.guardianAt){const ga=captured.guardianAt,guard=g.board[ga.y]?.[ga.x];if(guard?.type==='PEN'&&guard.side===captured.side){g.board[ga.y][ga.x]=null;g.board[from.y][from.x]=null;captured.guardianAt=null;g.turnMoveDone=true;g.bonusMove=null;g.log.push({side,text:'수호천사 희생 · 공격자와 수호천사 제거'});return {ok:true};}captured.guardianAt=null;}
  if(captured&&captureWins(g,captured.type,captured.side)){recordKingCapture(g,side,p.type);g.winner=side==='w'?'백 승리 · 킹 포획':'흑 승리 · 킹 포획';}

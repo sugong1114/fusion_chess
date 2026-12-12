@@ -185,7 +185,7 @@ function accountPanelMarkup(){
   const next=days===0?'로그인하면 브론즈':days===1?'다음 출석: 실버':days===2?'다음 출석: 골드':days===3?'다음 출석: 플래티넘':'최고 단계 유지';
   const chestCount=Number(streak.chest_quantity)||0;
   const chestStatus=streak.rewarded_today?' · 🎁 '+escapeHtml(streak.chest_name||streak.tier_name+' 상자')+' '+chestCount+'개 보유':'';
-  return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTierLabel(fusionTier(r))+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+' · 경기 '+(fusionProfile?.games_played||0)+'</div><div class="loginStreakBadge '+escapeHtml(streak.tier_key||'bronze')+'">🔥 '+escapeHtml(streak.tier_name||'브론즈')+' · '+days+'일 연속 접속 <span>'+next+chestStatus+'</span></div></div><div style="display:flex;gap:7px"><button class="btn small primary" id="openFusionProfile">👤 프로필</button><button class="btn small" id="openFusionSeason">🏆 시즌 랭킹</button><button class="btn small" id="openFusionQuests">📜 퀘스트</button><button class="btn small" id="openFusionXpShop">🛒 XP 상점 · '+fusionXp+' XP</button><button class="btn small" id="fusionSignOut">로그아웃</button></div></div></section>';
+  return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTierLabel(fusionTier(r))+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+' · 경기 '+(fusionProfile?.games_played||0)+'</div><div class="loginStreakBadge '+escapeHtml(streak.tier_key||'bronze')+'">🔥 '+escapeHtml(streak.tier_name||'브론즈')+' · '+days+'일 연속 접속 <span>'+next+chestStatus+'</span></div></div><div style="display:flex;gap:7px"><button class="btn small primary" id="openFusionProfile">👤 프로필</button><button class="btn small" id="openFusionFriends">👥 친구</button><button class="btn small" id="openFusionSeason">🏆 시즌 랭킹</button><button class="btn small" id="openFusionQuests">📜 퀘스트</button><button class="btn small" id="openFusionXpShop">🛒 XP 상점 · '+fusionXp+' XP</button><button class="btn small" id="fusionSignOut">로그아웃</button></div></div></section>';
  }
  return '<section class="panel stack" style="margin-bottom:16px"><b>Fusion Chess 계정</b><p class="note">이메일 없이 아이디와 비밀번호로 가입·로그인합니다. 닉네임은 게임에 표시됩니다.</p><div class="lobby" style="grid-template-columns:1fr 1fr;gap:10px"><div class="stack"><b>회원가입</b><label class="field">아이디<input id="fusionSignupId" maxlength="20" autocomplete="username" placeholder="영문·숫자·밑줄, 3~20자"></label><label class="field">닉네임<input id="fusionNickname" maxlength="20" placeholder="3~20자"></label><label class="field">비밀번호<input id="fusionSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="6자 이상"></label><button class="btn primary" id="fusionSignUp">회원가입</button></div><div class="stack"><b>로그인</b><label class="field">아이디<input id="fusionLoginId" maxlength="20" autocomplete="username" placeholder="가입한 아이디"></label><label class="field">비밀번호<input id="fusionLoginPassword" type="password" autocomplete="current-password" placeholder="비밀번호"></label><button class="btn" id="fusionSignIn">로그인</button><div id="fusionAuthMessage" class="note"></div></div></div></section>';
 }
@@ -459,7 +459,7 @@ async function openFusionProfile(){
  $('profileAvatarSelect').onchange=async()=>{const value=$('profileAvatarSelect').value;if(value!=='P'&&!unlockedPieces.includes(value))return;const {error:avatarError}=await sb.from('profiles').update({profile_avatar_piece:value}).eq('id',uid);if(avatarError){toast('프로필 변경 실패: '+avatarError.message);return;}if(fusionProfile)fusionProfile.profile_avatar_piece=value;$('profileAvatarPreview').textContent=GLYPH[value]||GLYPH.P;toast('프로필 기물을 변경했어.');};
 }
 async function refreshFusionAccount(claimDaily=false){
- const {data:{session}}=await sb.auth.getSession();fusionUser=session?.user||null;fusionProfile=null;fusionAchievements=[];fusionXp=0;
+ const {data:{session}}=await sb.auth.getSession();fusionUser=session?.user||null;syncFriendPresence();fusionProfile=null;fusionAchievements=[];fusionXp=0;
  if(fusionUser){
   let st={data:null,error:null};
   if(claimDaily){
@@ -1101,6 +1101,68 @@ const LAB_PIECE_TYPES=[...new Set([...Object.keys(RECIPES).filter(t=>t!=='ANARCH
 function fusionLabPieceOptions(){
  return LAB_PIECE_TYPES.map(t=>'<option value="'+escapeHtml(t)+'">'+escapeHtml(LABEL[t]||t)+' · '+(Number.isFinite(VALUE[t])?VALUE[t]+'점':'특수')+'</option>').join('');
 }
+function syncFriendPresence(){
+ if(!fusionUser){
+  if(fusionPresenceTimer){clearInterval(fusionPresenceTimer);fusionPresenceTimer=null;}
+  return;
+ }
+ const pulse=()=>{if(fusionUser)sb.rpc('heartbeat_fusion_presence').then(({error})=>{if(error)console.warn('Friend presence update failed:',error.message);}).catch(()=>{});};
+ pulse();
+ if(!fusionPresenceTimer)fusionPresenceTimer=setInterval(pulse,30000);
+}
+async function openFusionFriends(){
+ if(!fusionUser){toast('친구 기능은 로그인한 뒤 이용할 수 있어.');return;}
+ const returnToGame=!!(G&&mode!=='lobby');
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2>👥 친구</h2><p class="note">친구를 추가하고 접속 상태를 보거나 현재 온라인 방으로 초대해.</p></div><div class="gameHeadActions"><button class="btn small" id="friendsRefresh">새로고침</button><button class="btn small" id="friendsBack">돌아가기</button></div></div><section class="panel stack"><b>친구 추가</b><label class="field">상대 닉네임<input id="friendUsername" maxlength="20" placeholder="친구의 닉네임"></label><button class="btn primary" id="friendSendRequest">친구 요청 보내기</button><p class="note" id="friendMessage"></p></section><div id="friendsContent" class="stack"><p class="note">친구 목록 불러오는 중…</p></div></section>');
+ $('friendsBack').onclick=()=>{if(returnToGame&&G&&mode!=='lobby')renderGame();else renderLobby();};
+ const refresh=async()=>{
+  const host=$('friendsContent');if(!host)return;
+  host.innerHTML='<p class="note">친구 정보를 불러오는 중…</p>';
+  const uid=fusionUser.id;
+  const [fr,requests,sent,invites]=await Promise.all([
+   sb.from('fusion_friendships').select('user_low,user_high').or('user_low.eq.'+uid+',user_high.eq.'+uid),
+   sb.from('fusion_friend_requests').select('id,sender_id,created_at').eq('receiver_id',uid).eq('status','pending').order('created_at',{ascending:false}),
+   sb.from('fusion_friend_requests').select('id,receiver_id,created_at').eq('sender_id',uid).eq('status','pending').order('created_at',{ascending:false}),
+   sb.from('fusion_friend_invites').select('id,sender_id,room_code,created_at').eq('receiver_id',uid).gt('expires_at',new Date().toISOString()).is('accepted_at',null).order('created_at',{ascending:false})
+  ]);
+  const error=fr.error||requests.error||sent.error||invites.error;
+  if(error){host.innerHTML='<p class="note">친구 정보를 불러오지 못했어: '+escapeHtml(error.message)+'</p>';return;}
+  const friendIds=(fr.data||[]).map(row=>row.user_low===uid?row.user_high:row.user_low);
+  const requestIds=(requests.data||[]).map(row=>row.sender_id);
+  const sentIds=(sent.data||[]).map(row=>row.receiver_id);
+  const inviteIds=(invites.data||[]).map(row=>row.sender_id);
+  const ids=[...new Set([...friendIds,...requestIds,...sentIds,...inviteIds])];
+  const [players,presence]=ids.length?await Promise.all([
+   sb.from('profiles').select('id,username').in('id',ids),
+   sb.from('fusion_friend_presence').select('user_id,last_seen').in('user_id',ids)
+  ]):[{data:[],error:null},{data:[],error:null}];
+  const names=new Map((players.data||[]).map(row=>[row.id,row.username]));
+  const seen=new Map((presence.data||[]).map(row=>[row.user_id,row.last_seen]));
+  const online=id=>{const at=Date.parse(seen.get(id)||'');return Number.isFinite(at)&&Date.now()-at<90000;};
+  const canInvite=['online-host','online-guest'].includes(mode)&&!!roomCode;
+  const friendMarkup=friendIds.length?friendIds.map(id=>'<div class="specialRow"><span><b>'+escapeHtml(names.get(id)||'플레이어')+'</b><small class="note" style="display:block">'+(online(id)?'🟢 접속 중':'⚪ 오프라인')+'</small></span><div class="actions">'+(canInvite?'<button class="btn small primary" data-friend-invite="'+id+'">현재 방 초대</button>':'')+'<button class="btn small danger" data-friend-remove="'+id+'">삭제</button></div></div>').join(''):'<p class="note">아직 친구가 없어. 닉네임으로 친구 요청을 보내 봐!</p>';
+  const requestMarkup=(requests.data||[]).length?requests.data.map(row=>'<div class="specialRow"><span><b>'+escapeHtml(names.get(row.sender_id)||'플레이어')+'</b><small class="note" style="display:block">친구 요청</small></span><div class="actions"><button class="btn small primary" data-friend-accept="'+row.id+'">수락</button><button class="btn small danger" data-friend-reject="'+row.id+'">거절</button></div></div>').join(''):'<p class="note">받은 친구 요청이 없어.</p>';
+  const inviteMarkup=(invites.data||[]).length?invites.data.map(row=>'<div class="specialRow"><span><b>'+escapeHtml(names.get(row.sender_id)||'친구')+'의 대국 초대</b><small class="note" style="display:block">방 코드 '+escapeHtml(row.room_code)+'</small></span><button class="btn small primary" data-friend-join="'+escapeHtml(row.room_code)+'" '+(mode==='online-host'||mode==='online-guest'?'disabled':'')+'>참가하기</button></div>').join(''):'<p class="note">받은 대국 초대가 없어.</p>';
+  host.innerHTML='<section class="panel stack"><div class="questCardTop"><h3 style="margin:0">내 친구 ('+friendIds.length+')</h3><span class="note">'+(canInvite?'현재 방에 초대할 수 있어.':'초대하려면 먼저 온라인 방에 들어가 줘.')+'</span></div><div class="specialList">'+friendMarkup+'</div></section><section class="panel stack"><h3>받은 친구 요청 ('+(requests.data||[]).length+')</h3><div class="specialList">'+requestMarkup+'</div><h3>보낸 요청 ('+(sent.data||[]).length+')</h3><p class="note">'+((sent.data||[]).length?sent.data.map(row=>escapeHtml(names.get(row.receiver_id)||'플레이어')).join(' · '):'보낸 요청이 없어.')+'</p></section><section class="panel stack"><h3>🎮 받은 대국 초대 ('+(invites.data||[]).length+')</h3><div class="specialList">'+inviteMarkup+'</div></section>';
+  host.querySelectorAll('[data-friend-accept]').forEach(button=>button.onclick=async()=>{button.disabled=true;const {error}=await sb.rpc('respond_fusion_friend_request',{p_request_id:button.dataset.friendAccept,p_accept:true});if(error){toast(error.message);button.disabled=false;return;}toast('친구가 추가됐어!');await refresh();});
+  host.querySelectorAll('[data-friend-reject]').forEach(button=>button.onclick=async()=>{button.disabled=true;const {error}=await sb.rpc('respond_fusion_friend_request',{p_request_id:button.dataset.friendReject,p_accept:false});if(error){toast(error.message);button.disabled=false;return;}await refresh();});
+  host.querySelectorAll('[data-friend-remove]').forEach(button=>button.onclick=async()=>{if(!confirm('이 친구를 삭제할까?'))return;button.disabled=true;const {error}=await sb.rpc('remove_fusion_friend',{p_friend_id:button.dataset.friendRemove});if(error){toast(error.message);button.disabled=false;return;}toast('친구를 삭제했어.');await refresh();});
+  host.querySelectorAll('[data-friend-invite]').forEach(button=>button.onclick=async()=>{button.disabled=true;const {error}=await sb.rpc('send_fusion_friend_invite',{p_friend_id:button.dataset.friendInvite,p_room_code:roomCode});if(error){toast('초대 실패: '+error.message);button.disabled=false;return;}toast('친구에게 현재 방 초대를 보냈어!');button.textContent='초대 보냄';});
+  host.querySelectorAll('[data-friend-join]').forEach(button=>button.onclick=()=>joinOnlineRoom(button.dataset.friendJoin));
+ };
+ $('friendsRefresh').onclick=refresh;
+ $('friendSendRequest').onclick=async()=>{
+  const value=$('friendUsername').value.trim(),msg=$('friendMessage');
+  if(!value){msg.textContent='닉네임을 입력해 줘.';return;}
+  const button=$('friendSendRequest');button.disabled=true;msg.textContent='요청 보내는 중…';
+  const {data,error}=await sb.rpc('send_fusion_friend_request',{p_username:value});
+  button.disabled=false;
+  if(error){msg.textContent='요청 실패: '+error.message;return;}
+  msg.textContent=data?.already_friends?'이미 친구야.':data?.already_pending?'이미 대기 중인 친구 요청이 있어.':'친구 요청을 보냈어!';
+  $('friendUsername').value='';await refresh();
+ };
+ await refresh();
+}
 function openFusionLab(){
  labGame=initialGame('합체 연구소','백','흑');
  labPieceType='PRD';labSide='w';
@@ -1250,6 +1312,7 @@ function renderLobby(){
  <section class="panel stack"><div><h2>현재 열린 방</h2><p class="note">온라인 방은 실시간으로 표시됩니다.</p></div><div class="roomList" id="liveRoomList"><p class="note">방 목록 불러오는 중…</p></div><div class="divider"></div><div><h2>최근 만든 방 코드</h2><p class="note">이 기기에 저장된 코드 기록입니다. 방이 현재 열려 있는지는 코드로 접속해 확인하세요.</p></div><div class="roomList">${saved||'<p class="note">아직 만든 방이 없습니다.</p>'}</div><div class="divider"></div><div class="hint">방을 만든 사람이 브라우저를 닫거나 방 삭제를 누르면 방이 종료됩니다. 참가하려면 6자리 코드나 초대 링크를 사용하세요.</div><p class="note">실시간 목록은 최근 75초 안에 접속 상태를 갱신한 방만 표시합니다.</p></section></div>`);
  bindFusionAccount();
  $('openFusionProfile')?.addEventListener('click',openFusionProfile);
+ $('openFusionFriends')?.addEventListener('click',openFusionFriends);
  $('openFusionSeason')?.addEventListener('click',openFusionSeasonLeaderboard);
  $('openFusionQuests')?.addEventListener('click',openFusionQuestCenter);
  $('openFusionXpShop')?.addEventListener('click',openFusionXpShop);

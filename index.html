@@ -157,6 +157,7 @@
 const $=id=>document.getElementById(id);
 const sb=window.supabase.createClient('https://jjjyskptvrvxdvezwylu.supabase.co','sb_publishable_jCHRnmns9HBnu2U9FlEKIg_eCrKVmt9');
 let fusionUser=null,fusionProfile=null,fusionAchievements=[],fusionXp=0,fusionDailyStreak=null;
+let fusionPresenceTimer=null,aiMoveTimer=null,aiBusy=false,labGame=null,labPieceType='PRD',labSide='w';
 let equippedCosmetics={bubble:'',white_piece:'',black_piece:''};
 const COSMETIC_STYLE_BY_CODE={bubble_cloud:'bubble-cloud',bubble_pixel:'bubble-pixel',bubble_royal:'bubble-royal',bubble_neon:'bubble-neon',bubble_lightning:'bubble-lightning',white_ivory:'white-ivory',white_wood:'white-wood',white_crystal:'white-crystal',white_royal_gold:'white-royal-gold',white_aurora:'white-aurora',black_obsidian:'black-obsidian',black_carbon:'black-carbon',black_sapphire:'black-sapphire',black_ember:'black-ember',black_void:'black-void'};
 function pieceSkinClass(side){const slot=side==='b'?'black_piece':'white_piece',style=equippedCosmetics[slot];return style?' skin-'+style:'';}
@@ -1096,6 +1097,152 @@ function nick(){
  return generated;
 }
 function homeLobby(){mode='lobby';selected=null;targets=[];fusionDraft=null;placementChoices=null;pendingPromotion=null;gmAim=null;chatMessages=[];setStatus('로비');renderLobby();}
+const LAB_PIECE_TYPES=[...new Set([...Object.keys(RECIPES).filter(t=>t!=='ANARCHY'), 'TGS','TGT','TGW','KAN','JING','POPE','gm'])];
+function fusionLabPieceOptions(){
+ return LAB_PIECE_TYPES.map(t=>'<option value="'+escapeHtml(t)+'">'+escapeHtml(LABEL[t]||t)+' · '+(Number.isFinite(VALUE[t])?VALUE[t]+'점':'특수')+'</option>').join('');
+}
+function openFusionLab(){
+ labGame=initialGame('합체 연구소','백','흑');
+ labPieceType='PRD';labSide='w';
+ renderFusionLab();
+}
+function removeLabPieceAt(x,y){
+ let p=labGame.board[y]?.[x];if(!p)return false;
+ if(p.type==='BIGPART'){x=p.anchorX;y=p.anchorY;p=labGame.board[y]?.[x];}
+ if(p?.bigParts){for(const c of p.bigParts){const cell=labGame.board[c.y]?.[c.x];if(cell===p||cell?.type==='BIGPART'&&cell.anchorX===x&&cell.anchorY===y)labGame.board[c.y][c.x]=null;}}
+ else labGame.board[y][x]=null;
+ return true;
+}
+function placeLabPiece(x,y){
+ if(!labGame)return;
+ if(labPieceType==='__erase__'){if(!removeLabPieceAt(x,y))toast('지울 기물이 없어.');renderFusionLab();return;}
+ if(labGame.board[y][x]){toast('이미 기물이 있는 칸이야. 지우개를 선택하거나 빈 칸을 골라 줘.');return;}
+ if(labPieceType==='BIGR'||labPieceType==='BIGB'){
+  if(x>12||y>12){toast('2×2 기물은 오른쪽·아래 가장자리에는 놓을 수 없어.');return;}
+  for(let yy=y;yy<y+2;yy++)for(let xx=x;xx<x+2;xx++)if(labGame.board[yy][xx]){toast('2×2 자리 네 칸이 모두 비어 있어야 해.');return;}
+  const p=piece(labPieceType,labSide);p.x=x;p.y=y;p.bigParts=[{x,y},{x:x+1,y},{x,y:y+1},{x:x+1,y:y+1}];
+  labGame.board[y][x]=p;
+  for(const c of p.bigParts)if(c.x!==x||c.y!==y)labGame.board[c.y][c.x]={type:'BIGPART',side:labSide,anchorX:x,anchorY:y};
+ }else{
+  const p=piece(labPieceType,labSide);
+  if(isShadowSquare(x,y)){p.shadowActive=true;p.shadowEnteredPly=-1;}
+  labGame.board[y][x]=p;
+  if(p.type==='gm')ensureGMState(labGame,labSide);
+  if(p.type==='KAN'){labGame.genghis=labGame.genghis||{w:false,b:false};labGame.genghis[labSide]=true;}
+ }
+ renderFusionLab();
+}
+function renderFusionLab(){
+ if(!labGame)return;
+ let cells='';
+ for(let y=0;y<14;y++)for(let x=0;x<14;x++){
+  const p=labGame.board[y][x];
+  if(p?.type==='BIGPART')continue;
+  const big=p&&(p.type==='BIGR'||p.type==='BIGB');
+  const name=p?(LABEL[p.type]||p.type):'빈 칸';
+  cells+='<button class="sq '+(((x+y)%2===0)?'light':'dark')+(isShadowSquare(x,y)?' shadow':'')+'" '+(big?'style="grid-column:'+(x+1)+'/span 2;grid-row:'+(y+1)+'/span 2;z-index:2;"':'')+' data-lab-cell="'+x+','+y+'" aria-label="'+squareName(x,y)+' '+escapeHtml(name)+'">'+(p?'<span class="pc '+(p.side==='w'?'white':'black')+(!['K','Q','R','B','N','P'].includes(p.type)?' flipped':'')+'">'+escapeHtml(GLYPH[p.type]||p.type)+'</span>'+(big?'':'<small class="tag">'+escapeHtml(p.type)+'</small>'):'')+(x===0?'<small class="coord">'+(14-y)+'</small>':'')+(y===13?'<small class="coord file">'+FILES[x]+'</small>':'')+'</button>';
+ }
+ const counts={w:0,b:0};
+ labGame.board.flat().forEach(p=>{if(p&&p.type!=='BIGPART')counts[p.side]++;});
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2>🧪 합체 연구소</h2><p class="note">재료를 소비하지 않고 원하는 특수 기물을 보드에 직접 설치해 시험해 봐.</p></div><button class="btn small" id="labBack">로비</button></div><div class="lobby" style="grid-template-columns:minmax(0,1fr) minmax(220px,.65fr);align-items:start"><div class="stack"><div class="seatbar"><b>백 '+counts.w+'개</b><span>기본 배치 유지 · 무제한 설치</span><b>흑 '+counts.b+'개</b></div><div class="board" id="labBoard">'+cells+'</div></div><div class="panel stack"><b>설치 도구</b><label class="field">기물<select id="labPieceSelect" class="codeInput">'+fusionLabPieceOptions()+'</select></label><label class="field">진영<select id="labSideSelect" class="codeInput"><option value="w">백</option><option value="b">흑</option></select></label><p class="note">기물을 선택한 다음 체스판의 빈 칸을 눌러 배치해. 빅룩과 빅숍은 누른 칸을 왼쪽 위로 하는 2×2 공간이 필요해.</p><button class="btn" id="labEraser">지우개 선택</button><button class="btn" id="labReset">기본 배치로 초기화</button><button class="btn primary" id="labStart">이 배치로 대국 시작</button></div></div></section>');
+ $('labBack').onclick=()=>{labGame=null;renderLobby();};
+ $('labPieceSelect').value=labPieceType==='__erase__'?'PRD':labPieceType;
+ $('labPieceSelect').onchange=()=>{labPieceType=$('labPieceSelect').value;};
+ $('labSideSelect').value=labSide;
+ $('labSideSelect').onchange=()=>{labSide=$('labSideSelect').value;};
+ $('labEraser').onclick=()=>{labPieceType='__erase__';$('labEraser').textContent='지우개 선택됨 ✓';};
+ $('labReset').onclick=()=>{labGame=initialGame('합체 연구소','백','흑');renderFusionLab();};
+ $('labStart').onclick=()=>{
+  G=labGame;G.name='합체 연구소 대국';G.ratedEligible=false;G.authPlayers=null;
+  G.players={w:'백 플레이어',b:'흑 플레이어'};
+  G.replayInitial={board:clone(G.board),turn:'w',lastMove:null,portals:[],mines:[],ply:{w:0,b:0},log:[]};
+  G.history=[];G.turn='w';G.turnMoveDone=false;G.winner=null;
+  labGame=null;mode='local';mySide=null;isHost=false;selected=null;targets=[];renderGame();
+ };
+ $('labBoard').querySelectorAll('[data-lab-cell]').forEach(b=>b.onclick=()=>{const [x,y]=b.dataset.labCell.split(',').map(Number);placeLabPiece(x,y);});
+}
+function startAIGame(){
+ if(aiMoveTimer){clearTimeout(aiMoveTimer);aiMoveTimer=null;}
+ aiBusy=false;G=initialGame('AI 대전','플레이어','Fusion AI');
+ G.ratedEligible=false;G.authPlayers=null;mode='ai';mySide='w';isHost=false;
+ renderGame();
+}
+function startRandomRuleGame(){
+ if(aiMoveTimer){clearTimeout(aiMoveTimer);aiMoveTimer=null;}
+ aiBusy=false;G=initialGame('랜덤 룰 대전','백 플레이어','흑 플레이어');
+ G.ratedEligible=false;G.authPlayers=null;G.randomRules={active:[],moves:0,nextAt:3};
+ mode='random';mySide=null;isHost=false;
+ renderGame();
+}
+function aiBoardEvaluation(g){
+ if(g.winner){if(g.winner.startsWith('흑 승리'))return 100000;if(g.winner.startsWith('백 승리'))return -100000;}
+ let score=0;
+ for(let y=0;y<14;y++)for(let x=0;x<14;x++){
+  const p=g.board[y][x];if(!p||p.type==='BIGPART')continue;
+  const raw=VALUE[p.type],v=p.type==='K'?1200:p.type==='gm'?30:Number.isFinite(raw)?raw:10;
+  const sign=p.side==='b'?1:-1;
+  score+=sign*v;
+  if(isInsideHeaven(x,y))score+=sign*0.08;
+ }
+ return score;
+}
+function aiCandidateMoves(g,side){
+ const out=[];
+ for(let y=0;y<14;y++)for(let x=0;x<14;x++){
+  const p=g.board[y][x];if(!p||p.side!==side||p.type==='BIGPART')continue;
+  for(const m of legalMoves(g,x,y)){
+   const target=g.board[m.y]?.[m.x];
+   const value=target?(target.type==='K'?1000:Number.isFinite(VALUE[target.type])?VALUE[target.type]:5):0;
+   out.push({from:{x,y},to:{x:m.x,y:m.y},promo:(p.type==='P'&&((side==='b'&&m.y===10)||(side==='w'&&m.y===1)))?'Q':undefined,priority:value+Math.random()*0.25});
+  }
+ }
+ return out.sort((a,b)=>b.priority-a.priority).slice(0,48);
+}
+function runFusionAI(){
+ if(mode!=='ai'||!G||G.winner||G.turn!=='b'||aiBusy)return;
+ aiBusy=true;aiMoveTimer=null;
+ const candidates=aiCandidateMoves(G,'b');
+ if(!candidates.length){G.winner='백 승리 · AI가 이동할 수 없습니다.';aiBusy=false;renderGame();return;}
+ let best=null,bestScore=-Infinity;
+ for(const candidate of candidates){
+  const sim=clone(G);
+  const first=applyAction(sim,{type:'move',from:candidate.from,to:candidate.to,promo:candidate.promo},'b');
+  if(!first.ok)continue;
+  if(sim.chainMove?.side==='b'){
+   const next=[];
+   for(let y=0;y<14;y++)for(let x=0;x<14;x++){
+    const p=sim.board[y][x];if(p?.side!=='b'||p.type!=='JING')continue;
+    for(const m of legalMoves(sim,x,y))next.push({from:{x,y},to:{x:m.x,y:m.y}});
+   }
+   if(!next.length)continue;
+   let secondBest=null,secondScore=-Infinity;
+   for(const m of next){
+    const test=clone(sim),r=applyAction(test,{type:'move',from:m.from,to:m.to},'b');
+    if(!r.ok)continue;
+    const value=aiBoardEvaluation(test)+Math.random()*0.01;
+    if(value>secondScore){secondScore=value;secondBest=m;}
+   }
+   if(!secondBest)continue;
+   const r2=applyAction(sim,{type:'move',from:secondBest.from,to:secondBest.to},'b');
+   if(!r2.ok)continue;
+  }
+  if(!sim.winner&&sim.turnMoveDone)applyAction(sim,{type:'endTurn'},'b');
+  const score=aiBoardEvaluation(sim)+Math.random()*0.04;
+  if(score>bestScore){bestScore=score;best={...candidate};}
+ }
+ if(!best){G.winner='백 승리 · AI가 유효한 수를 찾지 못했습니다.';aiBusy=false;renderGame();return;}
+ const moved=applyAction(G,{type:'move',from:best.from,to:best.to,promo:best.promo},'b');
+ if(moved.ok&&G.chainMove?.side==='b'){
+  const next=[];
+  for(let y=0;y<14;y++)for(let x=0;x<14;x++){
+   const p=G.board[y][x];if(p?.side!=='b'||p.type!=='JING')continue;
+   for(const m of legalMoves(G,x,y))next.push({from:{x,y},to:{x:m.x,y:m.y}});
+  }
+  if(next.length){const m=next[Math.floor(Math.random()*next.length)];applyAction(G,{type:'move',from:m.from,to:m.to},'b');}
+ }
+ if(moved.ok&&!G.winner&&G.turnMoveDone)applyAction(G,{type:'endTurn'},'b');
+ aiBusy=false;renderGame();
+}
 function renderLobby(){
  startRoomDirectory();
  const saved=roomsLocal.map((r,i)=>`<div class="roomItem"><div class="roomInfo"><div class="roomName">${escapeHtml(r.name)}</div><div class="roomMeta">방 코드 <b>${escapeHtml(r.code)}</b> · 내가 만든 방</div></div><button class="btn small" data-copy="${r.code}">코드 복사</button><button class="btn small danger" data-forget="${i}">기록 삭제</button></div>`).join('');

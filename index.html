@@ -926,7 +926,8 @@ function acceptGuest(conn){hostConns.add(conn);conn.on('open',()=>{});conn.on('d
   const result=applyAction(G,msg.action,conn._side);if(result.ok)broadcastState();else conn.send({type:'error',message:result.why});
  }else if(msg.type==='chat'){
   const body=String(msg.text||'').trim().slice(0,240);if(!body||!conn._side)return;const now=Date.now();if(conn._lastChatAt&&now-conn._lastChatAt<650)return;conn._lastChatAt=now;
-  relayChat({author:conn._nick||'참가자',side:conn._side,text:body,time:chatTime()});
+  const bubbleStyle=/^bubble-(cloud|pixel|royal|neon|lightning)$/.test(msg.bubbleStyle||'')?msg.bubbleStyle:'';
+  relayChat({author:conn._nick||'참가자',side:conn._side,text:body,time:chatTime(),bubbleStyle});
  }});conn.on('close',()=>{hostConns.delete(conn);if(conn._side&&conn._side!=='spectator'&&G){G.players[conn._side]='대기 중';broadcastState();}});conn.on('error',()=>{});}
 function broadcastState(){lockRatedMatchIdentity(G);for(const c of hostConns)if(c.open)try{c.send({type:'state',state:G});}catch{}renderGame();}
 function chatTime(){return new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});}
@@ -995,9 +996,9 @@ function sendChat(){
  if(mode==='online-guest'){
   if(mySide==='spectator'&&!guestConn?.open){toast('채팅 서버와 연결되지 않았습니다.');return;}
   if(!guestConn?.open){toast('방과 연결이 끊겼습니다.');return;}
-  guestConn.send({type:'chat',text:textValue});
+  guestConn.send({type:'chat',text:textValue,bubbleStyle:equippedCosmetics.bubble||''});
  }else if(mode==='online-host'){
-  relayChat({author:playerName(mySide)||'방장',side:mySide,text:textValue,time:chatTime()});
+  relayChat({author:playerName(mySide)||'방장',side:mySide,text:textValue,time:chatTime(),bubbleStyle:equippedCosmetics.bubble||''});
  }
  input.value='';input.focus();
 }

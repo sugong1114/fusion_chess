@@ -213,8 +213,8 @@
 .dailyPuzzleCard{border:1px solid #d8c27b;background:linear-gradient(125deg,#fffaf0,#f6f8fb);border-radius:10px;padding:13px;display:grid;gap:8px}
 .dailyPuzzleHeader{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .dailyPuzzleReward{font-size:12px;font-weight:850;color:#8a6412;background:#fff1c4;border:1px solid #e7d18c;padding:4px 8px;border-radius:99px}
-.threeBoard{width:100%;max-width:660px;aspect-ratio:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));border:2px solid #3e4b57;border-radius:8px;overflow:hidden;background:#fff;touch-action:manipulation;margin:auto}
-.threeCell{position:relative;display:grid;place-items:center;border:1px solid #64717c55;border-radius:0;padding:0;min-width:0;min-height:0;font-size:clamp(10px,4.4cqw,34px);line-height:1}
+.threeBoard{width:100%;max-width:720px;aspect-ratio:1.08;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));border:3px solid #344553;border-radius:8px;overflow:hidden;background:#fff;touch-action:manipulation;margin:auto;box-shadow:0 8px 24px #17232e18}
+.threeCell{position:relative;display:grid;place-items:center;border:1px solid #52616d55;border-radius:0;padding:0;min-width:0;min-height:0;font-size:clamp(10px,4.4cqw,34px);line-height:1;aspect-ratio:1;cursor:pointer;transition:filter .08s}.threeCell:active{filter:brightness(.88)}
 .threeCell.zone-w.light{background:#f0e3d0}.threeCell.zone-w.dark{background:#d1b99c}
 .threeCell.zone-b.light{background:#dfe8f0}.threeCell.zone-b.dark{background:#9eb6cb}
 .threeCell.zone-r.light{background:#f4dede}.threeCell.zone-r.dark{background:#d5a6a6}
@@ -2254,77 +2254,141 @@ function requestOnlineRematch(){
  if(mode==='online-guest'){if(!guestConn?.open){toast('상대와 연결되어 있지 않아.');return;}guestConn.send({type:'rematch'});G.rematchRequests[mySide]=true;renderGame();toast('재대결 요청을 보냈어.');return;}
  markRematchRequest(mySide);
 }
-const THREE_ROWS=[4,6,8,10,10,10,10,10,10,8,6,4],THREE_DIRS=[[0,1],[-Math.sqrt(3)/2,-.5],[Math.sqrt(3)/2,-.5]],THREE_BACK=['R','N','B','Q','K','B','N','R'];
+const THREE_ROWS=[4,6,8,10,10,10,10,10,10,8,6,4];
+const THREE_DIRS=[[0,1],[-Math.sqrt(3)/2,-.5],[Math.sqrt(3)/2,-.5]];
+const THREE_BACK=['R','N','B','Q','K','B','N','R'];
+const THREE_ORDER=['w','b','r'];
 function threeCellKey(x,y){return x+','+y;}
-function threePlayerCellExists(g,x,y){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<12&&y>=0&&y<12&&g.valid.has(threeCellKey(x,y));}
+function threePlayerCellExists(g,x,y){
+ return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<12&&y>=0&&y<12&&g.valid.has(threeCellKey(x,y));
+}
 function setupThreePlayerBoard(){
  const board=Array.from({length:12},()=>Array(12).fill(null)),cells=[];
  THREE_ROWS.forEach((n,y)=>{const off=(12-n)/2;for(let x=off;x<off+n;x++)cells.push({x,y,key:threeCellKey(x,y)});});
- const center=5.5,scoreMap=new Map(),owners=new Map(),counts=[0,0,0];
- for(const c of cells){const vals=THREE_DIRS.map(([dx,dy])=>(c.x-center)*dx+(c.y-center)*dy);scoreMap.set(c.key,vals);const side=vals.indexOf(Math.max(...vals));owners.set(c.key,side);counts[side]++;}
- for(let side=0;side<3;side++)while(counts[side]>32){
-  const choices=cells.filter(c=>owners.get(c.key)===side).map(c=>{const vals=scoreMap.get(c.key),order=[0,1,2].sort((a,b)=>vals[b]-vals[a]);return {c,next:order[1],margin:vals[order[0]]-vals[order[1]]};}).sort((a,b)=>a.margin-b.margin);
-  if(!choices.length)break;const chosen=choices[0];owners.set(chosen.c.key,chosen.next);counts[side]--;counts[chosen.next]++;
+ const center=5.5,owners=new Map(),counts=[0,0,0];
+ for(const c of cells){
+  const scores=THREE_DIRS.map(([dx,dy])=>(c.x-center)*dx+(c.y-center)*dy);
+  const side=scores.indexOf(Math.max(...scores));owners.set(c.key,side);counts[side]++;
  }
- const valid=new Set(cells.map(c=>c.key)),g={board,valid,owners,turn:'w',alive:{w:true,b:true,r:true},players:{w:'백',b:'흑',r:'적'},moveCount:0,log:[],winner:null};
- ['w','b','r'].forEach((side,si)=>{
-  const group=cells.filter(c=>owners.get(c.key)===si),vec=THREE_DIRS[si],tangent=[vec[1],-vec[0]];
-  group.sort((a,b)=>((b.x-center)*vec[0]+(b.y-center)*vec[1])-((a.x-center)*vec[0]+(a.y-center)*vec[1]));
-  const outer=group.slice(0,16),byTangent=(a,b)=>((a.x-center)*tangent[0]+(a.y-center)*tangent[1])-((b.x-center)*tangent[0]+(b.y-center)*tangent[1]);
-  outer.slice(0,8).sort(byTangent).forEach((c,i)=>board[c.y][c.x]={type:THREE_BACK[i],side,moveCount:0});
-  outer.slice(8,16).sort(byTangent).forEach(c=>board[c.y][c.x]={type:'P',side,moveCount:0});
+ for(let side=0;side<3;side++)while(counts[side]>32){
+  const candidates=cells.filter(c=>owners.get(c.key)===side).map(c=>{
+   const scores=THREE_DIRS.map(([dx,dy])=>(c.x-center)*dx+(c.y-center)*dy);
+   const order=[0,1,2].sort((a,b)=>scores[b]-scores[a]);
+   return {cell:c,next:order[1],margin:scores[order[0]]-scores[order[1]]};
+  }).sort((a,b)=>a.margin-b.margin);
+  if(!candidates.length)break;
+  const chosen=candidates[0];owners.set(chosen.cell.key,chosen.next);counts[side]--;counts[chosen.next]++;
+ }
+ const valid=new Set(cells.map(c=>c.key));
+ const g={board,valid,owners,turn:'w',alive:{w:true,b:true,r:true},players:{w:'백',b:'흑',r:'적'},moveCount:0,log:[],winner:null};
+ THREE_ORDER.forEach((side,si)=>{
+  const dir=THREE_DIRS[si],group=cells.filter(c=>owners.get(c.key)===si);
+  group.sort((a,b)=>((b.x-center)*dir[0]+(b.y-center)*dir[1])-((a.x-center)*dir[0]+(a.y-center)*dir[1]));
+  const home=group.slice(0,16);
+  const tangent=[dir[1],-dir[0]];
+  const across=(a,b)=>((a.x-center)*tangent[0]+(a.y-center)*tangent[1])-((b.x-center)*tangent[0]+(b.y-center)*tangent[1]);
+  home.slice(0,8).sort(across).forEach((c,i)=>board[c.y][c.x]={type:THREE_BACK[i],side,moveCount:0});
+  home.slice(8,16).sort(across).forEach(c=>board[c.y][c.x]={type:'P',side,moveCount:0});
  });
  return g;
 }
-function startThreePlayerGame(){threePlayerGame=setupThreePlayerBoard();threePlayerSelected=null;threePlayerTargets=[];mode='three-local';setStatus('3인 체스');renderThreePlayerGame();}
+function startThreePlayerGame(){
+ threePlayerGame=setupThreePlayerBoard();threePlayerSelected=null;threePlayerTargets=[];
+ mode='three-local';setStatus('3인 체스');renderThreePlayerGame();
+}
 function threeSideName(side){return side==='w'?'백':side==='b'?'흑':'적';}
-function threeNextSide(side){const order=['w','b','r'],start=order.indexOf(side),g=threePlayerGame;for(let n=1;n<=3;n++){const next=order[(start+n)%3];if(g.alive[next])return next;}return side;}
+function threeNextSide(side){
+ const g=threePlayerGame,start=THREE_ORDER.indexOf(side);
+ for(let n=1;n<=3;n++){const next=THREE_ORDER[(start+n)%3];if(g.alive[next])return next;}
+ return side;
+}
 function threePawnVectors(side){
  if(side==='w')return {forward:[0,-1],captures:[[-1,-1],[1,-1]]};
  if(side==='b')return {forward:[1,1],captures:[[1,0],[0,1]]};
  return {forward:[-1,1],captures:[[-1,0],[0,1]]};
 }
 function threeLegalMoves(x,y){
- const g=threePlayerGame,p=g?.board[y]?.[x];if(!p||p.side!==g.turn||!g.alive[p.side]||g.winner)return [];
- const out=[],dirsR=[[1,0],[-1,0],[0,1],[0,-1]],dirsB=[[1,1],[1,-1],[-1,1],[-1,-1]],dirsN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
- const add=(tx,ty)=>{if(!threePlayerCellExists(g,tx,ty))return false;const q=g.board[ty][tx];if(q?.side===p.side)return false;out.push({x:tx,y:ty,capture:!!q});return !q;};
- const slide=(dirs,max)=>{for(const [dx,dy]of dirs)for(let n=1;n<=max;n++){const cont=add(x+dx*n,y+dy*n);if(!cont)break;if(p.type==='K')break;}};
- if(p.type==='K')slide([...dirsR,...dirsB],1);else if(p.type==='Q')slide([...dirsR,...dirsB],12);else if(p.type==='R')slide(dirsR,12);else if(p.type==='B')slide(dirsB,12);
- else if(p.type==='N')for(const [dx,dy]of dirsN)add(x+dx,y+dy);
+ const g=threePlayerGame,p=g?.board[y]?.[x];
+ if(!p||p.side!==g.turn||!g.alive[p.side]||g.winner)return [];
+ const out=[],seen=new Set();
+ const rookDirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]];
+ const bishopDirs=[[1,-1],[-1,1],[2,-1],[-2,1],[1,-2],[-1,2]];
+ const knightJumps=[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2],[2,0],[-2,0],[0,2],[0,-2]];
+ const add=(tx,ty)=>{
+  if(!threePlayerCellExists(g,tx,ty))return false;
+  const key=threeCellKey(tx,ty);if(seen.has(key))return false;
+  const q=g.board[ty][tx];if(q?.side===p.side)return false;
+  seen.add(key);out.push({x:tx,y:ty,capture:!!q});return !q;
+ };
+ const slide=(dirs,max=12,one=false)=>{
+  for(const [dx,dy] of dirs)for(let n=1;n<=max;n++){
+   const cont=add(x+dx*n,y+dy*n);if(!cont||one)break;
+  }
+ };
+ if(p.type==='K')slide([...rookDirs,...bishopDirs],1,true);
+ else if(p.type==='Q') {slide(rookDirs);slide(bishopDirs);}
+ else if(p.type==='R')slide(rookDirs);
+ else if(p.type==='B')slide(bishopDirs);
+ else if(p.type==='N')for(const [dx,dy] of knightJumps)add(x+dx,y+dy);
  else if(p.type==='P'){
-  const {forward,captures}=threePawnVectors(p.side),[dx,dy]=forward,tx=x+dx,ty=y+dy;
-  if(threePlayerCellExists(g,tx,ty)&&!g.board[ty][tx]){out.push({x:tx,y:ty});const x2=x+2*dx,y2=y+2*dy;if(p.moveCount===0&&threePlayerCellExists(g,x2,y2)&&!g.board[y2][x2])out.push({x:x2,y:y2});}
-  for(const [cx,cy]of captures){const xx=x+cx,yy=y+cy,q=g.board[yy]?.[xx];if(threePlayerCellExists(g,xx,yy)&&q&&q.side!==p.side)out.push({x:xx,y:yy,capture:true});}
+  const {forward,captures}=threePawnVectors(p.side),[dx,dy]=forward;
+  const tx=x+dx,ty=y+dy;
+  if(threePlayerCellExists(g,tx,ty)&&!g.board[ty][tx]){
+   out.push({x:tx,y:ty,capture:false});
+   const x2=x+2*dx,y2=y+2*dy;
+   if(p.moveCount===0&&threePlayerCellExists(g,x2,y2)&&!g.board[y2][x2])out.push({x:x2,y:y2,capture:false});
+  }
+  for(const [cx,cy] of captures){
+   const xx=x+cx,yy=y+cy,q=g.board[yy]?.[xx];
+   if(threePlayerCellExists(g,xx,yy)&&q&&q.side!==p.side)add(xx,yy);
+  }
  }
  return out;
 }
 function threeClick(x,y){
- const g=threePlayerGame;if(!g||g.winner)return;const p=g.board[y][x],move=threePlayerTargets.find(m=>m.x===x&&m.y===y);
+ const g=threePlayerGame;if(!g||g.winner)return;
+ const p=g.board[y][x],move=threePlayerTargets.find(m=>m.x===x&&m.y===y);
  if(threePlayerSelected&&move){
   const from=threePlayerSelected,mover=g.board[from.y][from.x],captured=p;
   g.board[from.y][from.x]=null;g.board[y][x]=mover;mover.moveCount=(mover.moveCount||0)+1;g.moveCount++;
-  if(captured?.type==='K'){g.alive[captured.side]=false;for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++)if(g.board[yy][xx]?.side===captured.side)g.board[yy][xx]=null;g.log.push(threeSideName(captured.side)+' 왕 포획 · '+threeSideName(captured.side)+' 진영 탈락');}
-  if(mover.type==='P'){const {forward}=threePawnVectors(mover.side);if(!threePlayerCellExists(g,x+forward[0],y+forward[1]))mover.type='Q';}
-  const alive=['w','b','r'].filter(side=>g.alive[side]);if(alive.length===1)g.winner=threeSideName(alive[0])+' 플레이어 승리!';
-  g.log.push(threeSideName(mover.side)+' · '+(LABEL[mover.type]||mover.type)+' 이동');g.turn=threeNextSide(g.turn);
-  threePlayerSelected=null;threePlayerTargets=[];renderThreePlayerGame();return;
+  if(captured?.type==='K'){
+   g.alive[captured.side]=false;
+   for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++)if(g.board[yy][xx]?.side===captured.side)g.board[yy][xx]=null;
+   g.log.push(threeSideName(captured.side)+' 왕 포획 · '+threeSideName(captured.side)+' 진영 탈락');
+  }
+  if(mover.type==='P'){
+   const {forward}=threePawnVectors(mover.side);
+   if(!threePlayerCellExists(g,x+forward[0],y+forward[1]))mover.type='Q';
+  }
+  const alive=THREE_ORDER.filter(side=>g.alive[side]);
+  if(alive.length===1)g.winner=threeSideName(alive[0])+' 플레이어 승리!';
+  g.log.push(threeSideName(mover.side)+' · '+(LABEL[mover.type]||mover.type)+' 이동');
+  g.turn=threeNextSide(g.turn);threePlayerSelected=null;threePlayerTargets=[];renderThreePlayerGame();return;
  }
  if(p?.side===g.turn){threePlayerSelected={x,y};threePlayerTargets=threeLegalMoves(x,y);renderThreePlayerGame();return;}
  threePlayerSelected=null;threePlayerTargets=[];renderThreePlayerGame();
 }
-function threeGlyph(p){if(!p)return '';if(p.side==='w')return GLYPH[p.type]||p.type;if(p.side==='b')return GLYPH[p.type.toLowerCase()]||GLYPH[p.type]||p.type;return GLYPH[p.type]||p.type;}
+function threeGlyph(p){
+ if(!p)return '';
+ if(p.side==='w')return GLYPH[p.type]||p.type;
+ if(p.side==='b')return GLYPH[p.type.toLowerCase()]||GLYPH[p.type]||p.type;
+ return GLYPH[p.type]||p.type;
+}
 function renderThreePlayerGame(){
  const g=threePlayerGame;if(!g)return;let cells='';
  for(let y=0;y<12;y++)for(let x=0;x<12;x++){
-  const key=threeCellKey(x,y);if(!g.valid.has(key))continue;const p=g.board[y][x],zone=['w','b','r'][g.owners.get(key)],move=threePlayerTargets.find(m=>m.x===x&&m.y===y),sel=threePlayerSelected?.x===x&&threePlayerSelected?.y===y;
+  const key=threeCellKey(x,y);if(!g.valid.has(key))continue;
+  const p=g.board[y][x],zone=THREE_ORDER[g.owners.get(key)],move=threePlayerTargets.find(m=>m.x===x&&m.y===y),sel=threePlayerSelected?.x===x&&threePlayerSelected?.y===y;
   const cls='threeCell zone-'+zone+(((x+y)%2===0)?' light':' dark')+(sel?' selected':'')+(move?(move.capture?' captureTarget':' target'):'');
   cells+='<button class="'+cls+'" style="grid-column:'+(x+1)+';grid-row:'+(y+1)+'" data-three-cell="'+x+','+y+'" aria-label="'+String.fromCharCode(65+x)+(12-y)+'">'+(p?'<span class="threePiece '+(p.side==='w'?'white':p.side==='b'?'black':'red')+'">'+escapeHtml(threeGlyph(p))+'</span>':'')+'</button>';
  }
- const cards=['w','b','r'].map(side=>'<div class="threePlayerCard'+(g.turn===side&&!g.winner?' active':'')+'"><strong>'+threeSideName(side)+(g.alive[side]?'':' · 탈락')+'</strong><small>'+g.players[side]+' · '+(g.alive[side]?'생존':'탈락')+'</small></div>').join('');
- setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 육각형 96칸</h2><p class="note">세 진영이 각자 32칸 구역에서 시작해. 백 → 흑 → 적 순서로 진행하고, 왕이 잡히면 그 진영은 탈락해.</p></div><button class="btn small" id="threeBackBtn">로비</button></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(g.winner||threeSideName(g.turn)+' 플레이어 차례')+'</div><div class="boardWrap"><div class="threeBoard">'+cells+'</div></div><div class="threeLegend"><span><i style="background:#d1b99c"></i>백 진영</span><span><i style="background:#9eb6cb"></i>흑 진영</span><span><i style="background:#d5a6a6"></i>적 진영</span></div><div class="actions"><button class="btn" id="threeNewGameBtn">새 게임</button></div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(g.log.slice(-12).map((t,i)=>'<div class="n">'+(g.log.length-11+i)+'.</div><div style="grid-column:span 2">'+escapeHtml(t)+'</div>').join('')||'<p class="note">아직 이동이 없어.</p>')+'</div></section><p class="threeRulesNote">현재는 로컬 3인 핫시트 실험판이야. 기본 기물 행마·폰 전진·왕 포획 탈락을 지원해. 체크, 캐슬링, 앙파상, 합체 기물, 온라인 3인 접속은 아직 적용하지 않았어.</p></section>');
+ const cards=THREE_ORDER.map(side=>'<div class="threePlayerCard'+(g.turn===side&&!g.winner?' active':'')+'"><strong>'+threeSideName(side)+(g.alive[side]?'':' · 탈락')+'</strong><small>'+g.players[side]+' · '+(g.alive[side]?'생존':'탈락')+'</small></div>').join('');
+ const history=g.log.slice(-12).map((t,i)=>'<div class="n">'+(g.log.length-11+i)+'.</div><div style="grid-column:span 2">'+escapeHtml(t)+'</div>').join('');
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 96칸 육각형</h2><p class="note">각 진영은 32칸이며, 세 방향의 시작 진영에서 중앙을 향해 진행해. 백 → 흑 → 적 순서야.</p></div><button class="btn small" id="threeBackBtn">로비</button></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(g.winner||threeSideName(g.turn)+' 플레이어 차례')+'</div><div class="boardWrap"><div class="threeBoard">'+cells+'</div></div><div class="threeLegend"><span><i style="background:#d1b99c"></i>백 진영</span><span><i style="background:#9eb6cb"></i>흑 진영</span><span><i style="background:#d5a6a6"></i>적 진영</span></div><div class="actions"><button class="btn" id="threeNewGameBtn">새 게임</button></div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(history||'<p class="note">아직 이동이 없어.</p>')+'</div></section><p class="threeRulesNote">3인 로컬 대전판이야. 기본 기물 이동, 폰의 첫 2칸 전진, 승격, 왕 포획에 따른 진영 탈락을 적용해. 체크·캐슬링·앙파상·온라인 3인 대전은 아직 별도 작업이야.</p></section>');
  document.querySelectorAll('[data-three-cell]').forEach(btn=>btn.onclick=()=>{const [x,y]=btn.dataset.threeCell.split(',').map(Number);threeClick(x,y);});
  $('threeBackBtn').onclick=homeLobby;$('threeNewGameBtn').onclick=startThreePlayerGame;
 }
+
 
 boot();
 </script></body></html>

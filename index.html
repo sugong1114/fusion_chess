@@ -255,6 +255,72 @@ async function openFusionSeasonLeaderboard(){
  }).join('');
  $('seasonContent').innerHTML='<div class="panel stack"><div><b>'+escapeHtml(season.name)+'</b><div class="note">'+new Date(season.starts_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+' ~ '+new Date(new Date(season.ends_at).getTime()-86400000).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+' · 한국 시간'+'</div></div><p class="note">시즌 점수: 승리 +3점 · 무승부 +1점 · 패배 +0점. 시즌 종료 시 1위에게 한정 프로필 우승 장식이 지급돼.</p></div>'+(rows?'<div style="overflow-x:auto"><table class="seasonTable"><thead><tr><th>순위</th><th>플레이어</th><th>점수</th><th>전적</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="note">이번 시즌에는 아직 확정된 대국 기록이 없어. 첫 온라인 랭크전을 시작해 봐!</p>');
 }
+function renderQuestCard(q){
+ const progress=Math.min(q.target,Number(q.progress)||0),target=Math.max(1,Number(q.target)||1),percent=Math.min(100,Math.round(progress/target*100));
+ return '<article class="questCard '+(q.completed?'done':'')+'"><div class="questCardTop"><div><div class="questTitle">'+(q.completed?'✅ ':'')+escapeHtml(q.name)+'</div><div class="note">'+escapeHtml(q.description)+'</div></div><div class="questReward">+'+Number(q.xp_reward||0)+' XP</div></div><div class="questProgressTrack"><div class="questProgressFill" style="width:'+percent+'%"></div></div><div class="questProgressText"><span>'+progress+' / '+target+'</span><b>'+(q.completed?'완료':percent+'%')+'</b></div></article>';
+}
+async function openFusionQuestCenter(){
+ if(!fusionUser){toast('퀘스트는 로그인 후 이용할 수 있어.');return;}
+ setScreen('<section class="panel stack"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>📜 퀘스트 센터</h2><button class="btn small" id="questBack">로비로</button></div><div id="questContent" class="stack"><p class="note">퀘스트 불러오는 중…</p></div></section>');
+ $('questBack').onclick=renderLobby;
+ const {data,error}=await sb.rpc('get_fusion_quest_data');
+ if(error||!data){$('questContent').innerHTML='<p class="note">퀘스트를 불러오지 못했어. '+escapeHtml(error?.message||'')+'</p>';return;}
+ fusionXp=Number(data.xp)||0;
+ const daily=data.daily_quests||[],monthly=data.monthly_quests||[];
+ const dailyDone=daily.filter(q=>q.completed).length,monthlyDone=monthly.filter(q=>q.completed).length;
+ $('questContent').innerHTML='<div class="panel stack"><div class="note">보유 XP</div><div class="xpBalance">✦ '+fusionXp.toLocaleString('ko-KR')+' XP</div><button class="btn primary" id="questOpenShop">XP 상점 열기</button></div><section class="stack"><div class="questCardTop"><h3 style="margin:0">☀️ 일일 퀘스트</h3><b>'+dailyDone+'/3</b></div><p class="note">'+escapeHtml(daily[0]?.period_label||'오늘')+' · 각 미션 보상 자동 지급 · 전부 완료 시 +'+Number(data.daily_bonus||1000)+' XP</p><div class="questList">'+daily.map(renderQuestCard).join('')+'</div></section><section class="stack"><div class="questCardTop"><h3 style="margin:0">🗓️ 월간 미션</h3><b>'+monthlyDone+'/5</b></div><p class="note">'+escapeHtml(monthly[0]?.period_label||'이번 기간')+' · 한 달에 전반/후반 각 5개 · 전부 완료 시 +'+Number(data.monthly_bonus||6000)+' XP</p><div class="questList">'+monthly.map(renderQuestCard).join('')+'</div></section>';
+ $('questOpenShop').onclick=openFusionXpShop;
+}
+function cosmeticPreview(item){
+ if(item.slot==='bubble'){
+  const label=escapeHtml(item.display_name.split(' · ').pop());
+  return '<div class="cosmeticPreview"><div class="chatBubble '+escapeHtml(item.style_key)+'"><b>플레이어</b><span>'+label+' 말풍선</span></div></div>';
+ }
+ const side=item.slot==='white_piece'?'white':'black';
+ return '<div class="cosmeticPreview"><span class="pc '+side+' skin-'+escapeHtml(item.style_key)+'">♟</span></div>';
+}
+async function openFusionXpShop(){
+ if(!fusionUser){toast('XP 상점은 로그인 후 이용할 수 있어.');return;}
+ setScreen('<section class="panel stack"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>🛒 XP 상점</h2><button class="btn small" id="shopBack">로비로</button></div><div id="shopContent" class="stack"><p class="note">상점 불러오는 중…</p></div></section>');
+ $('shopBack').onclick=renderLobby;
+ const [questResult,catalogResult,inventoryResult,equippedResult]=await Promise.all([
+  sb.rpc('get_fusion_quest_data'),
+  sb.from('fusion_cosmetic_catalog').select('cosmetic_code,slot,side,rarity,display_name,description,xp_price,style_key').eq('enabled',true).order('xp_price'),
+  sb.from('fusion_cosmetic_inventory').select('cosmetic_code').eq('user_id',fusionUser.id),
+  sb.from('fusion_equipped_cosmetics').select('slot,cosmetic_code').eq('user_id',fusionUser.id)
+ ]);
+ if(questResult.error||catalogResult.error||inventoryResult.error||equippedResult.error){
+  $('shopContent').innerHTML='<p class="note">상점 데이터를 불러오지 못했어. '+escapeHtml(questResult.error?.message||catalogResult.error?.message||inventoryResult.error?.message||equippedResult.error?.message||'')+'</p>';return;
+ }
+ fusionXp=Number(questResult.data?.xp)||0;
+ equippedCosmetics={bubble:'',white_piece:'',black_piece:''};
+ (equippedResult.data||[]).forEach(row=>{if(Object.hasOwn(equippedCosmetics,row.slot))equippedCosmetics[row.slot]=COSMETIC_STYLE_BY_CODE[row.cosmetic_code]||'';});
+ const owned=new Set((inventoryResult.data||[]).map(x=>x.cosmetic_code)),equippedBySlot=new Map((equippedResult.data||[]).map(x=>[x.slot,x.cosmetic_code]));
+ const rating=Number(fusionProfile?.rating)||1000,tier=fusionTier(rating),tierIndex=['Bronze','Silver','Gold','Platinum','Diamond','Expert','CandidateMaster','FideMaster','InternationalMaster','Grandmaster','SuperGrandmaster','GrandmasterLevel','WorldRanker'].indexOf(tier);
+ const chestCost=(tierIndex+1)*500,chestName=fusionTierLabel(tier)+' 상자';
+ const items=(catalogResult.data||[]).map(item=>{
+  const has=owned.has(item.cosmetic_code),isEquipped=equippedBySlot.get(item.slot)===item.cosmetic_code;
+  const equipButton=has?'<button class="btn small '+(isEquipped?'':'primary')+'" data-equip="'+escapeHtml(item.cosmetic_code)+'" '+(isEquipped?'disabled':'')+'>'+(isEquipped?'장착 중':'장착하기')+'</button>':'<button class="btn small primary" data-buy="'+escapeHtml(item.cosmetic_code)+'">구매 · '+item.xp_price+' XP</button>';
+  return '<article class="cosmeticCard">'+cosmeticPreview(item)+'<div><span class="rarity-'+escapeHtml(item.rarity)+'">'+({common:'일반',uncommon:'고급',rare:'희귀',epic:'영웅',legendary:'전설'}[item.rarity]||item.rarity)+'</span></div><div class="cosmeticName">'+escapeHtml(item.display_name)+'</div><div class="cosmeticDesc">'+escapeHtml(item.description)+'</div><div class="note">'+(item.slot==='bubble'?'말풍선 모양':item.slot==='white_piece'?'백 기물 전용':'흑 기물 전용')+'</div>'+equipButton+'</article>';
+ }).join('');
+ $('shopContent').innerHTML='<div class="panel stack"><div class="note">보유 XP</div><div class="xpBalance">✦ '+fusionXp.toLocaleString('ko-KR')+' XP</div></div><div class="panel stack"><div class="questCardTop"><div><b>🎁 '+chestName+'</b><div class="note">'+fusionTierLabel(tier)+' Elo 등급 전용 · 희귀도에 따라 확률이 달라져.</div></div><b>'+chestCost.toLocaleString('ko-KR')+' XP</b></div><button class="btn primary" id="openTierChest" '+(fusionXp<chestCost?'disabled':'')+'>상자 열기</button><p class="note">랭크 한 단계가 올라갈 때마다 상자 가격이 500 XP씩 올라가. 이미 가진 스킨은 중복으로 나오지 않아.</p></div><h3>✨ 직접 구매 / 보유 스킨</h3><div class="cosmeticGrid">'+items+'</div>';
+ $('openTierChest').onclick=async()=>{
+  const {data,error}=await sb.rpc('open_fusion_chest');
+  if(error){toast('상자 열기 실패: '+error.message);return;}
+  toast('🎉 '+data.chest_name+'에서 '+data.item_name+' 획득! ('+data.rarity+')');
+  await refreshFusionAccount();openFusionXpShop();
+ };
+ document.querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',async()=>{
+  const {error}=await sb.rpc('purchase_fusion_cosmetic',{p_cosmetic_code:button.dataset.buy});
+  if(error){toast('구매 실패: '+error.message);return;}
+  toast('스킨을 구매했어!');await refreshFusionAccount();openFusionXpShop();
+ }));
+ document.querySelectorAll('[data-equip]').forEach(button=>button.addEventListener('click',async()=>{
+  const {error}=await sb.rpc('equip_fusion_cosmetic',{p_cosmetic_code:button.dataset.equip});
+  if(error){toast('장착 실패: '+error.message);return;}
+  toast('스킨 장착 완료!');await refreshFusionAccount();if(G&&mode!=='lobby')renderGame();openFusionXpShop();
+ }));
+}
 async function openFusionProfile(){
  if(!fusionUser){toast('프로필을 보려면 로그인해 주세요.');return;}
  setScreen('<section class="panel stack"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>👤 프로필</h2><button class="btn small" id="profileBack">로비로</button></div><div id="profileContent" class="stack"><p class="note">프로필 불러오는 중…</p></div></section>');

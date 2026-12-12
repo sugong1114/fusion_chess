@@ -144,6 +144,58 @@
 @keyframes chestSparkle{0%{opacity:0;transform:scale(.35) rotate(-15deg)}55%{opacity:1;transform:scale(1.2) rotate(7deg)}100%{opacity:.9;transform:scale(1) rotate(0)}}
 @media(prefers-reduced-motion:reduce){.chestOpeningOverlay,.lootChest.isOpening,.lootChestScene.hasRevealed:after{animation:none}.lootChestLid,.chestItemReveal,.lootChestGlow{transition:none}}
 
+
+/* Piece encyclopedia and puzzle mode */
+.encyclopediaTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.encyclopediaLayout{display:grid;grid-template-columns:minmax(220px,.9fr) minmax(300px,1.1fr);gap:14px;align-items:start}
+.encyclopediaFilters{display:flex;gap:6px;flex-wrap:wrap}
+.encyclopediaFilters .btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.encyclopediaSearch{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.encyclopediaList{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;max-height:660px;overflow:auto;padding-right:2px}
+.encyclopediaPieceCard{display:grid;justify-items:center;gap:3px;padding:9px 5px;border:1px solid var(--line);border-radius:9px;background:#fff;text-align:center;min-width:0}
+.encyclopediaPieceCard.active{border:2px solid var(--accent);background:var(--accent-soft);padding:8px 4px}
+.encyclopediaPieceGlyph{font-size:28px;line-height:1.2}
+.encyclopediaPieceName{font-size:12px;font-weight:800;overflow-wrap:anywhere}
+.encyclopediaPieceCode{font-size:10px;color:var(--muted)}
+.encyclopediaDetail{display:grid;gap:11px}
+.encyclopediaIdentity{display:flex;align-items:center;gap:12px}
+.encyclopediaHero{width:58px;height:58px;display:grid;place-items:center;border-radius:12px;background:#f3f6f8;border:1px solid var(--line);font-size:39px;flex:none}
+.encyclopediaStats{display:flex;gap:6px;flex-wrap:wrap}
+.encyclopediaStat{padding:4px 8px;border:1px solid var(--line);border-radius:99px;background:#f8fafb;font-size:11px;font-weight:750}
+.encyclopediaTextBlock{display:grid;gap:4px}
+.encyclopediaTextBlock b{font-size:12px}
+.encyclopediaTextBlock p{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
+.encyclopediaPreviewWrap{width:min(100%,410px);margin:0 auto;position:relative}
+.encyclopediaBoard{width:100%;aspect-ratio:1;position:relative;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));grid-template-rows:repeat(14,minmax(0,1fr));border:2px solid #3e4b57;border-radius:5px;overflow:hidden;background:#fff}
+.encyclopediaCell{position:relative;min-width:0;min-height:0;display:grid;place-items:center;font-size:clamp(8px,1.35vw,17px);line-height:1}
+.encyclopediaCell.light{background:var(--light)}
+.encyclopediaCell.dark{background:var(--dark)}
+.encyclopediaCell.shadow{background:#394b5c}
+.encyclopediaCell.previewOrigin{z-index:2;box-shadow:inset 0 0 0 2px #b78316}
+.encyclopediaCell .previewGlyph{z-index:2;font-size:1.05em}
+.encyclopediaCell .previewMark{position:absolute;z-index:3;font:950 clamp(7px,1vw,13px)/1 system-ui,sans-serif;color:#1b5072;text-shadow:0 1px 2px #fff;white-space:nowrap}
+.encyclopediaCell .previewMark.capture{color:#982e35}
+.encyclopediaBigTarget{position:absolute;z-index:5;border:2px solid #277a9d;border-radius:4px;background:#50add51a;display:grid;place-items:center;pointer-events:none;color:#15546d;font:900 clamp(8px,1.1vw,14px)/1 system-ui,sans-serif;text-shadow:0 1px 2px #fff}
+.encyclopediaBigTarget.capture{border-color:#b23b3b;background:#db67671a;color:#962c32}
+.encyclopediaLegend{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.encyclopediaLegend b{color:var(--fg)}
+.puzzleGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.puzzleCard{display:grid;gap:8px;text-align:left;padding:13px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.puzzleCard:hover{border-color:var(--accent)}
+.puzzleCardTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.puzzleCard h3{font-size:15px;margin:0}
+.puzzleCard p{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
+.puzzleDifficulty{font-size:10px;font-weight:800;padding:3px 7px;background:#f2f5f7;border-radius:99px;color:#52606b}
+.puzzlePage{display:grid;grid-template-columns:minmax(0,670px) minmax(230px,1fr);gap:16px;align-items:start}
+.puzzleSide{display:grid;gap:10px}
+.puzzleGoal{padding:10px;border-radius:8px;background:var(--accent-soft);color:#30596b;font-size:13px;font-weight:700}
+.puzzleHint{padding:10px;border:1px solid #e4d7a8;border-radius:8px;background:#fff9e4;color:#705719;font-size:12px}
+.puzzleOutcome{padding:12px;border-radius:9px;background:#eef8f0;border:1px solid #b8d9c0;color:#245d35;font-weight:800}
+.puzzleOutcome.fail{background:#fff4f2;border-color:#e3c1bb;color:#923e35}
+.puzzleActionRow{display:flex;gap:7px;flex-wrap:wrap}
+.puzzleActionRow .btn{flex:1}
+@media(max-width:800px){.encyclopediaLayout{grid-template-columns:1fr}.encyclopediaList{max-height:300px}.puzzlePage{grid-template-columns:1fr}.puzzleSide{grid-template-columns:1fr}}
+
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1118,7 +1170,7 @@ function nick(){
  try{localStorage.setItem('fusionGuestNick',generated);}catch{}
  return generated;
 }
-function homeLobby(){mode='lobby';selected=null;targets=[];fusionDraft=null;placementChoices=null;pendingPromotion=null;gmAim=null;chatMessages=[];setStatus('로비');renderLobby();}
+function homeLobby(){mode='lobby';puzzleSession=null;selected=null;targets=[];fusionDraft=null;placementChoices=null;pendingPromotion=null;gmAim=null;chatMessages=[];setStatus('로비');renderLobby();}
 const LAB_PIECE_TYPES=[...new Set([...Object.keys(RECIPES).filter(t=>t!=='ANARCHY'), 'TGS','TGT','TGW','KAN','JING','POPE','gm'])];
 function fusionLabPieceOptions(){
  return LAB_PIECE_TYPES.map(t=>'<option value="'+escapeHtml(t)+'">'+escapeHtml(LABEL[t]||t)+' · '+(Number.isFinite(VALUE[t])?VALUE[t]+'점':'특수')+'</option>').join('');
@@ -1330,7 +1382,7 @@ function runFusionAI(){
 function renderLobby(){
  startRoomDirectory();
  const saved=roomsLocal.map((r,i)=>`<div class="roomItem"><div class="roomInfo"><div class="roomName">${escapeHtml(r.name)}</div><div class="roomMeta">방 코드 <b>${escapeHtml(r.code)}</b> · 내가 만든 방</div></div><button class="btn small" data-copy="${r.code}">코드 복사</button><button class="btn small danger" data-forget="${i}">기록 삭제</button></div>`).join('');
- setScreen(`${accountPanelMarkup()}<div class="lobby"><section class="panel stack"><div><h2>새 온라인 방</h2><p class="note">방을 만든 사람의 브라우저가 열려 있는 동안 대국이 유지됩니다.</p></div><label class="field">방 이름<input id="newRoomName" maxlength="28" placeholder="예: 체스부 친선전"></label><label class="field">내 색상<select id="newRoomSide"><option value="w">백</option><option value="b">흑</option><option value="random">랜덤</option></select></label><button class="btn primary" id="createRoom">방 만들기</button><div class="divider"></div><h2>방 코드로 참가</h2><label class="field">초대 코드<input class="codeInput" id="joinCode" maxlength="6" placeholder="예: A8K2QZ" autocomplete="off"></label><button class="btn" id="joinRoom">참가하기</button><p class="note">초대 링크를 받았다면 링크를 열어도 자동으로 참가를 시도합니다.</p><div class="divider"></div><button class="btn" id="localGame">한 기기에서 두기</button><button class="btn" id="fusionLabOpen">🧪 합체 연구소 · 원하는 기물 설치</button><button class="btn" id="aiGameOpen">🤖 AI와 대전</button><button class="btn" id="randomRuleGameOpen">🎲 랜덤 룰 대전</button><button class="btn" id="friendsOpenLobby" ${fusionUser?'':'disabled'}>👥 친구</button></section>
+ setScreen(`${accountPanelMarkup()}<div class="lobby"><section class="panel stack"><div><h2>새 온라인 방</h2><p class="note">방을 만든 사람의 브라우저가 열려 있는 동안 대국이 유지됩니다.</p></div><label class="field">방 이름<input id="newRoomName" maxlength="28" placeholder="예: 체스부 친선전"></label><label class="field">내 색상<select id="newRoomSide"><option value="w">백</option><option value="b">흑</option><option value="random">랜덤</option></select></label><button class="btn primary" id="createRoom">방 만들기</button><div class="divider"></div><h2>방 코드로 참가</h2><label class="field">초대 코드<input class="codeInput" id="joinCode" maxlength="6" placeholder="예: A8K2QZ" autocomplete="off"></label><button class="btn" id="joinRoom">참가하기</button><p class="note">초대 링크를 받았다면 링크를 열어도 자동으로 참가를 시도합니다.</p><div class="divider"></div><button class="btn" id="localGame">한 기기에서 두기</button><button class="btn" id="fusionLabOpen">🧪 합체 연구소 · 원하는 기물 설치</button><button class="btn" id="aiGameOpen">🤖 AI와 대전</button><button class="btn" id="randomRuleGameOpen">🎲 랜덤 룰 대전</button><button class="btn" id="pieceEncyclopediaOpen">📚 기물 도감 · 행마 미리보기</button><button class="btn" id="puzzleCenterOpen">🧩 합체 체스 퍼즐</button><button class="btn" id="friendsOpenLobby" ${fusionUser?'':'disabled'}>👥 친구</button></section>
  <section class="panel stack"><div><h2>현재 열린 방</h2><p class="note">온라인 방은 실시간으로 표시됩니다.</p></div><div class="roomList" id="liveRoomList"><p class="note">방 목록 불러오는 중…</p></div><div class="divider"></div><div><h2>최근 만든 방 코드</h2><p class="note">이 기기에 저장된 코드 기록입니다. 방이 현재 열려 있는지는 코드로 접속해 확인하세요.</p></div><div class="roomList">${saved||'<p class="note">아직 만든 방이 없습니다.</p>'}</div><div class="divider"></div><div class="hint">방을 만든 사람이 브라우저를 닫거나 방 삭제를 누르면 방이 종료됩니다. 참가하려면 6자리 코드나 초대 링크를 사용하세요.</div><p class="note">실시간 목록은 최근 75초 안에 접속 상태를 갱신한 방만 표시합니다.</p></section></div>`);
  bindFusionAccount();
  $('openFusionProfile')?.addEventListener('click',openFusionProfile);
@@ -1339,12 +1391,12 @@ function renderLobby(){
  $('openFusionQuests')?.addEventListener('click',openFusionQuestCenter);
  $('openFusionXpShop')?.addEventListener('click',openFusionXpShop);
  $('createRoom').onclick=createOnlineRoom;$('joinRoom').onclick=()=>joinOnlineRoom($('joinCode').value.trim().toUpperCase());$('localGame').onclick=()=>{G=initialGame('연습 대국','백','흑');G.ratedEligible=false;G.authPlayers=null;mode='local';mySide=null;isHost=false;renderGame();};
- $('fusionLabOpen').onclick=openFusionLab;$('aiGameOpen').onclick=startAIGame;$('randomRuleGameOpen').onclick=startRandomRuleGame;$('friendsOpenLobby').onclick=openFusionFriends;
+ $('fusionLabOpen').onclick=openFusionLab;$('aiGameOpen').onclick=startAIGame;$('randomRuleGameOpen').onclick=startRandomRuleGame;$('friendsOpenLobby').onclick=openFusionFriends;$('pieceEncyclopediaOpen').onclick=openPieceEncyclopedia;$('puzzleCenterOpen').onclick=openPuzzleCenter;
  refreshRoomDirectory();document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy));document.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{roomsLocal.splice(+b.dataset.forget,1);saveRooms();renderLobby();});
 }
 function copyText(s){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(s).then(()=>toast('복사했습니다.')).catch(()=>prompt('복사하세요',s));}else prompt('복사하세요',s);}
 let toastTimer;function toast(s){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#18212b;color:white;padding:10px 14px;border-radius:8px;z-index:100';document.body.append(t);}t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',2500);}
-let G=null;
+let G=null,puzzleSession=null,encyclopediaSelected='K',encyclopediaCategory='all',encyclopediaSearch='';
 function playerName(side){return G?.players?.[side]|| (side==='w'?'백':'흑');}
 let roomTimer=null;
 function clearRoomTimer(){if(roomTimer){clearTimeout(roomTimer);roomTimer=null;}}
@@ -1817,7 +1869,7 @@ function paintBigMoveTargets(){
  const footprints=moves.map(m=>'<div class="bigMoveFootprint'+(m.bigCaptureAt?' capture':'')+'" style="left:'+(m.x*100/14)+'%;top:'+(m.y*100/14)+'%;width:'+(200/14)+'%;height:'+(200/14)+'%"></div>').join('');
  const anchors=moves.map((m,i)=>'<button type="button" class="bigMoveAnchor'+(m.bigCaptureAt?' capture':'')+'" style="left:'+(m.x*100/14)+'%;top:'+(m.y*100/14)+'%;width:'+(100/14)+'%;height:'+(100/14)+'%" data-big-move="'+i+'" aria-label="'+squareName(m.x,m.y)+' 2×2 이동">●</button>').join('');
  layer.innerHTML=footprints+anchors;
- layer.querySelectorAll('[data-big-move]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();const move=moves[Number(btn.dataset.bigMove)];if(move)onSquare(move.x,move.y);});
+ layer.querySelectorAll('[data-big-move]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();const move=moves[Number(btn.dataset.bigMove)];if(move){if(mode==='puzzle')onPuzzleSquare(move.x,move.y);else onSquare(move.x,move.y);}});
 }
 function highlight(){
  document.querySelectorAll('.sq').forEach(b=>{
@@ -1858,5 +1910,149 @@ function boot(){roomsLocal=safeLocalRooms();renderLobby();const h=location.hash;
 $('home').onclick=()=>{if(mode==='online-host'){leaveRoom();return;}if(mode==='online-guest')leaveRoom();else homeLobby();};
 window.addEventListener('beforeunload',()=>{try{if(mode==='online-host'){fetch('https://jjjyskptvrvxdvezwylu.supabase.co/rest/v1/fusion_rooms?room_code=eq.'+encodeURIComponent(roomCode),{method:'DELETE',keepalive:true,headers:{apikey:'sb_publishable_jCHRnmns9HBnu2U9FlEKIg_eCrKVmt9'}}).catch(()=>{});}hostPeer?.destroy();guestPeer?.destroy();}catch{}});
 window.addEventListener('hashchange',()=>{if((mode==='online-host'||mode==='online-guest')&&roomCode){const expected='#room='+roomCode;if(location.hash!==expected)history.replaceState(null,'',location.pathname+location.search+expected);}});
+
+const PIECE_CATALOG=Object.keys(LABEL).filter(t=>!!PIECE_SKILLS[t]||!!RECIPES[t]||t==='POPE').sort((a,b)=>{
+ const base=['K','Q','R','B','N','P'];
+ const ai=base.includes(a)?0:1,bi=base.includes(b)?0:1;
+ return ai-bi||String(LABEL[a]||a).localeCompare(String(LABEL[b]||b),'ko');
+});
+const PUZZLES=[
+ {id:'rook-double',title:'룩의 연속 포획',difficulty:'쉬움',description:'룩을 두 번 움직여 폰 두 개를 모두 잡아라.',goalText:'2수 안에 목표 폰 2개를 모두 포획하기',maxMoves:2,hints:['첫 번째 폰은 룩과 같은 세로줄에 있어.','첫 포획 뒤 같은 가로줄 오른쪽에 있는 두 번째 폰을 노려 봐.'],pieces:[{key:'mover',type:'R',side:'w',x:2,y:10},{key:'targetA',type:'P',side:'b',x:2,y:7},{key:'targetB',type:'P',side:'b',x:6,y:7}],goal:{type:'captureAll',keys:['targetA','targetB']}},
+ {id:'knight-jump',title:'나이트의 도약',difficulty:'쉬움',description:'나이트의 L자 이동으로 목표 폰을 한 번에 잡아라.',goalText:'1수 안에 목표 폰 포획하기',maxMoves:1,hints:['나이트는 2칸+1칸의 L자 모양으로 움직여.','목표는 오른쪽 위 대각선 쪽에 있어.'],pieces:[{key:'mover',type:'N',side:'w',x:4,y:8},{key:'target',type:'P',side:'b',x:6,y:7}],goal:{type:'capture',key:'target'}},
+ {id:'big-rook',title:'빅룩의 2×2 이동',difficulty:'보통',description:'빅룩의 몸체를 2×2로 유지하면서 지정된 자리로 옮겨라.',goalText:'1수 안에 빅룩의 왼쪽 위 기준점을 i8로 이동하기',maxMoves:1,hints:['빅룩은 한 칸이 아니라 2×2 전체가 함께 이동해.','오른쪽으로 4칸 이동하면 목표 위치에 도착해.'],pieces:[{key:'mover',type:'BIGR',side:'w',x:4,y:6},{key:'target',type:'P',side:'b',x:11,y:10}],goal:{type:'destination',key:'mover',x:8,y:6}},
+ {id:'llama-stun',title:'라마의 마비침',difficulty:'보통',description:'라마의 직선 마비침으로 멀리 있는 적을 마비시켜라.',goalText:'1수 안에 목표 기물에게 1턴 마비 적용하기',maxMoves:1,hints:['라마는 나이트 이동 외에도 퀸 방향 직선으로 마비침을 쏠 수 있어.','목표는 라마와 같은 대각선 위에 있어.'],pieces:[{key:'mover',type:'LMA',side:'w',x:3,y:9},{key:'target',type:'P',side:'b',x:8,y:4}],goal:{type:'stun',key:'target'}},
+ {id:'taekwondo-capture',title:'태권도 단원의 전진 포획',difficulty:'쉬움',description:'태권도 단원의 전진 행마로 바로 앞의 적 폰을 잡아라.',goalText:'1수 안에 앞쪽 목표 폰 포획하기',maxMoves:1,hints:['단원은 앞으로 최대 3칸까지 전진할 수 있어.','바로 앞 칸에 있는 적 기물을 포획할 수 있어.'],pieces:[{key:'mover',type:'TGS',side:'w',x:6,y:8},{key:'target',type:'P',side:'b',x:6,y:7}],goal:{type:'capture',key:'target'}},
+ {id:'alpaca-camel',title:'알파카의 낙타 도약',difficulty:'보통',description:'알파카의 낙타 행마로 목표 폰을 포획해라.',goalText:'1수 안에 낙타 이동으로 목표 폰 포획하기',maxMoves:1,hints:['알파카는 나이트뿐 아니라 1×3 또는 3×1 도약도 할 수 있어.','오른쪽으로 3칸, 위로 1칸 떨어진 칸을 확인해 봐.'],pieces:[{key:'mover',type:'AK',side:'w',x:5,y:7},{key:'target',type:'P',side:'b',x:8,y:6}],goal:{type:'capture',key:'target'}}
+];
+function openPieceEncyclopedia(){
+ mode='encyclopedia';selected=null;targets=[];encyclopediaSelected='K';encyclopediaCategory='all';encyclopediaSearch='';setStatus('기물 도감');renderPieceEncyclopedia();
+}
+function encyclopediaPreviewData(type){
+ const g=initialGame('기물 도감 미리보기','백','흑');
+ g.board=Array.from({length:14},()=>Array(14).fill(null));g.turn='w';g.turnMoveDone=false;g.ply={w:0,b:0};g.tkMasters={w:1,b:1};g.lastMove=null;g.ep=null;g.randomRules=null;g.bonusMove=null;g.chainMove=null;g.portals=[];g.mines=[];
+ const isBig=type==='BIGR'||type==='BIGB',origin=type==='P'?{x:6,y:10}:{x:6,y:6},p=piece(type,'w');
+ if(isBig){p.x=origin.x;p.y=origin.y;p.bigParts=[{x:origin.x,y:origin.y},{x:origin.x+1,y:origin.y},{x:origin.x,y:origin.y+1},{x:origin.x+1,y:origin.y+1}];g.board[origin.y][origin.x]=p;for(const c of p.bigParts){if(c.x===origin.x&&c.y===origin.y)continue;g.board[c.y][c.x]={type:'BIGPART',side:'w',anchorX:origin.x,anchorY:origin.y};}}
+ else g.board[origin.y][origin.x]=p;
+ const baseMoves=legalMoves(g,origin.x,origin.y),moveSet=new Set(baseMoves.map(m=>m.x+','+m.y)),captureSet=new Set(),specialSet=new Set();
+ const ownCells=new Set(isBig?p.bigParts.map(c=>c.x+','+c.y):[origin.x+','+origin.y]);
+ for(let y=0;y<14;y++)for(let x=0;x<14;x++){
+  if(ownCells.has(x+','+y))continue;
+  const test=clone(g);if(test.board[y][x])continue;test.board[y][x]=piece('P','b');
+  const candidateMoves=legalMoves(test,origin.x,origin.y);
+  for(const m of candidateMoves){
+   if(m.bigMove&&m.bigCaptureAt){captureSet.add(m.x+','+m.y);specialSet.add(m.x+','+m.y);}
+   else{
+    if(m.x===x&&m.y===y){captureSet.add(x+','+y);if(m.stunShot)specialSet.add(x+','+y);}
+    for(const a of (m.attacks||[]))if(a.x===x&&a.y===y)captureSet.add(x+','+y);
+   }
+  }
+ }
+ return {g:g,origin:origin,isBig:isBig,moveSet:moveSet,captureSet:captureSet,specialSet:specialSet};
+}
+function encyclopediaPreviewMarkup(type){
+ const pv=encyclopediaPreviewData(type);let cells='',bigTargets='';
+ for(let y=0;y<14;y++)for(let x=0;x<14;x++){
+  const p=pv.g.board[y][x];if(p?.type==='BIGPART')continue;
+  const key=x+','+y,isOrigin=x===pv.origin.x&&y===pv.origin.y,isMove=pv.moveSet.has(key),isCapture=pv.captureSet.has(key),isBigPiece=p&&(p.type==='BIGR'||p.type==='BIGB');
+  const cls='encyclopediaCell '+(((x+y)%2===0)?'light':'dark')+(isShadowSquare(x,y)?' shadow':'')+(isOrigin?' previewOrigin':'');
+  const span=isBigPiece?'style="grid-column:'+(x+1)+'/span 2;grid-row:'+(y+1)+'/span 2;z-index:2;"':'';
+  let mark='';if(!p&&(isMove||isCapture))mark='<span class="previewMark'+(isCapture?' capture':'')+'">'+(isMove&&isCapture?'○△':isCapture?'○':'△')+'</span>';
+  cells+='<div class="'+cls+'" '+span+'>'+(p?'<span class="previewGlyph '+(p.side==='w'?'white':'black')+'">'+escapeHtml(GLYPH[p.type]||p.type)+'</span>':mark)+'</div>';
+ }
+ if(pv.isBig){for(const key of pv.moveSet){const parts=key.split(',').map(Number),x=parts[0],y=parts[1],cap=pv.captureSet.has(key);bigTargets+='<div class="encyclopediaBigTarget'+(cap?' capture':'')+'" style="left:'+(x*100/14)+'%;top:'+(y*100/14)+'%;width:'+(200/14)+'%;height:'+(200/14)+'%">'+(cap?'○△':'2×2')+'</div>';}}
+ return '<div class="encyclopediaPreviewWrap"><div class="encyclopediaBoard">'+cells+bigTargets+'</div></div>';
+}
+function renderPieceEncyclopedia(){
+ const base=['K','Q','R','B','N','P'];
+ const items=PIECE_CATALOG.filter(t=>(encyclopediaCategory==='all'||(encyclopediaCategory==='base'?base.includes(t):!base.includes(t)))&&((LABEL[t]||t).toLowerCase().includes(encyclopediaSearch.toLowerCase())||t.toLowerCase().includes(encyclopediaSearch.toLowerCase())));
+ if(!items.includes(encyclopediaSelected)&&items.length)encyclopediaSelected=items[0];
+ const type=encyclopediaSelected,info=PIECE_SKILLS[type]||{move:'기물의 기본 이동 규칙을 사용합니다.',skill:'별도 스킬 설명이 등록되지 않았습니다.'},recipe=RECIPES[type];
+ const recipeText=recipe?Object.entries(recipe.need).map(([t,n])=>(LABEL[t]||t)+' '+n+'개').join(' + ')+' · '+recipe.min+'수부터'+(recipe.queen?' · 퀸 조건':''):'합체식이 별도로 등록되지 않은 기물입니다.';
+ const score=Number.isFinite(VALUE[type])?VALUE[type]+'점':(VALUE[type]===Infinity?'특수':'정보 없음');
+ const cards=items.map(t=>'<button class="encyclopediaPieceCard'+(t===type?' active':'')+'" data-piece-type="'+escapeHtml(t)+'"><span class="encyclopediaPieceGlyph">'+escapeHtml(GLYPH[t]||t)+'</span><span class="encyclopediaPieceName">'+escapeHtml(LABEL[t]||t)+'</span><span class="encyclopediaPieceCode">'+escapeHtml(t)+'</span></button>').join('');
+ const tabs=['all','base','fusion'].map(k=>'<button class="btn small encyclopediaTab'+(encyclopediaCategory===k?' active':'')+'" data-encyclopedia-filter="'+k+'">'+({all:'전체',base:'기본 기물',fusion:'합체·특수'}[k])+'</button>').join('');
+ const detail='<div class="encyclopediaDetail"><div class="encyclopediaIdentity"><div class="encyclopediaHero">'+escapeHtml(GLYPH[type]||type)+'</div><div><h2 style="margin:0">'+escapeHtml(LABEL[type]||type)+'</h2><p class="note">'+escapeHtml(type)+' · 행마 미리보기</p></div></div><div class="encyclopediaStats"><span class="encyclopediaStat">점수 '+score+'</span><span class="encyclopediaStat">'+(base.includes(type)?'기본 기물':'합체·특수 기물')+'</span></div><div class="encyclopediaTextBlock"><b>행마 방식</b><p>'+escapeHtml(info.move)+'</p></div><div class="encyclopediaTextBlock"><b>스킬 / 특성</b><p>'+escapeHtml(info.skill)+'</p></div><div class="encyclopediaTextBlock"><b>합체 재료 / 조건</b><p>'+escapeHtml(recipeText)+'</p></div><div class="divider"></div><div><b style="display:block;text-align:center;margin-bottom:8px">실제 규칙 기반 이동 미리보기</b>'+encyclopediaPreviewMarkup(type)+'<div class="encyclopediaLegend"><span><b>△</b> 이동 가능</span><span><b>○</b> 포획 가능</span><span><b>○△</b> 이동·포획 가능</span></div></div><p class="note">미리보기는 아군 지원 효과·상대 기물 배치·현재 그림자 진입 상태가 없는 단독 기물 기준입니다. 실제 판에서는 주변 상황에 따라 달라질 수 있습니다.</p></div>';
+ setScreen('<section class="panel stack"><div class="encyclopediaTop"><div><h2 style="margin:0">📚 기물 도감</h2><p class="note">기물의 행마·특수 능력·합체 조건과 이동 범위를 확인할 수 있어.</p></div><button class="btn small" id="encyclopediaBack">로비</button></div><div class="encyclopediaLayout"><section class="stack"><div class="encyclopediaFilters">'+tabs+'</div><input id="encyclopediaSearch" class="encyclopediaSearch" placeholder="기물 이름 또는 코드 검색" value="'+escapeHtml(encyclopediaSearch)+'"><div class="encyclopediaList">'+(cards||'<p class="note">검색 결과가 없습니다.</p>')+'</div></section><section class="panel stack">'+detail+'</section></div></section>');
+ $('encyclopediaBack').onclick=homeLobby;
+ document.querySelectorAll('[data-encyclopedia-filter]').forEach(b=>b.onclick=()=>{encyclopediaCategory=b.dataset.encyclopediaFilter;renderPieceEncyclopedia();});
+ document.querySelectorAll('[data-piece-type]').forEach(b=>b.onclick=()=>{encyclopediaSelected=b.dataset.pieceType;renderPieceEncyclopedia();});
+ $('encyclopediaSearch').oninput=()=>{const box=$('encyclopediaSearch'),at=box.selectionStart;encyclopediaSearch=box.value;renderPieceEncyclopedia();const next=$('encyclopediaSearch');next.focus();next.setSelectionRange(at,at);};
+}
+function openPuzzleCenter(){mode='puzzles';selected=null;targets=[];setStatus('퍼즐');renderPuzzleCenter();}
+function renderPuzzleCenter(){
+ const cards=PUZZLES.map((p,i)=>'<button class="puzzleCard" data-puzzle-id="'+p.id+'"><div class="puzzleCardTop"><h3>'+(i+1)+'. '+escapeHtml(p.title)+'</h3><span class="puzzleDifficulty">'+p.difficulty+'</span></div><p>'+escapeHtml(p.description)+'</p><p><b>목표:</b> '+escapeHtml(p.goalText)+'</p><span class="note">제한 '+p.maxMoves+'수</span></button>').join('');
+ setScreen('<section class="panel stack"><div class="encyclopediaTop"><div><h2 style="margin:0">🧩 합체 체스 퍼즐</h2><p class="note">각 문제의 목표를 정해진 수 안에 달성해 봐.</p></div><button class="btn small" id="puzzleLobbyBack">로비</button></div><div class="puzzleGrid">'+cards+'</div></section>');
+ $('puzzleLobbyBack').onclick=homeLobby;
+ document.querySelectorAll('[data-puzzle-id]').forEach(b=>b.onclick=()=>startPuzzle(b.dataset.puzzleId));
+}
+function createPuzzleBoard(def){
+ const g=initialGame(def.title,'도전자','퍼즐 목표');
+ g.board=Array.from({length:14},()=>Array(14).fill(null));g.turn='w';g.ply={w:0,b:0};g.turnMoveDone=false;g.winner=null;g.lastMove=null;g.ep=null;g.chainMove=null;g.bonusMove=null;g.portals=[];g.mines=[];g.portalCount={w:0,b:0};g.mineCount={w:0,b:0};g.tkMasters={w:1,b:1};g.randomRules=null;g.history=[];g.players={w:'도전자',b:'목표 기물'};g.authPlayers=null;g.ratedEligible=false;
+ const refs={};
+ for(const spec of def.pieces){
+  const p=piece(spec.type,spec.side);p.x=spec.x;p.y=spec.y;refs[spec.key]=p;
+  if(spec.type==='BIGR'||spec.type==='BIGB'){p.bigParts=[{x:spec.x,y:spec.y},{x:spec.x+1,y:spec.y},{x:spec.x,y:spec.y+1},{x:spec.x+1,y:spec.y+1}];g.board[spec.y][spec.x]=p;for(const c of p.bigParts){if(c.x===spec.x&&c.y===spec.y)continue;g.board[c.y][c.x]={type:'BIGPART',side:p.side,anchorX:spec.x,anchorY:spec.y};}}
+  else g.board[spec.y][spec.x]=p;
+ }
+ return {game:g,refs:refs};
+}
+function locatePuzzlePiece(id){
+ if(!puzzleSession)return null;
+ const ref=puzzleSession.refs[id];if(!ref)return null;
+ for(let y=0;y<14;y++)for(let x=0;x<14;x++)if(G.board[y][x]===ref)return {x:x,y:y,piece:ref};
+ return null;
+}
+function checkPuzzleGoal(){
+ const goal=puzzleSession.def.goal;
+ if(goal.type==='capture')return !locatePuzzlePiece(goal.key);
+ if(goal.type==='captureAll')return goal.keys.every(k=>!locatePuzzlePiece(k));
+ if(goal.type==='destination'){const at=locatePuzzlePiece(goal.key);return !!at&&at.x===goal.x&&at.y===goal.y;}
+ if(goal.type==='stun'){const p=puzzleSession.refs[goal.key];return !!p&&p.stunUntil>(G.ply[p.side]||0);}
+ return false;
+}
+function startPuzzle(id){
+ const def=PUZZLES.find(p=>p.id===id);if(!def)return;
+ const created=createPuzzleBoard(def);G=created.game;puzzleSession={def:def,refs:created.refs,movesUsed:0,hintLevel:0,solved:false,failed:false};mode='puzzle';mySide='w';selected=null;targets=[];setStatus('퍼즐 진행 중');renderPuzzlePage();
+}
+function puzzleMakeMove(from,to){
+ if(!puzzleSession||puzzleSession.solved||puzzleSession.failed)return;
+ const r=makeMove(G,from,to,'w');
+ if(!r.ok){toast(r.why||'이동할 수 없습니다.');return;}
+ puzzleSession.movesUsed++;
+ puzzleSession.solved=checkPuzzleGoal();
+ if(!puzzleSession.solved&&puzzleSession.movesUsed>=puzzleSession.def.maxMoves)puzzleSession.failed=true;
+ if(!puzzleSession.solved&&!puzzleSession.failed){G.turn='w';G.turnMoveDone=false;G.bonusMove=null;G.chainMove=null;G.winner=null;}
+ selected=null;targets=[];renderPuzzlePage();
+}
+function onPuzzleSquare(x,y){
+ if(mode!=='puzzle'||!G||!puzzleSession||puzzleSession.solved||puzzleSession.failed)return;
+ const p=G.board[y][x];
+ if(p?.type==='BIGPART'&&p.side==='w'&&!(selected&&targets.some(m=>m.bigMove&&m.x===x&&m.y===y))){selected={x:p.anchorX,y:p.anchorY};targets=legalMoves(G,selected.x,selected.y);renderPuzzlePage();return;}
+ if(selected&&targets.some(m=>m.x===x&&m.y===y)){const from={x:selected.x,y:selected.y};puzzleMakeMove(from,{x:x,y:y});return;}
+ if(p&&p.side==='w'&&p.type!=='BIGPART'){selected={x:x,y:y};targets=legalMoves(G,x,y);renderPuzzlePage();return;}
+ selected=null;targets=[];renderPuzzlePage();
+}
+function renderPuzzlePage(){
+ if(!puzzleSession||!G)return;
+ const def=puzzleSession.def,solved=puzzleSession.solved,failed=puzzleSession.failed;
+ let rows='';
+ for(let y=0;y<14;y++)for(let x=0;x<14;x++){
+  const p=G.board[y][x];if(p?.type==='BIGPART'){const owner=G.board[p.anchorY]?.[p.anchorX];if(owner&&!(owner.bigHits>0))continue;}
+  const isBig=p&&(p.type==='BIGR'||p.type==='BIGB'),move=targets.find(m=>m.x===x&&m.y===y),capture=!!(move&&(p?.side==='b'||move.stunShot||move.bigCaptureAt));
+  const cls='sq '+(((x+y)%2===0)?'light':'dark')+(isShadowSquare(x,y)?' shadow':'')+(selected&&selected.x===x&&selected.y===y?' selected':'')+(move&&!move.bigMove?' target'+(capture?' capture':''):'');
+  rows+='<button class="'+cls+'" data-puzzle-cell="'+x+','+y+'" '+(isBig?'style="grid-column:'+(x+1)+'/span 2;grid-row:'+(y+1)+'/span 2;z-index:2;"':'')+' aria-label="'+squareName(x,y)+' '+(p?(LABEL[p.type]||p.type):'빈 칸')+'">'+(p&&p.type!=='BIGPART'?'<span class="pc '+(p.side==='w'?'white':'black')+(!['K','Q','R','B','N','P'].includes(p.type)?' flipped':'')+'">'+escapeHtml(GLYPH[p.type]||p.type)+'</span>'+(isBig?'':'<small class="tag">'+escapeHtml(p.type)+'</small>'):'')+(x===0?'<small class="coord">'+(14-y)+'</small>':'')+(y===13?'<small class="coord file">'+FILES[x]+'</small>':'')+'</button>';
+ }
+ const left=def.maxMoves-puzzleSession.movesUsed,hint=puzzleSession.hintLevel?def.hints[Math.min(puzzleSession.hintLevel-1,def.hints.length-1)]:'';
+ const outcome=solved?'<div class="puzzleOutcome">🎉 퍼즐 성공! 목표를 달성했어.</div>':failed?'<div class="puzzleOutcome fail">이번 시도에서는 목표를 달성하지 못했어. 다시 도전해 봐!</div>':'';
+ const nextButton=solved?'<button class="btn primary" id="puzzleNextBtn">다음 퍼즐</button>':'';
+ setScreen('<div class="puzzlePage"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">🧩 '+escapeHtml(def.title)+'</div><div class="note">'+escapeHtml(def.description)+'</div></div><button class="btn small" id="puzzleBackBtn">문제 목록</button></div><div class="boardWrap"><div class="board" id="board">'+rows+'<div class="bigMoveTargets" id="bigMoveTargets"></div></div></div></section><aside class="puzzleSide"><section class="panel stack"><div class="status">'+(solved?'성공!':failed?'다시 도전':'퍼즐 진행 중')+'</div><div class="puzzleGoal">'+escapeHtml(def.goalText)+'</div><div class="statusText">사용한 수 '+puzzleSession.movesUsed+' / '+def.maxMoves+' · 남은 수 '+Math.max(0,left)+'</div><div class="puzzleActionRow"><button class="btn" id="puzzleHintBtn" '+(solved||failed?'disabled':'')+'>힌트 보기</button><button class="btn" id="puzzleResetBtn">다시 시작</button></div>'+(hint?'<div class="puzzleHint">힌트 '+puzzleSession.hintLevel+': '+escapeHtml(hint)+'</div>':'')+outcome+nextButton+'</section><section class="panel stack"><b>문제 규칙</b><p class="note">백 기물만 조작할 수 있어. 기물을 선택하면 실제 게임 규칙으로 가능한 이동 칸이 표시돼. 성공 조건을 달성하면 퍼즐이 완료돼.</p></section></aside></div>');
+ document.querySelectorAll('[data-puzzle-cell]').forEach(b=>b.onclick=()=>{const xy=b.dataset.puzzleCell.split(',').map(Number);onPuzzleSquare(xy[0],xy[1]);});
+ paintBigMoveTargets();
+ $('puzzleBackBtn').onclick=renderPuzzleCenter;
+ $('puzzleResetBtn').onclick=()=>startPuzzle(def.id);
+ $('puzzleHintBtn').onclick=()=>{if(puzzleSession.hintLevel<def.hints.length)puzzleSession.hintLevel++;renderPuzzlePage();};
+ $('puzzleNextBtn')?.addEventListener('click',()=>{const index=PUZZLES.findIndex(p=>p.id===def.id),next=PUZZLES[index+1];if(next)startPuzzle(next.id);else renderPuzzleCenter();});
+}
+
 boot();
 </script></body></html>

@@ -72,7 +72,8 @@ async function maybeConfirmFusionMatch(){
  if(!result)return;
  submittedFusionMatches.add(G.matchId);
  const evidence=G.achievementEvidence?.side===mySide?G.achievementEvidence:null;const capturePiece=G.kingCapture?.side===mySide?G.kingCapture.pieceType:null;const {data,error}=await sb.functions.invoke('confirm-fusion-match',{body:{matchId:G.matchId,whiteId,blackId,result,evidence}});
- if(error){submittedFusionMatches.delete(G.matchId);toast('경기 확인 실패: '+error.message);return;}\n if(capturePiece){const {data:profileRow}=await sb.from('profiles').select('king_capture_pieces').eq('id',fusionUser.id).maybeSingle();const pieces=[...new Set([...(profileRow?.king_capture_pieces||[]),capturePiece])];const {error:saveError}=await sb.from('profiles').update({king_capture_pieces:pieces}).eq('id',fusionUser.id);if(!saveError&&fusionProfile)fusionProfile.king_capture_pieces=pieces;}
+ if(error){submittedFusionMatches.delete(G.matchId);toast('경기 확인 실패: '+error.message);return;}
+ if(capturePiece){const {data:profileRow}=await sb.from('profiles').select('king_capture_pieces').eq('id',fusionUser.id).maybeSingle();const pieces=[...new Set([...(profileRow?.king_capture_pieces||[]),capturePiece])];const {error:saveError}=await sb.from('profiles').update({king_capture_pieces:pieces}).eq('id',fusionUser.id);if(!saveError&&fusionProfile)fusionProfile.king_capture_pieces=pieces;}
  if(data?.status==='waiting_for_opponent')toast('경기 결과 전송 완료. 상대 확인 대기 중.');
  else if(data?.status==='recorded'){await refreshFusionAccount();toast('경기 확정! 백 '+data.white_change+' / 흑 '+data.black_change+' Elo');}
  else if(data?.status==='already_recorded'){await refreshFusionAccount();toast('이미 반영된 경기야.');}

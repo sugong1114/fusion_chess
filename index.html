@@ -555,7 +555,7 @@ function showChatBubble(message){
 function toggleChatComposer(){const form=$('chatStageComposer');if(!form)return;form.classList.toggle('hidden');if(!form.classList.contains('hidden'))$('chatInput')?.focus();}
 function renderChatStage(){const profiles=$('chatProfiles');if(!profiles)return;
  const profile=side=>{const name=playerName(side)||(side==='w'?'백 대기 중':'흑 대기 중'),initial=[...name][0]||(side==='w'?'白':'黑');return '<div class="chatProfile '+(side==='b'?'blackSeat':'')+(G.turn===side&&!G.winner?' activeTurn':'')+'"><div class="chatAvatar">'+escapeHtml(initial)+'</div><div class="chatProfileText"><b>'+escapeHtml(name)+'</b><small>'+(side==='w'?'백 플레이어':'흑 플레이어')+(G.turn===side&&!G.winner?' · 차례':'')+'</small></div></div>';};
- profiles.innerHTML=profile('w')+profile('b');const spectators=$('chatSpectators');if(spectators)spectators.textContent=online&&mySide==='spectator'?'👁 관전 중 · 아래 채팅에서 대화할 수 있어요':'관전자 메시지도 이곳에 표시됩니다.';
+ profiles.innerHTML=profile('w')+profile('b');const spectators=$('chatSpectators');if(spectators)spectators.textContent=mode!=='local'&&mySide==='spectator'?'👁 관전 중 · 아래 채팅에서 대화할 수 있어요':'관전자 메시지도 이곳에 표시됩니다.';
 }
 function paintChat(){
  const box=$('chatMessages');if(!box)return;

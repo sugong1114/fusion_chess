@@ -111,6 +111,8 @@
 .profileSeasonOrnament{height:15px;min-width:46px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;filter:drop-shadow(0 0 5px #e9bf52)}
 @media(max-width:980px){.game{grid-template-columns:1fr}.boardWrap{max-width:100%}.side{grid-template-columns:1fr 1fr}.side .panel:first-child{grid-column:1/-1}}
 @media(max-width:600px){body{padding:0 10px 20px}.top{height:56px}.brand{font-size:19px}.screen{padding-top:14px}.lobby{grid-template-columns:1fr;gap:12px}.panel{padding:14px}.game{gap:12px}.side{grid-template-columns:1fr}.side .panel:first-child{grid-column:auto}.sq{font-size:calc(100cqw / 10 * .75)}.seatbar{font-size:11px}}
+
+.loginStreakBadge{display:inline-flex;align-items:center;gap:6px;margin-top:7px;padding:5px 9px;border:1px solid #d7dee5;border-radius:8px;font-size:12px;font-weight:800;background:#f7f9fb;color:#4b5563}.loginStreakBadge span{font-size:11px;font-weight:600;color:#66717d}.loginStreakBadge.silver{background:#f1f5f9;color:#526778;border-color:#b8c6d2}.loginStreakBadge.gold{background:#fff8df;color:#936b15;border-color:#ecd080}.loginStreakBadge.platinum{background:#e9f7f5;color:#247a75;border-color:#9ed8d0}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -123,7 +125,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const sb=window.supabase.createClient('https://jjjyskptvrvxdvezwylu.supabase.co','sb_publishable_jCHRnmns9HBnu2U9FlEKIg_eCrKVmt9');
-let fusionUser=null,fusionProfile=null,fusionAchievements=[],fusionXp=0;
+let fusionUser=null,fusionProfile=null,fusionAchievements=[],fusionXp=0,fusionDailyStreak=null;
 let equippedCosmetics={bubble:'',white_piece:'',black_piece:''};
 const COSMETIC_STYLE_BY_CODE={bubble_cloud:'bubble-cloud',bubble_pixel:'bubble-pixel',bubble_royal:'bubble-royal',bubble_neon:'bubble-neon',bubble_lightning:'bubble-lightning',white_ivory:'white-ivory',white_wood:'white-wood',white_crystal:'white-crystal',white_royal_gold:'white-royal-gold',white_aurora:'white-aurora',black_obsidian:'black-obsidian',black_carbon:'black-carbon',black_sapphire:'black-sapphire',black_ember:'black-ember',black_void:'black-void'};
 function pieceSkinClass(side){const slot=side==='b'?'black_piece':'white_piece',style=equippedCosmetics[slot];return style?' skin-'+style:'';}
@@ -144,10 +146,15 @@ function lockRatedMatchIdentity(g){if(g)g.ratedEligible=!!(g.authPlayers?.w&&g.a
 function fusionTier(r){return r>=2800?'WorldRanker':r>=2700?'GrandmasterLevel':r>=2600?'SuperGrandmaster':r>=2500?'Grandmaster':r>=2400?'InternationalMaster':r>=2300?'FideMaster':r>=2200?'CandidateMaster':r>=2000?'Expert':r>=1800?'Diamond':r>=1500?'Platinum':r>=1200?'Gold':r>=900?'Silver':'Bronze';}
 function fusionTierLabel(tier){return ({Bronze:'브론즈',Silver:'실버',Gold:'골드',Platinum:'플래티넘',Diamond:'다이아',Expert:'엑스퍼트',CandidateMaster:'후보 마스터',FideMaster:'FIDE 마스터',InternationalMaster:'인터내셔널 마스터',Grandmaster:'그랜드마스터',SuperGrandmaster:'슈퍼 그랜드마스터',GrandmasterLevel:'그랜드마스터급',WorldRanker:'월드 랭커급'})[tier]||tier;}
 function accountPanelMarkup(){
- if(fusionUser){const r=fusionProfile?.rating??1000;return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTierLabel(fusionTier(r))+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+' · 경기 '+(fusionProfile?.games_played||0)+'</div></div><div style="display:flex;gap:7px"><button class="btn small primary" id="openFusionProfile">👤 프로필</button><button class="btn small" id="openFusionSeason">🏆 시즌 랭킹</button><button class="btn small" id="openFusionQuests">📜 퀘스트</button><button class="btn small" id="openFusionXpShop">🛒 XP 상점 · '+fusionXp+' XP</button><button class="btn small" id="fusionSignOut">로그아웃</button></div></div></section>';}
+ if(fusionUser){
+  const r=fusionProfile?.rating??1000;
+  const streak=fusionDailyStreak||{streak_days:0,tier_key:'bronze',tier_name:'브론즈'};
+  const days=Number(streak.streak_days)||0;
+  const next=days===0?'로그인하면 브론즈':days===1?'다음 출석: 실버':days===2?'다음 출석: 골드':days===3?'다음 출석: 플래티넘':'최고 단계 유지';
+  return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTierLabel(fusionTier(r))+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+' · 경기 '+(fusionProfile?.games_played||0)+'</div><div class="loginStreakBadge '+escapeHtml(streak.tier_key||'bronze')+'">🔥 '+escapeHtml(streak.tier_name||'브론즈')+' · '+days+'일 연속 접속 <span>'+next+'</span></div></div><div style="display:flex;gap:7px"><button class="btn small primary" id="openFusionProfile">👤 프로필</button><button class="btn small" id="openFusionSeason">🏆 시즌 랭킹</button><button class="btn small" id="openFusionQuests">📜 퀘스트</button><button class="btn small" id="openFusionXpShop">🛒 XP 상점 · '+fusionXp+' XP</button><button class="btn small" id="fusionSignOut">로그아웃</button></div></div></section>';
+ }
  return '<section class="panel stack" style="margin-bottom:16px"><b>Fusion Chess 계정</b><p class="note">이메일 없이 아이디와 비밀번호로 가입·로그인합니다. 닉네임은 게임에 표시됩니다.</p><div class="lobby" style="grid-template-columns:1fr 1fr;gap:10px"><div class="stack"><b>회원가입</b><label class="field">아이디<input id="fusionSignupId" maxlength="20" autocomplete="username" placeholder="영문·숫자·밑줄, 3~20자"></label><label class="field">닉네임<input id="fusionNickname" maxlength="20" placeholder="3~20자"></label><label class="field">비밀번호<input id="fusionSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="6자 이상"></label><button class="btn primary" id="fusionSignUp">회원가입</button></div><div class="stack"><b>로그인</b><label class="field">아이디<input id="fusionLoginId" maxlength="20" autocomplete="username" placeholder="가입한 아이디"></label><label class="field">비밀번호<input id="fusionLoginPassword" type="password" autocomplete="current-password" placeholder="비밀번호"></label><button class="btn" id="fusionSignIn">로그인</button><div id="fusionAuthMessage" class="note"></div></div></div></section>';
 }
-
 const fusionRankOrder=['Bronze','Silver','Gold','Platinum','Diamond','Expert','CandidateMaster','FideMaster','InternationalMaster','Grandmaster','SuperGrandmaster','GrandmasterLevel','WorldRanker'];
 const matchRatingBefore=new Map();
 const confirmRetryTimers=new Map();
@@ -379,16 +386,17 @@ async function openFusionProfile(){
 async function refreshFusionAccount(){
  const {data:{session}}=await sb.auth.getSession();fusionUser=session?.user||null;fusionProfile=null;fusionAchievements=[];fusionXp=0;
  if(fusionUser){
-  const [p,a,c,q]=await Promise.all([
+  const [p,a,c,q,st]=await Promise.all([
    sb.from('profiles').select('id,username,rating,wins,losses,draws,games_played,win_streak,peak_rating,king_capture_pieces,profile_avatar_piece').eq('id',fusionUser.id).maybeSingle(),
    sb.from('user_achievements').select('achievement_code').eq('user_id',fusionUser.id),
    sb.from('achievements').select('code,name,description').order('name'),
-   sb.rpc('get_fusion_quest_data')
+   sb.rpc('get_fusion_quest_data'),
+   sb.rpc('claim_fusion_daily_login')
   ]);
-  fusionProfile=p.data;fusionAchievements=a.data||[];fusionXp=Number(q.data?.xp)||0;
+  fusionProfile=p.data;fusionAchievements=a.data||[];fusionXp=Number(q.data?.xp)||0;fusionDailyStreak=st.error?null:st.data;
   if(c.data?.length)fusionAchievementCatalog=c.data.map(x=>[x.code,x.name,x.description]);
   await refreshCosmeticLoadout();
- }else equippedCosmetics={bubble:'',white_piece:'',black_piece:''};
+ }else{equippedCosmetics={bubble:'',white_piece:'',black_piece:''};fusionDailyStreak=null;}
  if(mode==='lobby')renderLobby();
 }
 async function waitForRecordedMatch(matchId,playerId,oldRating,attempt=0){

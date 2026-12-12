@@ -54,6 +54,26 @@
 .chatSpectators{font-size:10px;color:#bdc9d2;text-align:center;border-top:1px solid #344451;padding-top:6px}@keyframes bubblePop{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 .specialList{display:grid;gap:7px}.specialRow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.hidden{display:none!important}.code{font:700 18px ui-monospace,monospace;letter-spacing:.15em;color:var(--accent)}.hint{background:var(--accent-soft);border-radius:8px;padding:10px;font-size:12px;color:#30596b}
 
+.rankUpOverlay{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;padding:18px;background:rgba(4,10,18,.82);backdrop-filter:blur(5px)}
+.rankUpCard{width:min(420px,100%);padding:26px 22px;border:1px solid #d8b85d;border-radius:18px;background:radial-gradient(circle at 50% 0%,#354655,#15202a 65%);color:#fff;text-align:center;display:grid;justify-items:center;gap:12px;box-shadow:0 0 36px #c99c3e55;animation:rankUpEnter .6s cubic-bezier(.2,.8,.2,1)}
+.rankUpKicker{font-size:13px;letter-spacing:.28em;font-weight:950;color:#f6d477}
+.rankUpOrnament{height:58px;min-width:90px;display:grid;place-items:center}.rankUpOrnament .chatTierOrnament{transform:scale(2.8);transform-origin:center}
+.rankUpOld{font-size:13px;color:#b6c4cf}.rankUpNew{font-size:27px;font-weight:950;color:#ffe08a;text-shadow:0 0 16px #e2b94f88}
+.rankUpArrow{font-size:21px;color:#eac65d}.rankUpCard p{margin:0;color:#d6e0e7;font-size:13px}
+@keyframes rankUpEnter{from{opacity:0;transform:translateY(22px) scale(.84)}to{opacity:1;transform:translateY(0) scale(1)}}
+.replayOverlay{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:12px;background:rgba(5,12,20,.84);overflow:auto}
+.replayCard{width:min(800px,100%);max-height:96vh;overflow:auto;display:grid;gap:10px;padding:15px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 55px #0008}
+.replayHead{display:flex;align-items:center;justify-content:space-between;gap:10px}.replayHead h2{font-size:17px;margin:0}
+.replayBoard{width:min(92vw,650px);max-width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));grid-template-rows:repeat(14,minmax(0,1fr));border:2px solid #3e4b57;border-radius:5px;overflow:hidden;justify-self:center}
+.replaySquare{position:relative;min-width:0;min-height:0;display:grid;place-items:center;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif;font-size:clamp(9px,3.8vw,28px);line-height:1}
+.replaySquare.light{background:var(--light)}.replaySquare.dark{background:var(--dark)}.replaySquare.shadow{background:#394b5c}
+.replayPiece.white{color:#fff;text-shadow:0 1px 2px #14202b,-1px 0 #14202b,1px 0 #14202b}.replayPiece.black{color:#17232e;text-shadow:0 0 1px #fff9}
+.replayCoord{position:absolute;left:2px;top:1px;font:600 8px/1 system-ui,sans-serif;color:#21313e88}
+.replayControls{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}.replayControls .btn{min-width:76px}
+.replayRange{width:100%;accent-color:var(--accent)}.replayMeta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.replayLog{max-height:100px;overflow:auto;background:#f5f7f9;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:11px;color:#53616d;line-height:1.6;white-space:pre-wrap}
+.seasonTable{width:100%;border-collapse:collapse;font-size:13px}.seasonTable th,.seasonTable td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left}.seasonTable th{font-size:11px;color:var(--muted);font-weight:750}.seasonTable td:last-child,.seasonTable th:last-child{text-align:right}
+.seasonMyRow{background:#eff8fb;font-weight:750}.seasonRankNo{font-weight:900;width:32px}.seasonChampionBadge{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:4px 8px;border-radius:999px;background:linear-gradient(110deg,#fff1bd,#f5d778);color:#63450e;border:1px solid #e6c36e;font-size:11px;font-weight:850}
 @media(max-width:980px){.game{grid-template-columns:1fr}.boardWrap{max-width:100%}.side{grid-template-columns:1fr 1fr}.side .panel:first-child{grid-column:1/-1}}
 @media(max-width:600px){body{padding:0 10px 20px}.top{height:56px}.brand{font-size:19px}.screen{padding-top:14px}.lobby{grid-template-columns:1fr;gap:12px}.panel{padding:14px}.game{gap:12px}.side{grid-template-columns:1fr}.side .panel:first-child{grid-column:auto}.sq{font-size:calc(100cqw / 10 * .75)}.seatbar{font-size:11px}}
 </style>
@@ -79,10 +99,117 @@ function lockRatedMatchIdentity(g){if(g)g.ratedEligible=!!(g.authPlayers?.w&&g.a
 function fusionTier(r){return r>=2800?'WorldRanker':r>=2700?'GrandmasterLevel':r>=2600?'SuperGrandmaster':r>=2500?'Grandmaster':r>=2400?'InternationalMaster':r>=2300?'FideMaster':r>=2200?'CandidateMaster':r>=2000?'Expert':r>=1800?'Diamond':r>=1500?'Platinum':r>=1200?'Gold':r>=900?'Silver':'Bronze';}
 function fusionTierLabel(tier){return ({Bronze:'브론즈',Silver:'실버',Gold:'골드',Platinum:'플래티넘',Diamond:'다이아',Expert:'엑스퍼트',CandidateMaster:'후보 마스터',FideMaster:'FIDE 마스터',InternationalMaster:'인터내셔널 마스터',Grandmaster:'그랜드마스터',SuperGrandmaster:'슈퍼 그랜드마스터',GrandmasterLevel:'그랜드마스터급',WorldRanker:'월드 랭커급'})[tier]||tier;}
 function accountPanelMarkup(){
- if(fusionUser){const r=fusionProfile?.rating??1000;return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTierLabel(fusionTier(r))+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+' · 경기 '+(fusionProfile?.games_played||0)+'</div></div><div style="display:flex;gap:7px"><button class="btn small primary" id="openFusionProfile">👤 프로필</button><button class="btn small" id="fusionSignOut">로그아웃</button></div></div></section>';}
+ if(fusionUser){const r=fusionProfile?.rating??1000;return '<section class="panel stack" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>로그인됨 · '+escapeHtml(fusionProfile?.username||fusionUser.email||'플레이어')+'</b><div class="note">'+r+' Elo · '+fusionTierLabel(fusionTier(r))+' · 승 '+(fusionProfile?.wins||0)+' / 패 '+(fusionProfile?.losses||0)+' / 무 '+(fusionProfile?.draws||0)+' · 경기 '+(fusionProfile?.games_played||0)+'</div></div><div style="display:flex;gap:7px"><button class="btn small primary" id="openFusionProfile">👤 프로필</button><button class="btn small" id="openFusionSeason">🏆 시즌 랭킹</button><button class="btn small" id="fusionSignOut">로그아웃</button></div></div></section>';}
  return '<section class="panel stack" style="margin-bottom:16px"><b>Fusion Chess 계정</b><p class="note">이메일 없이 아이디와 비밀번호로 가입·로그인합니다. 닉네임은 게임에 표시됩니다.</p><div class="lobby" style="grid-template-columns:1fr 1fr;gap:10px"><div class="stack"><b>회원가입</b><label class="field">아이디<input id="fusionSignupId" maxlength="20" autocomplete="username" placeholder="영문·숫자·밑줄, 3~20자"></label><label class="field">닉네임<input id="fusionNickname" maxlength="20" placeholder="3~20자"></label><label class="field">비밀번호<input id="fusionSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="6자 이상"></label><button class="btn primary" id="fusionSignUp">회원가입</button></div><div class="stack"><b>로그인</b><label class="field">아이디<input id="fusionLoginId" maxlength="20" autocomplete="username" placeholder="가입한 아이디"></label><label class="field">비밀번호<input id="fusionLoginPassword" type="password" autocomplete="current-password" placeholder="비밀번호"></label><button class="btn" id="fusionSignIn">로그인</button><div id="fusionAuthMessage" class="note"></div></div></div></section>';
 }
 
+const fusionRankOrder=['Bronze','Silver','Gold','Platinum','Diamond','Expert','CandidateMaster','FideMaster','InternationalMaster','Grandmaster','SuperGrandmaster','GrandmasterLevel','WorldRanker'];
+const matchRatingBefore=new Map();
+const confirmRetryTimers=new Map();
+function showRankPromotion(oldRating,newRating){
+ const oldTier=fusionTier(oldRating),newTier=fusionTier(newRating);
+ if(!(newRating>oldRating)||fusionRankOrder.indexOf(newTier)<=fusionRankOrder.indexOf(oldTier))return;
+ const overlay=document.createElement('div');overlay.className='rankUpOverlay';
+ overlay.innerHTML='<div class="rankUpCard"><div class="rankUpKicker">RANK UP!</div><div class="rankUpOrnament">'+chatTierOrnamentMarkup(newTier)+'</div><div class="rankUpOld">'+fusionTierLabel(oldTier)+' · '+oldRating+' Elo</div><div class="rankUpArrow">▼</div><div class="rankUpNew">'+fusionTierLabel(newTier)+'</div><p>'+newRating+' Elo 달성! 새로운 등급에 도달했어.</p><button class="btn primary" id="closeRankUp">확인</button></div>';
+ document.body.append(overlay);overlay.querySelector('#closeRankUp').onclick=()=>overlay.remove();overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+}
+function replaySnapshot(state){
+ const board=Array.from({length:14},(_,y)=>Array.from({length:14},(_,x)=>{
+  const p=state.board?.[y]?.[x];if(!p||p.type==='BIGPART')return null;
+  return {type:String(p.type||'P'),side:p.side==='b'?'b':'w',bigHits:Math.max(0,Math.min(2,Number(p.bigHits)||0))};
+ }));
+ const coord=c=>c&&Number.isInteger(c.x)&&Number.isInteger(c.y)?{x:c.x,y:c.y}:null;
+ const lastMove=state.lastMove?{from:coord(state.lastMove.from),to:coord(state.lastMove.to)}:null;
+ return {
+  board,turn:state.turn==='b'?'b':'w',lastMove,
+  portals:(state.portals||[]).slice(0,20).map(p=>({x:p.x,y:p.y,side:p.side==='b'?'b':'w'})).filter(p=>Number.isInteger(p.x)&&p.x>=0&&p.x<14&&Number.isInteger(p.y)&&p.y>=0&&p.y<14),
+  mines:(state.mines||[]).slice(0,20).map(p=>({x:p.x,y:p.y,side:p.side==='b'?'b':'w'})).filter(p=>Number.isInteger(p.x)&&p.x>=0&&p.x<14&&Number.isInteger(p.y)&&p.y>=0&&p.y<14),
+  moveCount:Array.isArray(state.log)?state.log.length:0
+ };
+}
+function buildMatchReplayData(g){
+ const candidates=[...(g.replayInitial?[g.replayInitial]:[]),...(g.history||[]),g],states=[],seen=new Set();
+ for(const candidate of candidates){
+  if(!candidate?.board)continue;
+  const snap=replaySnapshot(candidate),key=JSON.stringify(snap);
+  if(!seen.has(key)){seen.add(key);states.push(snap);}
+ }
+ return {
+  version:1,states:states.slice(-122),
+  moves:(g.log||[]).slice(-240).map(m=>({side:m.side==='b'?'b':'w',text:String(m.text||'').slice(0,150)})),
+  winner:String(g.winner||'').slice(0,120)
+ };
+}
+function replayBoardMarkup(state){
+ let html='<div class="replayBoard">';
+ const portalMap=new Set((state.portals||[]).map(p=>p.x+','+p.y)),mineMap=new Set((state.mines||[]).map(p=>p.x+','+p.y));
+ for(let y=0;y<14;y++)for(let x=0;x<14;x++){
+  const p=state.board[y]?.[x];if(p?.type==='BIGPART')continue;
+  const isBig=['BIGR','BIGB'].includes(p?.type)&&!(p.bigHits>0);
+  const pieceGlyph=p?(GLYPH[p.type]||p.type):'';
+  const coordText=x===0?'<small class="replayCoord">'+(14-y)+'</small>':y===13?'<small class="replayCoord" style="left:auto;right:2px;top:auto;bottom:1px">'+FILES[x]+'</small>':'';
+  const label=portalMap.has(x+','+y)?'<small class="tag">포탈</small>':mineMap.has(x+','+y)?'<small class="tag">지뢰</small>':'';
+  html+='<div class="replaySquare '+(((x+y)%2===0)?'light':'dark')+(isShadowSquare(x,y)?' shadow':'')+'" style="'+(isBig?'grid-column:'+(x+1)+'/span 2;grid-row:'+(y+1)+'/span 2;z-index:2;':'')+'">'+(p?'<span class="replayPiece '+(p.side==='b'?'black':'white')+'">'+escapeHtml(pieceGlyph)+'</span>':'')+coordText+label+'</div>';
+ }
+ return html+'</div>';
+}
+function openReplayViewer(replay,meta){
+ if(!replay||replay.version!==1||!Array.isArray(replay.states)||replay.states.length<2){toast('이 대국에는 다시보기 기록이 없어.');return;}
+ let index=0,timer=null;
+ const overlay=document.createElement('div');overlay.className='replayOverlay';
+ const resultLabel=meta.result==='white_win'?'백 승리':meta.result==='black_win'?'흑 승리':'무승부';
+ overlay.innerHTML='<div class="replayCard"><div class="replayHead"><h2>♟ 대국 리플레이</h2><button class="btn small" id="closeReplay">닫기</button></div><div class="replayMeta"><span>'+resultLabel+'</span><span>'+new Date(meta.played_at).toLocaleString('ko-KR')+'</span></div><div id="replayBoardHost"></div><div class="replayMeta"><b id="replayStep"></b><span id="replayTurn"></span></div><input class="replayRange" id="replayRange" type="range" min="0" max="'+(replay.states.length-1)+'" value="0"><div class="replayControls"><button class="btn small" id="replayPrev">◀ 이전</button><button class="btn small primary" id="replayPlay">▶ 재생</button><button class="btn small" id="replayNext">다음 ▶</button></div><div class="replayLog" id="replayLog"></div></div>';
+ document.body.append(overlay);
+ const stop=()=>{if(timer){clearInterval(timer);timer=null;}};
+ const draw=()=>{
+  const state=replay.states[index];overlay.querySelector('#replayBoardHost').innerHTML=replayBoardMarkup(state);
+  overlay.querySelector('#replayStep').textContent='장면 '+(index+1)+' / '+replay.states.length;
+  overlay.querySelector('#replayTurn').textContent=(state.turn==='w'?'백':'흑')+' 차례';
+  overlay.querySelector('#replayRange').value=String(index);
+  const count=Math.min(state.moveCount||0,replay.moves.length);
+  overlay.querySelector('#replayLog').textContent=replay.moves.slice(Math.max(0,count-8),count).map(m=>(m.side==='w'?'백':'흑')+' · '+m.text).join('\n')||'대국 시작';
+  overlay.querySelector('#replayPrev').disabled=index===0;overlay.querySelector('#replayNext').disabled=index===replay.states.length-1;
+ };
+ const close=()=>{stop();overlay.remove();};
+ overlay.querySelector('#closeReplay').onclick=close;
+ overlay.querySelector('#replayPrev').onclick=()=>{stop();index=Math.max(0,index-1);draw();};
+ overlay.querySelector('#replayNext').onclick=()=>{stop();index=Math.min(replay.states.length-1,index+1);draw();};
+ overlay.querySelector('#replayRange').oninput=e=>{stop();index=Number(e.target.value);draw();};
+ overlay.querySelector('#replayPlay').onclick=()=>{
+  if(timer){stop();overlay.querySelector('#replayPlay').textContent='▶ 재생';return;}
+  if(index>=replay.states.length-1)index=0;
+  overlay.querySelector('#replayPlay').textContent='Ⅱ 일시정지';draw();
+  timer=setInterval(()=>{if(index>=replay.states.length-1){stop();overlay.querySelector('#replayPlay').textContent='▶ 재생';return;}index++;draw();},800);
+ };
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+ overlay.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+ draw();
+}
+async function openMatchReplay(matchRowId){
+ const {data,error}=await sb.from('match_history').select('replay_data,played_at,result').eq('id',matchRowId).maybeSingle();
+ if(error){toast('리플레이를 불러오지 못했어: '+error.message);return;}
+ if(!data?.replay_data){toast('이 대국에는 저장된 리플레이가 없어.');return;}
+ openReplayViewer(data.replay_data,data);
+}
+async function openFusionSeasonLeaderboard(){
+ if(!fusionUser){toast('시즌 랭킹은 로그인 후 볼 수 있어.');return;}
+ setScreen('<section class="panel stack"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>🏆 시즌 랭킹</h2><button class="btn small" id="seasonBack">로비로</button></div><div id="seasonContent" class="stack"><p class="note">시즌 정보를 불러오는 중…</p></div></section>');
+ $('seasonBack').onclick=renderLobby;
+ const {data:seasonData,error:seasonError}=await sb.rpc('get_current_fusion_season');
+ const season=Array.isArray(seasonData)?seasonData[0]:seasonData;
+ if(seasonError||!season){$('seasonContent').innerHTML='<p class="note">시즌 정보를 불러오지 못했어. '+escapeHtml(seasonError?.message||'')+'</p>';return;}
+ const {data:scores,error}=await sb.from('fusion_season_scores').select('user_id,points,wins,losses,draws').eq('season_id',season.id).order('points',{ascending:false}).order('wins',{ascending:false}).limit(100);
+ if(error){$('seasonContent').innerHTML='<p class="note">랭킹을 불러오지 못했어. '+escapeHtml(error.message)+'</p>';return;}
+ const ids=[...new Set((scores||[]).map(x=>x.user_id))];
+ const {data:players}=ids.length?await sb.from('profiles').select('id,username,rating').in('id',ids):{data:[]};
+ const byId=new Map((players||[]).map(p=>[p.id,p]));
+ const sorted=(scores||[]).slice().sort((a,b)=>(b.points-a.points)||(b.wins-a.wins)||((byId.get(b.user_id)?.rating||0)-(byId.get(a.user_id)?.rating||0)));
+ const rows=sorted.map((row,i)=>{
+  const user=byId.get(row.user_id),mine=row.user_id===fusionUser.id;
+  return '<tr class="'+(mine?'seasonMyRow':'')+'"><td class="seasonRankNo">'+(i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1)+'</td><td>'+escapeHtml(user?.username||'플레이어')+(mine?' (나)':'')+'</td><td>'+row.points+'점</td><td>'+row.wins+'승 '+row.losses+'패 '+row.draws+'무</td></tr>';
+ }).join('');
+ $('seasonContent').innerHTML='<div class="panel stack"><div><b>'+escapeHtml(season.name)+'</b><div class="note">'+new Date(season.starts_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+' ~ '+new Date(season.ends_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+'</div></div><p class="note">시즌 점수: 승리 +3점 · 무승부 +1점 · 패배 +0점. 시즌 종료 시 1위에게 한정 프로필 우승 장식이 지급돼.</p></div>'+(rows?'<div style="overflow-x:auto"><table class="seasonTable"><thead><tr><th>순위</th><th>플레이어</th><th>점수</th><th>전적</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="note">이번 시즌에는 아직 확정된 대국 기록이 없어. 첫 온라인 랭크전을 시작해 봐!</p>');
+}
 async function openFusionProfile(){
  if(!fusionUser){toast('프로필을 보려면 로그인해 주세요.');return;}
  setScreen('<section class="panel stack"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>👤 프로필</h2><button class="btn small" id="profileBack">로비로</button></div><div id="profileContent" class="stack"><p class="note">프로필 불러오는 중…</p></div></section>');
@@ -90,16 +217,22 @@ async function openFusionProfile(){
  const uid=fusionUser.id;
  const {data:matches,error}=await sb.from('match_history').select('id,white_id,black_id,result,white_rating_change,black_rating_change,played_at').or('white_id.eq.'+uid+',black_id.eq.'+uid).order('played_at',{ascending:false}).limit(30);
  const {data:earned}=await sb.from('user_achievements').select('achievement_code,earned_at').eq('user_id',uid).order('earned_at',{ascending:false});
+ const {data:seasonAwards}=await sb.from('fusion_season_awards').select('season_id,earned_at').eq('user_id',uid).order('earned_at',{ascending:false});
+ const seasonIds=[...new Set((seasonAwards||[]).map(a=>a.season_id))];
+ const {data:awardSeasons}=seasonIds.length?await sb.from('fusion_seasons').select('id,season_number,name').in('id',seasonIds):{data:[]};
+ const awardNames=new Map((awardSeasons||[]).map(a=>[a.id,a.name]));
+ const seasonAwardMarkup=(seasonAwards||[]).map(a=>'<span class="seasonChampionBadge">🏆 '+escapeHtml(awardNames.get(a.season_id)||'시즌 우승')+' 챔피언</span>').join('');
  const got=new Set((earned||[]).map(x=>x.achievement_code)),r=fusionProfile?.rating??1000,tier=fusionTier(r);const unlockedPieces=[...new Set((fusionProfile?.king_capture_pieces||[]).filter(t=>GLYPH[t]))];const avatar=fusionProfile?.profile_avatar_piece||'P';
  const opponentIds=[...new Set((matches||[]).map(m=>m.white_id===uid?m.black_id:m.white_id).filter(Boolean))];
  const {data:opponents}=opponentIds.length?await sb.from('profiles').select('id,username').in('id',opponentIds):{data:[]};
  const opponentNames=new Map((opponents||[]).map(p=>[p.id,p.username]));
  const history=error?'<p class="note">전투 기록을 불러오지 못했습니다.</p>':(matches||[]).length?(matches||[]).map(m=>{
   const white=m.white_id===uid,win=(white&&m.result==='white_win')||(!white&&m.result==='black_win'),draw=m.result==='draw',delta=white?m.white_rating_change:m.black_rating_change,opponent=white?m.black_id:m.white_id;
-  return '<div class="specialRow"><div><b>'+(win?'🏆 승리':draw?'🤝 무승부':'패배')+'</b><div class="note">'+new Date(m.played_at).toLocaleString('ko-KR')+' · 상대 '+escapeHtml(opponentNames.get(opponent)||'상대 플레이어')+'</div></div><b style="color:'+(delta>0?'#16a34a':delta<0?'#dc5555':'inherit')+'">'+(delta>0?'+':'')+(delta??0)+' Elo</b></div>';
+  return '<div class="specialRow"><div><b>'+(win?'🏆 승리':draw?'🤝 무승부':'패배')+'</b><div class="note">'+new Date(m.played_at).toLocaleString('ko-KR')+' · 상대 '+escapeHtml(opponentNames.get(opponent)||'상대 플레이어')+'</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end"><b style="color:'+(delta>0?'#16a34a':delta<0?'#dc5555':'inherit')+'">'+(delta>0?'+':'')+(delta??0)+' Elo</b><button class="btn small" data-replay="'+escapeHtml(m.id)+'">▶ 리플레이</button></div></div>';
  }).join(''):'<p class="note">아직 기록된 온라인 대국이 없습니다.</p>';
  const achievements=fusionAchievementCatalog.map(a=>'<div class="specialRow"><span>'+(got.has(a[0])?'🏅':'🔒')+' '+escapeHtml(a[1])+'<small class="note" style="display:block">'+escapeHtml(a[2]||'')+'</small></span><b>'+(got.has(a[0])?'획득':'미획득')+'</b></div>').join('');
- $('profileContent').innerHTML='<section class="panel stack"><div style="display:flex;align-items:center;gap:12px"><div class="chatAvatarWrap" style="min-width:64px">'+chatTierOrnamentMarkup(tier)+'<div class="chatAvatar" id="profileAvatarPreview" data-tier="'+tier+'" title="'+fusionTierLabel(tier)+' · '+r+' Elo" style="width:54px;height:54px;font-size:24px">'+escapeHtml(GLYPH[avatar]||GLYPH.P)+'</div></div><div><h2 style="margin:0">'+escapeHtml(fusionProfile?.username||'플레이어')+'</h2><div class="note">Fusion Chess 플레이어 프로필</div><label class="note" for="profileAvatarSelect">프로필 기물 바꾸기</label><select id="profileAvatarSelect" class="field" style="display:block;margin-top:4px"><option value="P">♙ 폰 (기본)</option>'+unlockedPieces.map(t=>'<option value="'+escapeHtml(t)+'" '+(avatar===t?'selected':'')+'>'+escapeHtml(GLYPH[t]+' '+(LABEL[t]||t))+'</option>').join('')+'</select><small class="note">킹을 잡아 승리한 기물만 선택할 수 있어요.</small></div></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class="specialRow"><span>Elo</span><b>'+r+' · '+fusionTierLabel(fusionTier(r))+'</b></div><div class="specialRow"><span>최고 Elo</span><b>'+(fusionProfile?.peak_rating||1000)+'</b></div><div class="specialRow"><span>승 / 패 / 무</span><b>'+(fusionProfile?.wins||0)+' / '+(fusionProfile?.losses||0)+' / '+(fusionProfile?.draws||0)+'</b></div><div class="specialRow"><span>총 대국</span><b>'+(fusionProfile?.games_played||0)+'</b></div></div></section><section class="panel stack"><h3>⚔️ 전투 기록</h3><div class="specialList">'+history+'</div><p class="note">최근 온라인 대국 최대 30개를 표시합니다.</p></section><section class="panel stack"><h3>🏅 업적 ('+got.size+'/'+fusionAchievementCatalog.length+')</h3><div class="specialList">'+achievements+'</div></section>';
+ $('profileContent').innerHTML='<section class="panel stack"><div style="display:flex;align-items:center;gap:12px"><div class="chatAvatarWrap" style="min-width:64px">'+chatTierOrnamentMarkup(tier)+'<div class="chatAvatar" id="profileAvatarPreview" data-tier="'+tier+'" title="'+fusionTierLabel(tier)+' · '+r+' Elo" style="width:54px;height:54px;font-size:24px">'+escapeHtml(GLYPH[avatar]||GLYPH.P)+'</div></div><div><h2 style="margin:0">'+escapeHtml(fusionProfile?.username||'플레이어')+'</h2><div class="note">Fusion Chess 플레이어 프로필</div>'+seasonAwardMarkup+'<label class="note" for="profileAvatarSelect">프로필 기물 바꾸기</label><select id="profileAvatarSelect" class="field" style="display:block;margin-top:4px"><option value="P">♙ 폰 (기본)</option>'+unlockedPieces.map(t=>'<option value="'+escapeHtml(t)+'" '+(avatar===t?'selected':'')+'>'+escapeHtml(GLYPH[t]+' '+(LABEL[t]||t))+'</option>').join('')+'</select><small class="note">킹을 잡아 승리한 기물만 선택할 수 있어요.</small></div></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class="specialRow"><span>Elo</span><b>'+r+' · '+fusionTierLabel(fusionTier(r))+'</b></div><div class="specialRow"><span>최고 Elo</span><b>'+(fusionProfile?.peak_rating||1000)+'</b></div><div class="specialRow"><span>승 / 패 / 무</span><b>'+(fusionProfile?.wins||0)+' / '+(fusionProfile?.losses||0)+' / '+(fusionProfile?.draws||0)+'</b></div><div class="specialRow"><span>총 대국</span><b>'+(fusionProfile?.games_played||0)+'</b></div></div></section><section class="panel stack"><h3>⚔️ 전투 기록</h3><div class="specialList">'+history+'</div><p class="note">최근 온라인 대국 최대 30개를 표시합니다.</p></section><section class="panel stack"><h3>🏅 업적 ('+got.size+'/'+fusionAchievementCatalog.length+')</h3><div class="specialList">'+achievements+'</div></section>';
+ document.querySelectorAll('[data-replay]').forEach(button=>button.addEventListener('click',()=>openMatchReplay(button.dataset.replay)));
  $('profileAvatarSelect').onchange=async()=>{const value=$('profileAvatarSelect').value;if(value!=='P'&&!unlockedPieces.includes(value))return;const {error:avatarError}=await sb.from('profiles').update({profile_avatar_piece:value}).eq('id',uid);if(avatarError){toast('프로필 변경 실패: '+avatarError.message);return;}if(fusionProfile)fusionProfile.profile_avatar_piece=value;$('profileAvatarPreview').textContent=GLYPH[value]||GLYPH.P;toast('프로필 기물을 변경했어.');};
 }
 async function refreshFusionAccount(){
@@ -109,17 +242,36 @@ async function refreshFusionAccount(){
 }
 async function maybeConfirmFusionMatch(){
  if(!G||!G.winner||!G.matchId||!G.authPlayers||!fusionUser||!['online-host','online-guest'].includes(mode))return;
- const own=G.authPlayers[mySide],whiteId=G.authPlayers.w,blackId=G.authPlayers.b;
- if(!own||own!==fusionUser.id||!whiteId||!blackId||whiteId===blackId||submittedFusionMatches.has(G.matchId)||!isEligibleRatedMatch(G))return;
+ const matchId=G.matchId,own=G.authPlayers[mySide],whiteId=G.authPlayers.w,blackId=G.authPlayers.b;
+ if(!own||own!==fusionUser.id||!whiteId||!blackId||whiteId===blackId||submittedFusionMatches.has(matchId)||confirmRetryTimers.has(matchId)||!isEligibleRatedMatch(G))return;
  const result=G.winner.startsWith('백 승리')?'white_win':G.winner.startsWith('흑 승리')?'black_win':null;
  if(!result)return;
- submittedFusionMatches.add(G.matchId);
- const evidence=G.achievementEvidence?.side===mySide?G.achievementEvidence:null;const capturePiece=G.kingCapture?.side===mySide?G.kingCapture.pieceType:null;const {data,error}=await sb.functions.invoke('confirm-fusion-match',{body:{matchId:G.matchId,whiteId,blackId,result,evidence}});
- if(error){submittedFusionMatches.delete(G.matchId);toast('경기 확인 실패: '+error.message);return;}
- if(capturePiece){const {data:profileRow}=await sb.from('profiles').select('king_capture_pieces').eq('id',fusionUser.id).maybeSingle();const pieces=[...new Set([...(profileRow?.king_capture_pieces||[]),capturePiece])];const {error:saveError}=await sb.from('profiles').update({king_capture_pieces:pieces}).eq('id',fusionUser.id);if(!saveError&&fusionProfile)fusionProfile.king_capture_pieces=pieces;}
- if(data?.status==='waiting_for_opponent')toast('경기 결과 전송 완료. 상대 확인 대기 중.');
- else if(data?.status==='recorded'){await refreshFusionAccount();toast('경기 확정! 백 '+data.white_change+' / 흑 '+data.black_change+' Elo');}
- else if(data?.status==='already_recorded'){await refreshFusionAccount();toast('이미 반영된 경기야.');}
+ const playerId=fusionUser.id,oldRating=Number(fusionProfile?.rating??1000);
+ if(!matchRatingBefore.has(matchId))matchRatingBefore.set(matchId,oldRating);
+ submittedFusionMatches.add(matchId);
+ const evidence=G.achievementEvidence?.side===mySide?G.achievementEvidence:null;
+ const capturePiece=G.kingCapture?.side===mySide?G.kingCapture.pieceType:null;
+ const replayData=buildMatchReplayData(G);
+ const {data,error}=await sb.functions.invoke('confirm-fusion-match',{body:{matchId,whiteId,blackId,result,evidence,replayData}});
+ if(error){submittedFusionMatches.delete(matchId);toast('경기 확인 실패: '+error.message);return;}
+ if(capturePiece){const {data:profileRow}=await sb.from('profiles').select('king_capture_pieces').eq('id',playerId).maybeSingle();const pieces=[...new Set([...(profileRow?.king_capture_pieces||[]),capturePiece])];const {error:saveError}=await sb.from('profiles').update({king_capture_pieces:pieces}).eq('id',playerId);if(!saveError&&fusionProfile)fusionProfile.king_capture_pieces=pieces;}
+ if(data?.status==='waiting_for_opponent'){
+  submittedFusionMatches.delete(matchId);
+  toast('경기 결과 전송 완료. 상대 확인 대기 중.');
+  const timer=setTimeout(()=>{confirmRetryTimers.delete(matchId);if(G?.matchId===matchId&&G?.winner)maybeConfirmFusionMatch();},5000);
+  confirmRetryTimers.set(matchId,timer);
+  return;
+ }
+ if(data?.status==='recorded'||data?.status==='already_recorded'){
+  const before=matchRatingBefore.get(matchId)??oldRating;
+  const pending=confirmRetryTimers.get(matchId);if(pending)clearTimeout(pending);confirmRetryTimers.delete(matchId);
+  await refreshFusionAccount();
+  const after=Number(fusionProfile?.rating??before);
+  if(playerId===fusionUser?.id)showRankPromotion(before,after);
+  if(data?.status==='recorded')toast('경기 확정! 백 '+data.white_change+' / 흑 '+data.black_change+' Elo');
+  else toast('이미 반영된 경기야. 리플레이도 저장했어.');
+  matchRatingBefore.delete(matchId);
+ }
 }
 function fusionLoginEmail(loginId){return loginId.trim().toLowerCase()+'@users.fusionchess.invalid';}
 function bindFusionAccount(){
@@ -165,7 +317,7 @@ function initialGame(name='연습 대국',white='백',black='흑'){
  whiteBack.forEach((t,x)=>b[11][x+2]=piece(t,'w'));
  blackBack.forEach((t,x)=>b[2][x+2]=piece(t,'b'));
  for(let x=0;x<10;x++){b[10][x+2]=piece('P','w');b[3][x+2]=piece('P','b');}
- return {board:b,turn:'w',ply:{w:0,b:0},tkMasters:{w:1,b:1},winner:null,log:[],ep:null,lastMove:null,chainMove:null,genghis:{w:false,b:false},portals:[],mines:[],portalCount:{w:0,b:0},mineCount:{w:0,b:0},players:{w:white,b:black},name,turnMoveDone:false,bonusMove:null,gmState:{w:{ammo:0,reloadStreak:0,cooldownUntil:0},b:{ammo:0,reloadStreak:0,cooldownUntil:0}},history:[]};
+ return {board:b,turn:'w',ply:{w:0,b:0},tkMasters:{w:1,b:1},winner:null,log:[],ep:null,lastMove:null,chainMove:null,genghis:{w:false,b:false},portals:[],mines:[],portalCount:{w:0,b:0},mineCount:{w:0,b:0},players:{w:white,b:black},name,turnMoveDone:false,bonusMove:null,gmState:{w:{ammo:0,reloadStreak:0,cooldownUntil:0},b:{ammo:0,reloadStreak:0,cooldownUntil:0}},history:[],replayInitial:clone({board:b,turn:'w',lastMove:null,portals:[],mines:[],ply:{w:0,b:0},log:[]})};
 }
 function squareName(x,y){return FILES[x]+(14-y);}
 function inBounds(x,y){return x>=0&&x<14&&y>=0&&y<14;}
@@ -581,6 +733,7 @@ function renderLobby(){
  <section class="panel stack"><div><h2>현재 열린 방</h2><p class="note">온라인 방은 실시간으로 표시됩니다.</p></div><div class="roomList" id="liveRoomList"><p class="note">방 목록 불러오는 중…</p></div><div class="divider"></div><div><h2>최근 만든 방 코드</h2><p class="note">이 기기에 저장된 코드 기록입니다. 방이 현재 열려 있는지는 코드로 접속해 확인하세요.</p></div><div class="roomList">${saved||'<p class="note">아직 만든 방이 없습니다.</p>'}</div><div class="divider"></div><div class="hint">방을 만든 사람이 브라우저를 닫거나 방 삭제를 누르면 방이 종료됩니다. 참가하려면 6자리 코드나 초대 링크를 사용하세요.</div><p class="note">실시간 목록은 최근 75초 안에 접속 상태를 갱신한 방만 표시합니다.</p></section></div>`);
  bindFusionAccount();
  $('openFusionProfile')?.addEventListener('click',openFusionProfile);
+ $('openFusionSeason')?.addEventListener('click',openFusionSeasonLeaderboard);
  $('createRoom').onclick=createOnlineRoom;$('joinRoom').onclick=()=>joinOnlineRoom($('joinCode').value.trim().toUpperCase());$('localGame').onclick=()=>{G=initialGame('연습 대국','백','흑');G.ratedEligible=false;G.authPlayers=null;mode='local';mySide=null;isHost=false;renderGame();};
  refreshRoomDirectory();document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy));document.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{roomsLocal.splice(+b.dataset.forget,1);saveRooms();renderLobby();});
 }

@@ -1165,7 +1165,7 @@ async function refreshRoomDirectory(){
  if(requestId!==roomDirectoryRefreshId||!box.isConnected)return;
  if(error){box.innerHTML='<p class="note">실시간 방 목록을 불러오지 못했습니다.</p>';return;}
  const rows=data||[];
- box.innerHTML=rows.length?rows.map(r=>'<div class="roomItem"><div class="roomInfo"><div class="roomName">'+escapeHtml(r.room_name)+'</div><div class="roomMeta">방장 '+escapeHtml(r.host_name)+' · '+(r.host_side==='w'?'백':'흑')+' · 코드 <b>'+escapeHtml(r.room_code)+'</b></div></div><button class="btn small primary" data-livejoin="'+escapeHtml(r.room_code)+'">참가</button></div>').join(''):'<p class="note">현재 열려 있는 방이 없습니다. 방을 만들면 여기에 표시됩니다.</p>';
+ box.innerHTML=rows.length?rows.map(r=>'<div class="roomItem"><div class="roomInfo"><div class="roomName">'+escapeHtml(r.room_name)+'</div><div class="roomMeta">방장 '+escapeHtml(r.host_name)+' · '+(r.host_side==='r'?'적':r.host_side==='w'?'백':'흑')+' · 코드 <b>'+escapeHtml(r.room_code)+'</b></div></div><button class="btn small primary" data-livejoin="'+escapeHtml(r.room_code)+'">참가</button></div>').join(''):'<p class="note">현재 열려 있는 방이 없습니다. 방을 만들면 여기에 표시됩니다.</p>';
  box.querySelectorAll('[data-livejoin]').forEach(button=>button.onclick=()=>joinOnlineRoom(button.dataset.livejoin));
 }
 function startRoomDirectory(){
@@ -2384,7 +2384,7 @@ function threeClick(x,y){
  if(threePlayerSelected&&move){
   const from={...threePlayerSelected},to={x,y};
   threePlayerSelected=null;threePlayerTargets=[];
-  if(mode==='online-guest'){if(guestConn?.open)guestConn.send({type:'threeAction',from,to});else toast('방 연결이 끊겼습니다.');return;}
+  if(mode==='online-guest'){if(guestConn?.open)guestConn.send({type:'threeAction',from,to});else toast('방 연결이 끊겼습니다.');renderThreePlayerGame();return;}
   if(applyThreeMove(from,to,online?mySide:g.turn)){if(online)broadcastState();else renderThreePlayerGame();}else renderThreePlayerGame();
   return;
  }

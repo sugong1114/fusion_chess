@@ -1487,7 +1487,7 @@ function createOnlineRoom(){
    didInit=true;
    clearRoomTimer();hostCreatePending=false;
    if(roomVariant==='three'){
-    G=null;threePlayerGame=setupThreePlayerBoard();threePlayerGame.players[hostSide]=nm;threePlayerGame.roomVariant='three';
+    G=null;threePlayerGame=setupThreePlayerBoard();threePlayerGame.players={w:'대기 중',b:'대기 중',r:'대기 중'};threePlayerGame.players[hostSide]=nm;threePlayerGame.roomVariant='three';
    }else{
     threePlayerGame=null;G=initialGame(roomName,hostSide==='w'?nm:'대기 중',hostSide==='b'?nm:'대기 중');
     if(roomVariant==='random')G.randomRules={active:[],moves:0,nextAt:3};

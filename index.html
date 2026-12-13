@@ -213,8 +213,8 @@
 .dailyPuzzleCard{border:1px solid #d8c27b;background:linear-gradient(125deg,#fffaf0,#f6f8fb);border-radius:10px;padding:13px;display:grid;gap:8px}
 .dailyPuzzleHeader{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .dailyPuzzleReward{font-size:12px;font-weight:850;color:#8a6412;background:#fff1c4;border:1px solid #e7d18c;padding:4px 8px;border-radius:99px}
-.threeBoard{width:100%;max-width:720px;aspect-ratio:1.08;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));border:3px solid #344553;border-radius:8px;overflow:hidden;background:#fff;touch-action:manipulation;margin:auto;box-shadow:0 8px 24px #17232e18}
-.threeCell{position:relative;display:grid;place-items:center;border:1px solid #52616d55;border-radius:0;padding:0;min-width:0;min-height:0;font-size:clamp(10px,4.4cqw,34px);line-height:1;aspect-ratio:1;cursor:pointer;transition:filter .08s}.threeCell:active{filter:brightness(.88)}
+.threeBoard{width:100%;max-width:720px;aspect-ratio:1.08;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));border:0;border-radius:0;overflow:hidden;background:transparent;touch-action:manipulation;margin:auto;filter:drop-shadow(0 7px 12px #17232e28);clip-path:polygon(33.333% 0,66.667% 0,91.667% 25%,91.667% 75%,66.667% 100%,33.333% 100%,8.333% 75%,8.333% 25%)}
+.threeCell{position:relative;display:grid;place-items:center;border:0;border-radius:0;padding:0;min-width:0;min-height:0;font-size:clamp(10px,4.4cqw,34px);line-height:1;aspect-ratio:auto;cursor:pointer;transition:filter .08s;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);box-shadow:inset 0 0 0 1px #52616d66}.threeCell:active{filter:brightness(.88)}
 .threeCell.zone-w.light{background:#f0e3d0}.threeCell.zone-w.dark{background:#d1b99c}
 .threeCell.zone-b.light{background:#dfe8f0}.threeCell.zone-b.dark{background:#9eb6cb}
 .threeCell.zone-r.light{background:#f4dede}.threeCell.zone-r.dark{background:#d5a6a6}
@@ -747,7 +747,7 @@ function addNextRandomRule(g,moverSide){
  g.randomRules.active=active;
  g.log.push({side:moverSide,text:'랜덤 룰 추가 · '+rule.name+' — '+rule.desc});
 }
-let game=null,mode='lobby',selected=null,targets=[],fusionDraft=null,exchangeDraft=false,placementChoices=null,pendingPromotion=null,lastMove=null,gmAim=null,peer=null,hostPeer=null,guestPeer=null,guestConn=null,hostConns=new Set(),hostSeatConnections=new Map(),guestAttemptId=0,hostAttemptId=0,guestJoinPending=false,hostCreatePending=false,roomDirectoryRefreshId=0,mySide=null,hostSide=null,roomCode='',roomName='',isHost=false,roomsLocal=[],chatMessages=[],chatBubbleTimers=new Map(),chatBubblesEnabled=true;
+let game=null,mode='lobby',selected=null,targets=[],fusionDraft=null,exchangeDraft=false,placementChoices=null,pendingPromotion=null,lastMove=null,gmAim=null,peer=null,hostPeer=null,guestPeer=null,guestConn=null,hostConns=new Set(),hostSeatConnections=new Map(),guestAttemptId=0,hostAttemptId=0,guestJoinPending=false,hostCreatePending=false,roomDirectoryRefreshId=0,mySide=null,hostSide=null,roomCode='',roomName='',roomVariant='fusion',isHost=false,roomsLocal=[],chatMessages=[],chatBubbleTimers=new Map(),chatBubblesEnabled=true;
 const clone=x=>JSON.parse(JSON.stringify(x));
 let pieceSequence=0;
 function piece(type,side){return {pieceId:'pc'+(++pieceSequence),type,side,moveCount:0,stunUntil:0,armed:0,shadowActive:false,shadowEnteredPly:-1,prophecy:0,absorbedCH:false,absorbedTypes:[],guardianAt:null,bigHits:0,bigParts:null};}
@@ -1210,7 +1210,7 @@ function nick(){
  try{localStorage.setItem('fusionGuestNick',generated);}catch{}
  return generated;
 }
-function homeLobby(){mode='lobby';puzzleSession=null;puzzleBuilder=null;threePlayerGame=null;threePlayerSelected=null;threePlayerTargets=[];selected=null;targets=[];fusionDraft=null;placementChoices=null;pendingPromotion=null;gmAim=null;chatMessages=[];setStatus('로비');renderLobby();}
+function homeLobby(){mode='lobby';roomVariant='fusion';puzzleSession=null;puzzleBuilder=null;threePlayerGame=null;threePlayerSelected=null;threePlayerTargets=[];selected=null;targets=[];fusionDraft=null;placementChoices=null;pendingPromotion=null;gmAim=null;chatMessages=[];setStatus('로비');renderLobby();}
 const LAB_PIECE_TYPES=[...new Set([...Object.keys(RECIPES).filter(t=>t!=='ANARCHY'), 'TGS','TGT','TGW','KAN','JING','POPE','gm'])];
 function fusionLabPieceOptions(){
  return LAB_PIECE_TYPES.map(t=>'<option value="'+escapeHtml(t)+'">'+escapeHtml(LABEL[t]||t)+' · '+(Number.isFinite(VALUE[t])?VALUE[t]+'점':'특수')+'</option>').join('');
@@ -1419,10 +1419,16 @@ function runFusionAI(){
  if(moved.ok&&!G.winner&&G.turnMoveDone)applyAction(G,{type:'endTurn'},'b');
  aiBusy=false;renderGame();
 }
+function updateRoomSideOptions(){
+ const type=$('newRoomType')?.value||'fusion',select=$('newRoomSide'),label=$('newRoomSideLabel');if(!select)return;
+ const value=select.value,options=type==='three'?[['w','백 진영'],['b','흑 진영'],['r','적 진영'],['random','랜덤']]:[['w',type==='team'?'백팀':'백'],['b',type==='team'?'흑팀':'흑'],['random','랜덤']];
+ select.innerHTML=options.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('');select.value=options.some(o=>o[0]===value)?value:'w';
+ if(label)label.firstChild.textContent=type==='three'?'내 진영':type==='team'?'내 팀':'내 색상';
+}
 function renderLobby(){
  startRoomDirectory();
  const saved=roomsLocal.map((r,i)=>`<div class="roomItem"><div class="roomInfo"><div class="roomName">${escapeHtml(r.name)}</div><div class="roomMeta">방 코드 <b>${escapeHtml(r.code)}</b> · 내가 만든 방</div></div><button class="btn small" data-copy="${r.code}">코드 복사</button><button class="btn small danger" data-forget="${i}">기록 삭제</button></div>`).join('');
- setScreen(`${accountPanelMarkup()}<div class="lobby"><section class="panel stack"><div><h2>새 온라인 방</h2><p class="note">방을 만든 사람의 브라우저가 열려 있는 동안 대국이 유지됩니다.</p></div><label class="field">방 이름<input id="newRoomName" maxlength="28" placeholder="예: 체스부 친선전"></label><label class="field">내 색상<select id="newRoomSide"><option value="w">백</option><option value="b">흑</option><option value="random">랜덤</option></select></label><button class="btn primary" id="createRoom">방 만들기</button><div class="divider"></div><h2>방 코드로 참가</h2><label class="field">초대 코드<input class="codeInput" id="joinCode" maxlength="6" placeholder="예: A8K2QZ" autocomplete="off"></label><button class="btn" id="joinRoom">참가하기</button><p class="note">초대 링크를 받았다면 링크를 열어도 자동으로 참가를 시도합니다.</p><div class="divider"></div><button class="btn" id="localGame">한 기기에서 두기</button><button class="btn" id="fusionLabOpen">🧪 합체 연구소 · 원하는 기물 설치</button><button class="btn" id="aiGameOpen">🤖 AI와 대전</button><button class="btn" id="randomRuleGameOpen">🎲 랜덤 룰 대전</button><button class="btn" id="pieceEncyclopediaOpen">📚 기물 도감 · 행마 미리보기</button><button class="btn" id="puzzleCenterOpen">🧩 합체 체스 퍼즐</button><button class="btn" id="puzzleMakerOpen">🛠️ 퍼즐 만들기</button><button class="btn" id="teamModeOpen">🤝 2대2 팀전 · 한 기기</button><button class="btn" id="threePlayerModeOpen">🔺 3인 체스 · 96칸 육각판</button><button class="btn" id="friendsOpenLobby" ${fusionUser?'':'disabled'}>👥 친구</button></section>
+ setScreen(`${accountPanelMarkup()}<div class="lobby"><section class="panel stack"><div><h2>새 온라인 방</h2><p class="note">방을 만든 사람의 브라우저가 열려 있는 동안 대국이 유지됩니다.</p></div><label class="field">체스 유형<select id="newRoomType"><option value="fusion">합체 체스</option><option value="random">랜덤 룰 체스</option><option value="team">2대2 팀전</option><option value="three">3인 체스 · 변형 사각판</option></select></label><label class="field">방 이름<input id="newRoomName" maxlength="28" placeholder="예: 체스부 친선전"></label><label class="field" id="newRoomSideLabel">내 진영<select id="newRoomSide"><option value="w">백</option><option value="b">흑</option><option value="random">랜덤</option></select></label><button class="btn primary" id="createRoom">방 만들기</button><div class="divider"></div><h2>방 코드로 참가</h2><label class="field">초대 코드<input class="codeInput" id="joinCode" maxlength="6" placeholder="예: A8K2QZ" autocomplete="off"></label><button class="btn" id="joinRoom">참가하기</button><p class="note">초대 링크를 받았다면 링크를 열어도 자동으로 참가를 시도합니다.</p><div class="divider"></div><button class="btn" id="localGame">한 기기에서 두기</button><button class="btn" id="fusionLabOpen">🧪 합체 연구소 · 원하는 기물 설치</button><button class="btn" id="aiGameOpen">🤖 AI와 대전</button><button class="btn" id="randomRuleGameOpen">🎲 랜덤 룰 대전</button><button class="btn" id="pieceEncyclopediaOpen">📚 기물 도감 · 행마 미리보기</button><button class="btn" id="puzzleCenterOpen">🧩 합체 체스 퍼즐</button><button class="btn" id="puzzleMakerOpen">🛠️ 퍼즐 만들기</button><button class="btn" id="teamModeOpen">🤝 2대2 팀전 · 한 기기</button><button class="btn" id="threePlayerModeOpen">🔺 3인 체스 · 96칸 육각판</button><button class="btn" id="friendsOpenLobby" ${fusionUser?'':'disabled'}>👥 친구</button></section>
  <section class="panel stack"><div><h2>현재 열린 방</h2><p class="note">온라인 방은 실시간으로 표시됩니다.</p></div><div class="roomList" id="liveRoomList"><p class="note">방 목록 불러오는 중…</p></div><div class="divider"></div><div><h2>최근 만든 방 코드</h2><p class="note">이 기기에 저장된 코드 기록입니다. 방이 현재 열려 있는지는 코드로 접속해 확인하세요.</p></div><div class="roomList">${saved||'<p class="note">아직 만든 방이 없습니다.</p>'}</div><div class="divider"></div><div class="hint">방을 만든 사람이 브라우저를 닫거나 방 삭제를 누르면 방이 종료됩니다. 참가하려면 6자리 코드나 초대 링크를 사용하세요.</div><p class="note">실시간 목록은 최근 75초 안에 접속 상태를 갱신한 방만 표시합니다.</p></section></div>`);
  bindFusionAccount();
  $('openFusionProfile')?.addEventListener('click',openFusionProfile);
@@ -1430,7 +1436,7 @@ function renderLobby(){
  $('openFusionSeason')?.addEventListener('click',openFusionSeasonLeaderboard);
  $('openFusionQuests')?.addEventListener('click',openFusionQuestCenter);
  $('openFusionXpShop')?.addEventListener('click',openFusionXpShop);
- $('createRoom').onclick=createOnlineRoom;$('joinRoom').onclick=()=>joinOnlineRoom($('joinCode').value.trim().toUpperCase());$('localGame').onclick=()=>{G=initialGame('연습 대국','백','흑');G.ratedEligible=false;G.authPlayers=null;mode='local';mySide=null;isHost=false;renderGame();};
+ $('newRoomType').onchange=updateRoomSideOptions;updateRoomSideOptions();$('createRoom').onclick=createOnlineRoom;$('joinRoom').onclick=()=>joinOnlineRoom($('joinCode').value.trim().toUpperCase());$('localGame').onclick=()=>{G=initialGame('연습 대국','백','흑');G.ratedEligible=false;G.authPlayers=null;mode='local';mySide=null;isHost=false;renderGame();};
  $('fusionLabOpen').onclick=openFusionLab;$('aiGameOpen').onclick=startAIGame;$('randomRuleGameOpen').onclick=startRandomRuleGame;$('friendsOpenLobby').onclick=openFusionFriends;$('pieceEncyclopediaOpen').onclick=openPieceEncyclopedia;$('puzzleCenterOpen').onclick=openPuzzleCenter;$('puzzleMakerOpen').onclick=openPuzzleMaker;$('teamModeOpen').onclick=startTeamMode;$('threePlayerModeOpen').onclick=startThreePlayerGame;
  refreshRoomDirectory();document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy));document.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{roomsLocal.splice(+b.dataset.forget,1);saveRooms();renderLobby();});
 }
@@ -1446,9 +1452,10 @@ function createOnlineRoom(){
  const button=$('createRoom');if(button)button.disabled=true;
  hostCreatePending=true;const sessionId=++hostAttemptId;
  chatMessages=[];hostConns.clear();hostSeatConnections.clear();
+ roomVariant=$('newRoomType')?.value||'fusion';
  const sideVal=$('newRoomSide').value;
- hostSide=sideVal==='random'?(Math.random()<.5?'w':'b'):sideVal;
- mySide=hostSide;isHost=true;roomName=$('newRoomName').value.trim()||'새 대국';
+ hostSide=sideVal==='random'?(roomVariant==='three'?THREE_ORDER[Math.floor(Math.random()*3)]:(Math.random()<.5?'w':'b')):sideVal;
+ mySide=hostSide;isHost=true;const enteredRoomName=$('newRoomName').value.trim()||'새 대국';roomName=({random:'[랜덤 룰] ',team:'[2대2 팀전] ',three:'[3인 체스] '})[roomVariant]+enteredRoomName;
  const nm=(fusionProfile?.username||fusionUser?.user_metadata?.username||nick()).slice(0,16);
  setStatus('방 만드는 중…');
  const attempt=(tries=0)=>{
@@ -1479,10 +1486,16 @@ function createOnlineRoom(){
    if(didInit){setStatus('방 생성됨','ok');return;}
    didInit=true;
    clearRoomTimer();hostCreatePending=false;
-   G=initialGame(roomName,hostSide==='w'?nm:'대기 중',hostSide==='b'?nm:'대기 중');
-   G.matchId=crypto.randomUUID();
-   G.authPlayers={w:hostSide==='w'?(fusionUser?.id||null):null,b:hostSide==='b'?(fusionUser?.id||null):null};
-   G.ratedEligible=false;G.hostSide=hostSide;G.hostName=nm;mode='online-host';
+   if(roomVariant==='three'){
+    G=null;threePlayerGame=setupThreePlayerBoard();threePlayerGame.players[hostSide]=nm;threePlayerGame.roomVariant='three';
+   }else{
+    threePlayerGame=null;G=initialGame(roomName,hostSide==='w'?nm:'대기 중',hostSide==='b'?nm:'대기 중');
+    if(roomVariant==='random')G.randomRules={active:[],moves:0,nextAt:3};
+    if(roomVariant==='team')G.teamPlayers={w:['백팀 A','백팀 B'],b:['흑팀 A','흑팀 B']};
+    G.matchId=crypto.randomUUID();G.authPlayers={w:hostSide==='w'?(fusionUser?.id||null):null,b:hostSide==='b'?(fusionUser?.id||null):null};
+    G.ratedEligible=false;G.hostSide=hostSide;G.hostName=nm;
+   }
+   mode='online-host';
    stopRoomDirectory();startRoomHeartbeat();
    roomsLocal.unshift({name:roomName,code:roomCode,created:Date.now()});roomsLocal=roomsLocal.slice(0,12);saveRooms();
    location.hash='room='+roomCode;renderGame();setStatus('방 생성됨','ok');
@@ -1512,22 +1525,26 @@ function acceptGuest(conn,hostSessionId=hostAttemptId){
    conn._userId=typeof msg.userId==='string'?msg.userId:null;
    let side=null;
    if(conn._userId){
-    for(const candidate of ['w','b']){
+    for(const candidate of (roomVariant==='three'?THREE_ORDER:['w','b'])){
      const active=hostSeatConnections.get(candidate);
      if(active&&active!==conn&&active._userId===conn._userId){side=candidate;break;}
     }
    }
-   if(!side)side=G.players.w==='대기 중'?'w':G.players.b==='대기 중'?'b':'spectator';
+   if(!side){
+    if(roomVariant==='three')side=THREE_ORDER.find(s=>s!==hostSide&&threePlayerGame.players[s]==='대기 중')||'spectator';
+    else side=G.players.w==='대기 중'?'w':G.players.b==='대기 중'?'b':'spectator';
+   }
    if(side!=='spectator'){
-    const previous=hostSeatConnections.get(side);
-    hostSeatConnections.set(side,conn);
+    const previous=hostSeatConnections.get(side);hostSeatConnections.set(side,conn);
     if(previous&&previous!==conn){previous._replaced=true;try{previous.close();}catch{}}
-    G.players[side]=conn._nick;conn._side=side;
-    G.authPlayers=G.authPlayers||{w:null,b:null};G.authPlayers[side]=conn._userId;
-    lockRatedMatchIdentity(G);
+    if(roomVariant==='three')threePlayerGame.players[side]=conn._nick;
+    else{G.players[side]=conn._nick;G.authPlayers=G.authPlayers||{w:null,b:null};G.authPlayers[side]=conn._userId;lockRatedMatchIdentity(G);}
+    conn._side=side;
    }else conn._side='spectator';
-   conn.send({type:'welcome',side,roomCode,state:G,chat:chatMessages.slice(-50)});
+   conn.send({type:'welcome',side,roomCode,roomVariant,state:roomVariant==='three'?serializeThreeGame(threePlayerGame):G,chat:chatMessages.slice(-50)});
    broadcastState();
+  }else if(msg.type==='threeAction'&&roomVariant==='three'&&conn._side&&conn._side!=='spectator'){
+   if(applyThreeMove(msg.from,msg.to,conn._side))broadcastState();else conn.send({type:'error',message:'그 수는 둘 수 없습니다.'});
   }else if(msg.type==='rematch'&&conn._side&&conn._side!=='spectator'){markRematchRequest(conn._side);}else if(msg.type==='action'&&conn._side&&conn._side!=='spectator'){
    const result=applyAction(G,msg.action,conn._side);
    if(result.ok)broadcastState();else conn.send({type:'error',message:result.why});
@@ -1541,13 +1558,19 @@ function acceptGuest(conn,hostSessionId=hostAttemptId){
  conn.on('close',()=>{
   hostConns.delete(conn);
   const side=conn._side;
-  if(side&&side!=='spectator'&&hostSeatConnections.get(side)===conn&&G&&hostSessionId===hostAttemptId){
-   hostSeatConnections.delete(side);G.players[side]='대기 중';broadcastState();
+  if(side&&side!=='spectator'&&hostSeatConnections.get(side)===conn&&hostSessionId===hostAttemptId){
+   hostSeatConnections.delete(side);
+   if(roomVariant==='three'&&threePlayerGame)threePlayerGame.players[side]='대기 중';
+   else if(G)G.players[side]='대기 중';
+   broadcastState();
   }
  });
  conn.on('error',()=>{});
 }
-function broadcastState(){lockRatedMatchIdentity(G);for(const c of hostConns)if(c.open)try{c.send({type:'state',state:G});}catch{}renderGame();}
+function broadcastState(){
+ if(roomVariant==='three'&&threePlayerGame){const state=serializeThreeGame(threePlayerGame);for(const c of hostConns)if(c.open)try{c.send({type:'threeState',state});}catch{}renderThreePlayerGame();return;}
+ lockRatedMatchIdentity(G);for(const c of hostConns)if(c.open)try{c.send({type:'state',state:G});}catch{}renderGame();
+}
 function chatTime(){return new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});}
 function showChatBubble(message){
  if(!chatBubblesEnabled||mode==='local')return;const layer=$('chatBubbleLayer');if(!layer)return;
@@ -1661,9 +1684,11 @@ function joinOnlineRoom(code){
    if(!isCurrentConn()||!msg||typeof msg!=='object')return;
    if(msg.type==='welcome'){
     if(msg.roomCode&&String(msg.roomCode).toUpperCase()!==code){failJoin('응답한 방 코드가 초대 코드와 달라 접속을 취소했습니다.');return;}
-    clearRoomTimer();guestJoinPending=false;mySide=msg.side;G=clone(msg.state);mode='online-guest';
-    location.hash='room='+code;renderGame();setStatus(mySide==='spectator'?'관전 중':'온라인 연결됨','ok');
-   }else if(msg.type==='state'){G=clone(msg.state);renderGame();}
+    clearRoomTimer();guestJoinPending=false;mySide=msg.side;roomVariant=msg.roomVariant||'fusion';mode='online-guest';
+    if(roomVariant==='three'){G=null;threePlayerGame=deserializeThreeGame(msg.state);}else{G=clone(msg.state);threePlayerGame=null;}
+    location.hash='room='+code;if(roomVariant==='three')renderThreePlayerGame();else renderGame();setStatus(mySide==='spectator'?'관전 중':'온라인 연결됨','ok');
+   }else if(msg.type==='threeState'&&roomVariant==='three'){threePlayerGame=deserializeThreeGame(msg.state);renderThreePlayerGame();}
+   else if(msg.type==='state'){G=clone(msg.state);renderGame();}
    else if(msg.type==='chat'&&msg.message){
     const m=msg.message;
     if(typeof m.text==='string'&&m.text.length<=240){
@@ -1714,7 +1739,7 @@ function leaveRoom(){
  else{closeGuest();mySide=null;mode='lobby';location.hash='';homeLobby();}
 }
 function requestAction(action){if(mode==='online-guest'){if(mySide==='spectator'){toast('관전자입니다.');return;}if(!guestConn?.open){toast('방 연결이 끊겼습니다. 로비에서 다시 참가해 주세요.');return;}guestConn.send({type:'action',action});}else{const side=mode==='online-host'?mySide:G.turn;const r=applyAction(G,action,side);if(r.ok){if(mode==='online-host')broadcastState();else renderGame();if(mode==='ai'&&action.type==='endTurn'&&G.turn==='b'&&!G.winner&&!aiMoveTimer){aiMoveTimer=setTimeout(runFusionAI,420);}}else toast(r.why||'실행할 수 없습니다.');}}
-function renderGame(){if(!G)return;maybeConfirmFusionMatch();selected=null;targets=[];gmAim=null;const host=isHost,online=mode==='online-host'||mode==='online-guest',myTurn=mode==='local'||mode==='random'||mode==='team-local'||(mode==='ai'&&G.turn==='w')||(online&&mySide&&mySide!=='spectator'&&G.turn===mySide);const status=G.winner||(mode==='team-local'?((G.turn==='w'?'백팀':'흑팀')+' 차례 · '+playerName(G.turn)):((G.turn==='w'?'백':'흑')+' 차례'));
+function renderGame(){if(roomVariant==='three'&&(mode==='online-host'||mode==='online-guest')){renderThreePlayerGame();return;}if(!G)return;maybeConfirmFusionMatch();selected=null;targets=[];gmAim=null;const host=isHost,online=mode==='online-host'||mode==='online-guest',myTurn=mode==='local'||mode==='random'||mode==='team-local'||(mode==='ai'&&G.turn==='w')||(online&&mySide&&mySide!=='spectator'&&G.turn===mySide);const status=G.winner||(mode==='team-local'?((G.turn==='w'?'백팀':'흑팀')+' 차례 · '+playerName(G.turn)):((G.turn==='w'?'백':'흑')+' 차례'));
  const modeLabel=mode==='ai'?'AI 대전':mode==='random'?'랜덤 룰 대전':mode==='team-local'?'2대2 팀전':'한 기기에서 두기';
  const randomRuleMarkup=G.randomRules?'<section class="panel stack"><div class="questCardTop"><h2 style="margin:0">🎲 적용 중인 랜덤 룰</h2><b>'+G.randomRules.active.length+'/50</b></div><p class="note">3수마다 양쪽 진영에 새 이동 선택지가 추가돼. 룰은 기존 이동을 막지 않으며, 서로 함께 적용할 수 있게 구성했어. 다음 룰까지 '+(G.randomRules.active.length>=50?'모든 룰 획득':(3-(G.randomRules.moves%3))+'수')+'</p><div class="specialList" style="max-height:210px;overflow:auto">'+(G.randomRules.active.length?G.randomRules.active.map((r,i)=>'<div class="specialRow"><span><b>'+(i+1)+'. '+escapeHtml(r.name)+'</b><small class="note" style="display:block">'+escapeHtml(r.desc)+'</small></span></div>').join(''):'<p class="note">아직 추가된 룰이 없어. 3수가 지나면 첫 룰이 추가돼.</p>')+'</div></section>':'';
 
@@ -2293,8 +2318,16 @@ function setupThreePlayerBoard(){
  return g;
 }
 function startThreePlayerGame(){
- threePlayerGame=setupThreePlayerBoard();threePlayerSelected=null;threePlayerTargets=[];
+ roomVariant='three';threePlayerGame=setupThreePlayerBoard();threePlayerSelected=null;threePlayerTargets=[];
  mode='three-local';setStatus('3인 체스');renderThreePlayerGame();
+}
+function serializeThreeGame(g){
+ if(!g)return null;
+ return {board:g.board,valid:[...g.valid],owners:[...g.owners.entries()],turn:g.turn,alive:g.alive,players:g.players,moveCount:g.moveCount,log:g.log,winner:g.winner,roomVariant:'three'};
+}
+function deserializeThreeGame(raw){
+ if(!raw||!Array.isArray(raw.board)||!Array.isArray(raw.valid))return setupThreePlayerBoard();
+ return {...raw,valid:new Set(raw.valid),owners:new Map(raw.owners||[])};
 }
 function threeSideName(side){return side==='w'?'백':side==='b'?'흑':'적';}
 function threeNextSide(side){
@@ -2314,58 +2347,48 @@ function threeLegalMoves(x,y){
  const rookDirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]];
  const bishopDirs=[[1,-1],[-1,1],[2,-1],[-2,1],[1,-2],[-1,2]];
  const knightJumps=[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2],[2,0],[-2,0],[0,2],[0,-2]];
- const add=(tx,ty)=>{
-  if(!threePlayerCellExists(g,tx,ty))return false;
-  const key=threeCellKey(tx,ty);if(seen.has(key))return false;
-  const q=g.board[ty][tx];if(q?.side===p.side)return false;
-  seen.add(key);out.push({x:tx,y:ty,capture:!!q});return !q;
- };
- const slide=(dirs,max=12,one=false)=>{
-  for(const [dx,dy] of dirs)for(let n=1;n<=max;n++){
-   const cont=add(x+dx*n,y+dy*n);if(!cont||one)break;
-  }
- };
+ const add=(tx,ty)=>{if(!threePlayerCellExists(g,tx,ty))return false;const key=threeCellKey(tx,ty);if(seen.has(key))return false;const q=g.board[ty][tx];if(q?.side===p.side)return false;seen.add(key);out.push({x:tx,y:ty,capture:!!q});return !q;};
+ const slide=(dirs,max=12,one=false)=>{for(const [dx,dy] of dirs)for(let n=1;n<=max;n++){const cont=add(x+dx*n,y+dy*n);if(!cont||one)break;}};
  if(p.type==='K')slide([...rookDirs,...bishopDirs],1,true);
- else if(p.type==='Q') {slide(rookDirs);slide(bishopDirs);}
+ else if(p.type==='Q'){slide(rookDirs);slide(bishopDirs);}
  else if(p.type==='R')slide(rookDirs);
  else if(p.type==='B')slide(bishopDirs);
  else if(p.type==='N')for(const [dx,dy] of knightJumps)add(x+dx,y+dy);
  else if(p.type==='P'){
-  const {forward,captures}=threePawnVectors(p.side),[dx,dy]=forward;
-  const tx=x+dx,ty=y+dy;
-  if(threePlayerCellExists(g,tx,ty)&&!g.board[ty][tx]){
-   out.push({x:tx,y:ty,capture:false});
-   const x2=x+2*dx,y2=y+2*dy;
-   if(p.moveCount===0&&threePlayerCellExists(g,x2,y2)&&!g.board[y2][x2])out.push({x:x2,y:y2,capture:false});
-  }
-  for(const [cx,cy] of captures){
-   const xx=x+cx,yy=y+cy,q=g.board[yy]?.[xx];
-   if(threePlayerCellExists(g,xx,yy)&&q&&q.side!==p.side)add(xx,yy);
-  }
+  const {forward,captures}=threePawnVectors(p.side),[dx,dy]=forward,tx=x+dx,ty=y+dy;
+  if(threePlayerCellExists(g,tx,ty)&&!g.board[ty][tx]){out.push({x:tx,y:ty,capture:false});const x2=x+2*dx,y2=y+2*dy;if(p.moveCount===0&&threePlayerCellExists(g,x2,y2)&&!g.board[y2][x2])out.push({x:x2,y:y2,capture:false});}
+  for(const [cx,cy] of captures){const xx=x+cx,yy=y+cy,q=g.board[yy]?.[xx];if(threePlayerCellExists(g,xx,yy)&&q&&q.side!==p.side)add(xx,yy);}
  }
  return out;
 }
+function applyThreeMove(from,to,side){
+ const g=threePlayerGame;if(!g||g.winner||!from||!to||side!==g.turn||!g.alive[side])return false;
+ const mover=g.board[from.y]?.[from.x],captured=g.board[to.y]?.[to.x];
+ if(!mover||mover.side!==side||!threeLegalMoves(from.x,from.y).some(m=>m.x===to.x&&m.y===to.y))return false;
+ g.board[from.y][from.x]=null;g.board[to.y][to.x]=mover;mover.moveCount=(mover.moveCount||0)+1;g.moveCount++;
+ if(captured?.type==='K'){
+  g.alive[captured.side]=false;
+  for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++)if(g.board[yy][xx]?.side===captured.side)g.board[yy][xx]=null;
+  g.log.push(threeSideName(captured.side)+' 왕 포획 · '+threeSideName(captured.side)+' 진영 탈락');
+ }
+ if(mover.type==='P'){const {forward}=threePawnVectors(mover.side);if(!threePlayerCellExists(g,to.x+forward[0],to.y+forward[1]))mover.type='Q';}
+ const alive=THREE_ORDER.filter(s=>g.alive[s]);if(alive.length===1)g.winner=threeSideName(alive[0])+' 플레이어 승리!';
+ g.log.push(threeSideName(mover.side)+' · '+(LABEL[mover.type]||mover.type)+' 이동');
+ g.turn=threeNextSide(side);threePlayerSelected=null;threePlayerTargets=[];return true;
+}
 function threeClick(x,y){
  const g=threePlayerGame;if(!g||g.winner)return;
+ const online=mode==='online-host'||mode==='online-guest';
+ if(online&&(mySide==='spectator'||mySide!==g.turn))return;
  const p=g.board[y][x],move=threePlayerTargets.find(m=>m.x===x&&m.y===y);
  if(threePlayerSelected&&move){
-  const from=threePlayerSelected,mover=g.board[from.y][from.x],captured=p;
-  g.board[from.y][from.x]=null;g.board[y][x]=mover;mover.moveCount=(mover.moveCount||0)+1;g.moveCount++;
-  if(captured?.type==='K'){
-   g.alive[captured.side]=false;
-   for(let yy=0;yy<12;yy++)for(let xx=0;xx<12;xx++)if(g.board[yy][xx]?.side===captured.side)g.board[yy][xx]=null;
-   g.log.push(threeSideName(captured.side)+' 왕 포획 · '+threeSideName(captured.side)+' 진영 탈락');
-  }
-  if(mover.type==='P'){
-   const {forward}=threePawnVectors(mover.side);
-   if(!threePlayerCellExists(g,x+forward[0],y+forward[1]))mover.type='Q';
-  }
-  const alive=THREE_ORDER.filter(side=>g.alive[side]);
-  if(alive.length===1)g.winner=threeSideName(alive[0])+' 플레이어 승리!';
-  g.log.push(threeSideName(mover.side)+' · '+(LABEL[mover.type]||mover.type)+' 이동');
-  g.turn=threeNextSide(g.turn);threePlayerSelected=null;threePlayerTargets=[];renderThreePlayerGame();return;
+  const from={...threePlayerSelected},to={x,y};
+  threePlayerSelected=null;threePlayerTargets=[];
+  if(mode==='online-guest'){if(guestConn?.open)guestConn.send({type:'threeAction',from,to});else toast('방 연결이 끊겼습니다.');return;}
+  if(applyThreeMove(from,to,online?mySide:g.turn)){if(online)broadcastState();else renderThreePlayerGame();}else renderThreePlayerGame();
+  return;
  }
- if(p?.side===g.turn){threePlayerSelected={x,y};threePlayerTargets=threeLegalMoves(x,y);renderThreePlayerGame();return;}
+ if(p?.side===g.turn&&(!online||p.side===mySide)){threePlayerSelected={x,y};threePlayerTargets=threeLegalMoves(x,y);renderThreePlayerGame();return;}
  threePlayerSelected=null;threePlayerTargets=[];renderThreePlayerGame();
 }
 function threeGlyph(p){
@@ -2375,18 +2398,23 @@ function threeGlyph(p){
  return GLYPH[p.type]||p.type;
 }
 function renderThreePlayerGame(){
- const g=threePlayerGame;if(!g)return;let cells='';
+ const g=threePlayerGame;if(!g)return;const online=mode==='online-host'||mode==='online-guest',hostDelete=online&&isHost;let cells='';
  for(let y=0;y<12;y++)for(let x=0;x<12;x++){
   const key=threeCellKey(x,y);if(!g.valid.has(key))continue;
   const p=g.board[y][x],zone=THREE_ORDER[g.owners.get(key)],move=threePlayerTargets.find(m=>m.x===x&&m.y===y),sel=threePlayerSelected?.x===x&&threePlayerSelected?.y===y;
   const cls='threeCell zone-'+zone+(((x+y)%2===0)?' light':' dark')+(sel?' selected':'')+(move?(move.capture?' captureTarget':' target'):'');
   cells+='<button class="'+cls+'" style="grid-column:'+(x+1)+';grid-row:'+(y+1)+'" data-three-cell="'+x+','+y+'" aria-label="'+String.fromCharCode(65+x)+(12-y)+'">'+(p?'<span class="threePiece '+(p.side==='w'?'white':p.side==='b'?'black':'red')+'">'+escapeHtml(threeGlyph(p))+'</span>':'')+'</button>';
  }
- const cards=THREE_ORDER.map(side=>'<div class="threePlayerCard'+(g.turn===side&&!g.winner?' active':'')+'"><strong>'+threeSideName(side)+(g.alive[side]?'':' · 탈락')+'</strong><small>'+g.players[side]+' · '+(g.alive[side]?'생존':'탈락')+'</small></div>').join('');
+ const cards=THREE_ORDER.map(side=>'<div class="threePlayerCard'+(g.turn===side&&!g.winner?' active':'')+'"><strong>'+threeSideName(side)+(g.alive[side]?'':' · 탈락')+'</strong><small>'+escapeHtml(g.players[side]||'대기 중')+' · '+(g.alive[side]?'생존':'탈락')+'</small></div>').join('');
  const history=g.log.slice(-12).map((t,i)=>'<div class="n">'+(g.log.length-11+i)+'.</div><div style="grid-column:span 2">'+escapeHtml(t)+'</div>').join('');
- setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 96칸 육각형</h2><p class="note">각 진영은 32칸이며, 세 방향의 시작 진영에서 중앙을 향해 진행해. 백 → 흑 → 적 순서야.</p></div><button class="btn small" id="threeBackBtn">로비</button></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(g.winner||threeSideName(g.turn)+' 플레이어 차례')+'</div><div class="boardWrap"><div class="threeBoard">'+cells+'</div></div><div class="threeLegend"><span><i style="background:#d1b99c"></i>백 진영</span><span><i style="background:#9eb6cb"></i>흑 진영</span><span><i style="background:#d5a6a6"></i>적 진영</span></div><div class="actions"><button class="btn" id="threeNewGameBtn">새 게임</button></div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(history||'<p class="note">아직 이동이 없어.</p>')+'</div></section><p class="threeRulesNote">3인 로컬 대전판이야. 기본 기물 이동, 폰의 첫 2칸 전진, 승격, 왕 포획에 따른 진영 탈락을 적용해. 체크·캐슬링·앙파상·온라인 3인 대전은 아직 별도 작업이야.</p></section>');
+ const status=g.winner||threeSideName(g.turn)+' 플레이어 차례'+(online&&mySide===g.turn?' · 내 차례':'');
+ const actions=online?'<button class="btn small" id="threeCopyInvite">초대 링크 복사</button><button class="btn small" id="threeBackBtn">로비 나가기</button>'+(hostDelete?'<button class="btn small danger" id="threeDeleteRoom">방 삭제</button>':''):'<button class="btn small" id="threeBackBtn">로비</button>';
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 변형 사각판</h2><p class="note">'+(online?'온라인 3인 대전 · 방 코드: <b>'+escapeHtml(roomCode)+'</b>':'96칸 · 세 진영 · 백 → 흑 → 적 순서')+'</p></div><div class="gameHeadActions">'+actions+'</div></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(status)+'</div><div class="boardWrap"><div class="threeBoard">'+cells+'</div></div><div class="threeLegend"><span><i style="background:#d1b99c"></i>백 진영</span><span><i style="background:#9eb6cb"></i>흑 진영</span><span><i style="background:#d5a6a6"></i>적 진영</span></div><div class="actions">'+(!online?'<button class="btn" id="threeNewGameBtn">새 게임</button>':'')+'</div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(history||'<p class="note">아직 이동이 없어.</p>')+'</div></section><p class="threeRulesNote">세 진영은 각 32칸이며, 변형된 사각 칸을 모서리가 잘린 팔각형 형태로 배치했어. 킹을 포획당한 진영은 탈락하고, 남은 플레이어끼리 계속 진행해.</p></section>');
  document.querySelectorAll('[data-three-cell]').forEach(btn=>btn.onclick=()=>{const [x,y]=btn.dataset.threeCell.split(',').map(Number);threeClick(x,y);});
- $('threeBackBtn').onclick=homeLobby;$('threeNewGameBtn').onclick=startThreePlayerGame;
+ $('threeBackBtn').onclick=online?leaveRoom:homeLobby;
+ $('threeCopyInvite')?.addEventListener('click',()=>copyText(location.href.split('#')[0]+'#join='+encodeURIComponent(roomCode)));
+ $('threeDeleteRoom')?.addEventListener('click',deleteOnlineRoom);
+ $('threeNewGameBtn')?.addEventListener('click',startThreePlayerGame);
 }
 
 

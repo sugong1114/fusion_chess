@@ -1839,7 +1839,7 @@ function renderPieceSkillPanel(){
  const p=G.board[selected.y]?.[selected.x];if(!p){box.innerHTML='<p class="note">선택한 기물이 없습니다.</p>';return;}
  const info=PIECE_SKILLS[p.type]||{move:'이동 규칙 설명을 준비 중입니다.',skill:'등록된 특수 스킬 설명이 없습니다.'};
  const auraNotes=[];if(p.type==='PRD')auraNotes.push('예지 스택: '+(p.prophecy||0));if(p.type==='PRE'&&(p.absorbedTypes||[]).length)auraNotes.push('흡수한 행마법: '+p.absorbedTypes.join(', '));if(hasCheerAura(G,p.side,selected.x,selected.y))auraNotes.push('응원단장 범위: 이번 턴에 이 기물의 두 번째 이동 가능');if(p.type!=='Q'&&hasKMAura(G,p.side,selected.x,selected.y))auraNotes.push('기사단장 범위: 나이트 이동 추가');
- const canAct=p.side===G.turn&&(mode==='local'||(mySide&&mySide===p.side&&mySide!=='spectator'))&&!G.winner&&!isStunned(G,p);
+ const canAct=p.side===G.turn&&(mode==='local'||mode==='random'||(mySide&&mySide===p.side&&mySide!=='spectator'))&&!G.winner&&!isStunned(G,p);
  let actions='<button class="btn small skillAction" id="shadowEnter" '+(canAct&&!p.shadowActive&&!G.turnMoveDone&&isInsideHeaven(selected.x,selected.y)?'':'disabled')+'>그림자 영역 진입 허용</button><p class="skillSub">허용 후 외곽 그림자 칸으로 한 칸 진입할 수 있습니다(기물 종류·백흑 무관). 그림자에 들어간 턴에는 천상계로 돌아올 수 없습니다.</p>'; 
  if(p.type==='PEN'){actions+='<button class="btn primary skillAction" id="guardianMode" '+(canAct&&!G.turnMoveDone?'':'disabled')+'>수호 대상 지정</button><p class="skillSub">퀸 행마 범위 안의 아군을 선택해 보호합니다. 수호천사가 사라지면 보호도 해제됩니다.</p>';}else if(p.type==='pin'){
   const count=G.portalCount[p.side]||0,atPortal=!!portalAt(G,selected.x,selected.y),allowed=count<2&&!atPortal;
@@ -2102,6 +2102,16 @@ function puzzleMakeMove(from,to){
  if(!puzzleSession.solved&&!puzzleSession.failed){G.turn='w';G.turnMoveDone=false;G.bonusMove=null;G.chainMove=null;G.winner=null;}
  selected=null;targets=[];renderPuzzlePage();
 }
+function puzzleMakeAction(action){
+ if(!puzzleSession||puzzleSession.solved||puzzleSession.failed||puzzleSession.movesUsed>=puzzleSession.def.maxMoves)return;
+ const r=applyAction(G,action,'w');
+ if(!r.ok){toast(r.why||'행동할 수 없습니다.');return;}
+ puzzleSession.movesUsed++;
+ puzzleSession.solved=checkPuzzleGoal();
+ if(!puzzleSession.solved&&puzzleSession.movesUsed>=puzzleSession.def.maxMoves)puzzleSession.failed=true;
+ if(!puzzleSession.solved&&!puzzleSession.failed){G.turn='w';G.turnMoveDone=false;G.bonusMove=null;G.chainMove=null;G.winner=null;}
+ selected=null;targets=[];renderPuzzlePage();
+}
 function onPuzzleSquare(x,y){
  if(mode!=='puzzle'||!G||!puzzleSession||puzzleSession.solved||puzzleSession.failed)return;
  const p=G.board[y][x];
@@ -2121,14 +2131,21 @@ function renderPuzzlePage(){
   rows+='<button class="'+cls+'" data-puzzle-cell="'+x+','+y+'" '+(isBig?'style="grid-column:'+(x+1)+'/span 2;grid-row:'+(y+1)+'/span 2;z-index:2;"':'')+' aria-label="'+squareName(x,y)+' '+(p?(LABEL[p.type]||p.type):'빈 칸')+'">'+(p&&p.type!=='BIGPART'?'<span class="pc '+(p.side==='w'?'white':'black')+(!['K','Q','R','B','N','P'].includes(p.type)?' flipped':'')+'">'+escapeHtml(GLYPH[p.type]||p.type)+'</span>'+(isBig?'':'<small class="tag">'+escapeHtml(p.type)+'</small>'):'')+(x===0?'<small class="coord">'+(14-y)+'</small>':'')+(y===13?'<small class="coord file">'+FILES[x]+'</small>':'')+'</button>';
  }
  const left=def.maxMoves-puzzleSession.movesUsed,hint=puzzleSession.hintLevel?def.hints[Math.min(puzzleSession.hintLevel-1,def.hints.length-1)]:'';
+ const selectedPuzzlePiece=selected?G.board[selected.y]?.[selected.x]:null;
+ let puzzleGmPanel='';
+ if(selectedPuzzlePiece?.type==='gm'&&selectedPuzzlePiece.side==='w'){
+  const st=ensureGMState(G,'w'),gain=st.reloadStreak===0?1:2;
+  puzzleGmPanel='<section class="panel stack"><b>🔫 건 마스터</b><div class="gmStateBadge">탄환 <b>'+st.ammo+'</b> / 10 · 연속 재장전 '+st.reloadStreak+'회 · 다음 재장전 +'+Math.min(gain,10-st.ammo)+'발</div><button class="btn primary" id="puzzleGmReloadBtn" '+(!solved&&!failed&&left>0&&!G.turnMoveDone&&st.ammo<10?'':'disabled')+'>재장전 · +'+Math.min(gain,10-st.ammo)+'발</button><p class="note">퍼즐에서는 재장전도 사용한 수에 포함됩니다. 첫 장전은 +1발, 이후 장전은 +2발입니다.</p></section>';
+ }
  const outcome=solved?'<div class="puzzleOutcome">🎉 퍼즐 성공! 목표를 달성했어.</div>':failed?'<div class="puzzleOutcome fail">이번 시도에서는 목표를 달성하지 못했어. 다시 도전해 봐!</div>':'';
  const nextButton=solved?'<button class="btn primary" id="puzzleNextBtn">다음 퍼즐</button>':'';
- setScreen('<div class="puzzlePage"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">🧩 '+escapeHtml(def.title)+'</div><div class="note">'+escapeHtml(def.description)+'</div></div><button class="btn small" id="puzzleBackBtn">문제 목록</button></div><div class="boardWrap"><div class="board" id="board">'+rows+'<div class="bigMoveTargets" id="bigMoveTargets"></div></div></div></section><aside class="puzzleSide"><section class="panel stack"><div class="status">'+(solved?'성공!':failed?'다시 도전':'퍼즐 진행 중')+'</div><div class="puzzleGoal">'+escapeHtml(def.goalText)+'</div><div class="statusText">사용한 수 '+puzzleSession.movesUsed+' / '+def.maxMoves+' · 남은 수 '+Math.max(0,left)+'</div><div class="puzzleActionRow"><button class="btn" id="puzzleHintBtn" '+(solved||failed?'disabled':'')+'>힌트 보기</button><button class="btn" id="puzzleResetBtn">다시 시작</button></div>'+(hint?'<div class="puzzleHint">힌트 '+puzzleSession.hintLevel+': '+escapeHtml(hint)+'</div>':'')+outcome+nextButton+'</section><section class="panel stack"><b>문제 규칙</b><p class="note">백 기물만 조작할 수 있어. 기물을 선택하면 실제 게임 규칙으로 가능한 이동 칸이 표시돼. 성공 조건을 달성하면 퍼즐이 완료돼.</p></section></aside></div>');
+ setScreen('<div class="puzzlePage"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">🧩 '+escapeHtml(def.title)+'</div><div class="note">'+escapeHtml(def.description)+'</div></div><button class="btn small" id="puzzleBackBtn">문제 목록</button></div><div class="boardWrap"><div class="board" id="board">'+rows+'<div class="bigMoveTargets" id="bigMoveTargets"></div></div></div></section><aside class="puzzleSide"><section class="panel stack"><div class="status">'+(solved?'성공!':failed?'다시 도전':'퍼즐 진행 중')+'</div><div class="puzzleGoal">'+escapeHtml(def.goalText)+'</div><div class="statusText">사용한 수 '+puzzleSession.movesUsed+' / '+def.maxMoves+' · 남은 수 '+Math.max(0,left)+'</div><div class="puzzleActionRow"><button class="btn" id="puzzleHintBtn" '+(solved||failed?'disabled':'')+'>힌트 보기</button><button class="btn" id="puzzleResetBtn">다시 시작</button></div>'+(hint?'<div class="puzzleHint">힌트 '+puzzleSession.hintLevel+': '+escapeHtml(hint)+'</div>':'')+outcome+nextButton+'</section><section class="panel stack"><b>문제 규칙</b><p class="note">백 기물만 조작할 수 있어. 기물을 선택하면 실제 게임 규칙으로 가능한 이동 칸이 표시돼. 성공 조건을 달성하면 퍼즐이 완료돼.</p></section>'+puzzleGmPanel+'</aside></div>');
  document.querySelectorAll('[data-puzzle-cell]').forEach(b=>b.onclick=()=>{const xy=b.dataset.puzzleCell.split(',').map(Number);onPuzzleSquare(xy[0],xy[1]);});
  paintBigMoveTargets();
  $('puzzleBackBtn').onclick=renderPuzzleCenter;
  $('puzzleResetBtn').onclick=()=>startPuzzle(def.id);
  $('puzzleHintBtn').onclick=()=>{if(puzzleSession.hintLevel<def.hints.length)puzzleSession.hintLevel++;renderPuzzlePage();};
+ const puzzleGmReloadBtn=$('puzzleGmReloadBtn');if(puzzleGmReloadBtn)puzzleGmReloadBtn.onclick=()=>puzzleMakeAction({type:'gmReload'});
  $('puzzleNextBtn')?.addEventListener('click',()=>{const index=PUZZLES.findIndex(p=>p.id===def.id),next=PUZZLES[index+1];if(next)startPuzzle(next.id);else renderPuzzleCenter();});
 }
 

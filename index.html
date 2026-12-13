@@ -213,7 +213,7 @@
 .dailyPuzzleCard{border:1px solid #d8c27b;background:linear-gradient(125deg,#fffaf0,#f6f8fb);border-radius:10px;padding:13px;display:grid;gap:8px}
 .dailyPuzzleHeader{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .dailyPuzzleReward{font-size:12px;font-weight:850;color:#8a6412;background:#fff1c4;border:1px solid #e7d18c;padding:4px 8px;border-radius:99px}
-.threeBoard{width:100%;max-width:720px;aspect-ratio:1.08;display:grid;grid-template-columns:repeat(17,minmax(0,1fr));grid-template-rows:repeat(17,minmax(0,1fr));border:0;border-radius:0;overflow:hidden;background:transparent;touch-action:manipulation;margin:auto;filter:drop-shadow(0 7px 12px #17232e28);clip-path:polygon(0 50%,50% 0,100% 50%,75% 100%,25% 100%)}
+.threeBoard{width:100%;max-width:720px;aspect-ratio:1.08;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));grid-template-rows:repeat(16,minmax(0,1fr));border:0;border-radius:0;overflow:hidden;background:transparent;touch-action:manipulation;margin:auto;filter:drop-shadow(0 7px 12px #17232e28);clip-path:polygon(0 50%,50% 0,100% 50%,75% 100%,25% 100%)}
 .threeCell{position:relative;display:grid;place-items:center;border:0;border-radius:0;padding:0;min-width:0;min-height:0;font-size:clamp(8px,2.7cqw,28px);line-height:1;aspect-ratio:auto;cursor:pointer;transition:filter .08s;clip-path:polygon(12% 0,100% 0,88% 100%,0 100%);box-shadow:inset 0 0 0 1px #52616d66}.threeCell:active{filter:brightness(.88)}
 .threeCell.zone-w.light{background:#f0e3d0}.threeCell.zone-w.dark{background:#d1b99c}
 .threeCell.zone-b.light{background:#dfe8f0}.threeCell.zone-b.dark{background:#9eb6cb}
@@ -2279,7 +2279,7 @@ function requestOnlineRematch(){
  if(mode==='online-guest'){if(!guestConn?.open){toast('상대와 연결되어 있지 않아.');return;}guestConn.send({type:'rematch'});G.rematchRequests[mySide]=true;renderGame();toast('재대결 요청을 보냈어.');return;}
  markRematchRequest(mySide);
 }
-const THREE_SIZE=17;
+const THREE_SIZE=16;
 const THREE_POLYGON=[[0,8],[8,0],[16,8],[12,16],[4,16]];
 const THREE_BACK=['R','N','B','Q','K','B','N','R'];
 const THREE_ORDER=['w','b','r'];

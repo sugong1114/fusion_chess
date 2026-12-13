@@ -2293,73 +2293,27 @@ function requestOnlineRematch(){
  markRematchRequest(mySide);
 }
 const THREE_ORDER=['w','b','r'];
-const THREE_A=[500,130],THREE_B=[260,545.6921938165306],THREE_C=[740,545.6921938165306];
-const THREE_CENTER=[500,(THREE_A[1]+THREE_B[1]+THREE_C[1])/3];
-const THREE_WING_BASE={};
-const THREE_WING_ROTATION={w:0,b:120,r:240};
-function threeCreateGeometry(){
- const cells=[],unitPoint=(i,j)=>[
-  THREE_A[0]+(THREE_B[0]-THREE_A[0])*i/8+(THREE_C[0]-THREE_A[0])*j/8,
-  THREE_A[1]+(THREE_B[1]-THREE_A[1])*i/8+(THREE_C[1]-THREE_A[1])*j/8
- ];
- const add=(points,zone,tone,row=-1,col=-1)=>{
-  const pts=points.map(p=>[Number(p[0].toFixed(3)),Number(p[1].toFixed(3))]);
-  cells.push({cx:pts.reduce((n,p)=>n+p[0],0)/pts.length,cy:pts.reduce((n,p)=>n+p[1],0)/pts.length,points:pts,zone,tone,row,col});
- };
- // 중앙 삼각형은 하나의 삼각 격자로 빈틈없이 채운다.
- for(let i=0;i<8;i++)for(let j=0;j<8-i;j++){
-  add([unitPoint(i,j),unitPoint(i+1,j),unitPoint(i,j+1)],'center',(i+j)%2);
-  if(i+j<=6)add([unitPoint(i+1,j),unitPoint(i+1,j+1),unitPoint(i,j+1)],'center',(i+j+1)%2);
- }
- // 세 변에 같은 크기의 8×4 바깥 구역을 하나씩 붙인다.
- const wings=[
-  {side:'b',start:THREE_A,end:THREE_B},
-  {side:'w',start:THREE_B,end:THREE_C},
-  {side:'r',start:THREE_C,end:THREE_A}
- ];
- for(const wing of wings){
-  THREE_WING_BASE[wing.side]=cells.length;
-  const ux=(wing.end[0]-wing.start[0])/8,uy=(wing.end[1]-wing.start[1])/8;
-  const nx=-uy,ny=ux;
-  for(let row=0;row<4;row++)for(let col=0;col<8;col++){
-   const at=(c,r)=>[wing.start[0]+ux*c+nx*r,wing.start[1]+uy*c+ny*r];
-   add([at(col,row),at(col+1,row),at(col+1,row+1),at(col,row+1)],wing.side,(row+col)%2,row,col);
-  }
- }
- const edgeSets=Array.from({length:cells.length},()=>new Set());
- const vertexSets=Array.from({length:cells.length},()=>new Set());
- const edgeMap=new Map(),vertexMap=new Map();
- const pointKey=p=>Math.round(p[0]*1000)+','+Math.round(p[1]*1000);
- const edgeKey=(a,b)=>[pointKey(a),pointKey(b)].sort().join('|');
- const addMap=(map,key,id)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(id);};
- cells.forEach((cell,id)=>{
-  cell.points.forEach((p,k)=>{
-   addMap(vertexMap,pointKey(p),id);
-   addMap(edgeMap,edgeKey(p,cell.points[(k+1)%cell.points.length]),id);
-  });
- });
- for(const ids of edgeMap.values())for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){
-  edgeSets[ids[a]].add(ids[b]);edgeSets[ids[b]].add(ids[a]);
- }
- for(const ids of vertexMap.values())for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){
-  const x=ids[a],y=ids[b];
-  if(!edgeSets[x].has(y)){vertexSets[x].add(y);vertexSets[y].add(x);}
- }
- return {cells,edge:edgeSets.map(s=>[...s]),diagonal:vertexSets.map(s=>[...s])};
+const THREE_CENTER=[342,350];
+const THREE_OUTER_POINTS='341,9 670,247 546,630 138,630 13,247';
+const THREE_CELL_DATA="341,39:302,40,327,62,357,60,380,38,340,11|382,74:383,41,342,76,381,110,422,69|300,75:262,71,300,110,340,76,299,40|423,107:423,70,384,112,423,146,462,99|259,108:220,99,259,147,298,112,259,70|341,114:302,113,341,153,380,112,340,77|218,140:178,129,218,182,257,148,218,100|464,140:464,100,425,147,463,182,503,130|300,153:260,149,301,196,339,154,299,113|382,153:382,113,342,155,383,195,422,148|506,171:505,130,466,185,512,211,545,158|176,171:137,159,170,211,216,185,177,130|423,194:423,150,384,197,423,240,463,185|259,194:219,185,260,239,299,198,257,151|132,199:97,189,123,238,169,212,135,159|551,200:545,160,514,213,559,238,585,187|341,200:301,199,341,246,380,196,340,157|469,226:465,186,425,241,477,264,510,212|213,227:172,213,205,265,257,241,217,186|595,229:587,190,560,240,605,266,627,218|88,229:56,218,77,266,122,240,95,190|382,246:383,199,343,247,381,295,421,242|300,247:261,242,300,296,339,247,299,199|163,253:125,240,152,291,203,266,170,213|519,253:511,214,479,266,530,291,557,240|638,257:628,219,607,267,654,293,668,248|43,257:14,248,29,293,74,268,54,219|113,280:78,268,98,316,150,292,123,242|570,280:559,242,532,292,585,316,604,268|251,282:207,267,240,319,298,297,260,243|431,282:423,243,384,297,442,319,475,267|341,299:302,297,340,351,380,299,341,249|195,306:153,293,181,342,239,321,205,268|62,306:30,296,45,341,97,316,76,270|488,306:476,269,445,321,502,342,529,293|620,306:605,270,587,317,637,342,652,296|544,331:531,294,504,344,562,366,583,319|138,331:99,319,120,366,178,345,151,294|380,333:417,312,383,299,343,354,380,365|289,337:242,322,274,373,339,354,300,299|406,341:407,308,370,362,407,374,440,320|601,355:585,319,563,368,621,390,636,344|81,356:45,344,60,391,119,368,98,319|226,359:182,344,209,395,274,375,239,322|456,359:443,321,409,375,473,396,500,346|519,382:503,346,476,397,540,416,561,368|163,382:121,368,143,417,206,396,179,346|309,397:276,375,278,438,340,423,341,354|373,397:341,354,341,423,405,438,407,375|100,405:61,392,77,438,141,418,120,370|582,405:562,370,541,418,605,438,620,392|437,416:407,376,405,439,465,454,474,398|245,417:210,398,217,454,277,440,275,376|181,435:143,419,154,470,216,455,208,397|501,435:474,398,466,455,528,470,539,419|566,454:540,419,529,471,589,487,605,440|116,454:77,441,92,487,153,472,142,420|371,464:341,423,341,492,400,502,403,440|311,464:279,440,282,502,341,492,341,425|250,477:216,455,224,513,281,502,278,441|432,478:404,441,400,501,458,514,466,455|190,491:155,471,165,524,222,514,216,456|492,491:466,457,460,514,517,524,527,471|552,504:529,472,517,524,574,535,590,489|130,504:93,489,108,535,165,524,153,472|369,531:341,493,341,562,396,566,399,504|313,531:282,504,286,568,341,561,341,493|426,539:399,504,397,568,449,572,458,514|256,539:224,514,233,572,285,569,282,504|482,547:458,515,451,573,505,577,516,526|200,548:166,526,177,577,231,574,223,515|144,555:109,536,123,583,176,578,165,525|538,555:517,525,506,578,559,583,573,536|315,598:287,569,290,631,341,631,341,562|367,598:341,562,341,631,393,631,395,569|420,601:396,569,393,631,442,631,451,573|262,601:232,575,240,631,289,631,286,568|472,603:451,573,443,631,493,631,504,580|210,603:178,580,189,631,240,631,231,573|526,606:506,579,495,631,544,631,559,584|157,606:123,585,138,631,188,631,176,579";
+const THREE_EDGE_DATA="1,2|0,3,5|0,4,5|1,7,9|2,6,8|1,2,8,9|4,11,13|3,10,12|4,5,13,16|3,5,12,16|7,15,17|6,14,18|7,9,17,21|6,8,18,22|11,20,23|10,19,24|8,9,21,22|10,12,24,30|11,13,23,29|15,25,28|14,26,27|12,16,30,31|13,16,29,31|14,18,27,32|15,17,28,34|19,35|20,33|20,23,33,37|19,24,35,36|18,22,32,39|17,21,34,38,40|21,22,38,39|23,29,37,43|26,27,42|24,30,36,44|25,28,41|28,34,41,45|27,32,42,46|30,31,40,48|29,31,43,47|30,38,44,48|35,36,50|33,37,49|32,39,46,52|34,40,45,51|36,44,50,54|37,43,49,53|39,48,52,58|38,40,47,51,57|42,46,56|41,45,55|44,48,54,60|43,47,53,59|46,52,56,61|45,51,55,62|50,54,63|49,53,64|48,58,60,65|47,57,59,66|52,58,61,68|51,57,62,67|53,59,64,70|54,60,63,69|55,62,72|56,61,71|57,66,67,74|58,65,68,73|60,65,69,75|59,66,70,76|62,67,72,77|61,68,71,78|64,70,80|63,69,79|66,74,76|65,73,75|67,74,77|68,73,78|69,75,79|70,76,80|72,77|71,78";
+const THREE_DIAG_DATA="5|2,9|1,8|5,12|5,13|0,3,4,16|8,18|9,17|2,6,9,22|1,7,8,21|12,24|13,23|3,10,16,30|4,11,16,29|18,27|17,28|5,12,13,31|7,15,21,34|6,14,22,32|24,35|23,33|9,17,22,38|8,18,21,39|11,20,29,37|10,19,30,36|28|27|14,26,32,42|15,25,34,41|13,23,31,43|12,24,31,44|16,29,30|18,27,39,46|20,37|17,28,40,45|19,36|24,35,44,50|23,33,43,49|21|22,32,52|34,51|28,45|27,46|29,37,47,53|30,36,48,54|34,41,51,55|32,42,52,56|43,57,59|44,58,60|37,53|36,54|40,45,57,62|39,46,58,61|43,49,59,64|44,50,60,63|45,62|46,61|47,51,66,67|48,52,65,68|47,53,66,70|48,54,65,69|52,56,68,71|51,55,67,72|54,69|53,70|58,60,73,75|57,59,74,76|57,62,74,77|58,61,73,78|60,63,75,79|59,64,76,80|61,78|62,77|65,68|66,67|65,69|66,70|67,72|68,71|69|70";
+const THREE_START_DATA="bR0,bN2,bB4,bK6,bQ11,bB14,bN20,bR26,bP1,bP5,bP8,bP13,bP18,bP23,bP27,bP33,rR15,rN24,rB19,rQ35,rK25,rB28,rN36,rR41,rP10,rP17,rP30,rP38,rP40,rP44,rP45,rP50,wR80,wN78,wB76,wQ73,wK74,wB75,wN77,wR79,wP71,wP70,wP68,wP66,wP65,wP67,wP69,wP72";
+const THREE_CELLS=THREE_CELL_DATA.split('|').map(row=>{
+ const [center,flat]=row.split(':');
+ const [cx,cy]=center.split(',').map(Number),nums=flat.split(',').map(Number),points=[];
+ for(let i=0;i<nums.length;i+=2)points.push([nums[i],nums[i+1]]);
+ return {cx,cy,points};
+});
+function threeNormalizeGraph(encoded){
+ const out=encoded.split('|').map(row=>row.split(',').filter(Boolean).map(Number));
+ while(out.length<THREE_CELLS.length)out.push([]);
+ for(let i=0;i<out.length;i++)for(const j of out[i])if(out[j]&&!out[j].includes(i))out[j].push(i);
+ return out;
 }
-const THREE_GEOMETRY=threeCreateGeometry();
-const THREE_CELLS=THREE_GEOMETRY.cells;
-const THREE_EDGE_NEIGHBORS=THREE_GEOMETRY.edge;
-const THREE_DIAG_NEIGHBORS=THREE_GEOMETRY.diagonal;
-const THREE_BACK_RANK=['R','N','B','Q','K','B','N','R'];
-const THREE_START=[];
-for(const side of THREE_ORDER){
- const base=THREE_WING_BASE[side];
- for(let col=0;col<8;col++){
-  THREE_START.push({side,type:THREE_BACK_RANK[col],cell:base+24+col});
-  THREE_START.push({side,type:'P',cell:base+16+col});
- }
-}
+const THREE_EDGE_NEIGHBORS=threeNormalizeGraph(THREE_EDGE_DATA);
+const THREE_DIAG_NEIGHBORS=threeNormalizeGraph(THREE_DIAG_DATA);
+const THREE_START=THREE_START_DATA.split(',').map(code=>({side:code[0],type:code[1],cell:Number(code.slice(2))}));
 function threePlayerCellExists(g,id){return Number.isInteger(id)&&id>=0&&id<THREE_CELLS.length&&g.valid.has(id);}
 function setupThreePlayerBoard(){
  const board=Array(THREE_CELLS.length).fill(null),valid=new Set(THREE_CELLS.map((_,i)=>i));
@@ -2521,32 +2475,31 @@ function threeSvgPieceShape(type,fill,stroke){
  if(type==='K')return '<g '+common+'><path d="M-18,21 L18,21 L15,14 L-15,14 Z"/><path d="M-12,14 L-9,-7 Q0,-2 9,-7 L12,14 Z"/><path d="M0,-25 L0,-10 M-7,-20 L7,-20" stroke="'+stroke+'" stroke-width="4" fill="none"/><path d="M0,-25 L0,-10 M-7,-20 L7,-20" stroke="'+fill+'" stroke-width="2" fill="none"/></g>';
  return '';
 }
-function threeBuildBoardSvg(g){
- const parts=[],targets=new Map(threePlayerTargets.map(m=>[m.id,m]));
- const palette={
-  center:['#f1e4ca','#d7c2a2'],
-  w:['#f0e3d0','#d1b99c'],
-  b:['#dfe8f0','#9eb6cb'],
-  r:['#f4dede','#d5a6a6']
- };
- for(let id=0;id<THREE_CELLS.length;id++){
-  const cell=THREE_CELLS[id],fill=palette[cell.zone][cell.tone],points=cell.points.map(p=>p.join(',')).join(' ');
-  const isSelected=threePlayerSelected===id,move=targets.get(id),piece=g.board[id];
-  parts.push('<polygon class="threeTile" data-cell="'+id+'" points="'+points+'" fill="'+fill+'" stroke="#343b43" stroke-width="1.7" stroke-linejoin="round" vector-effect="non-scaling-stroke" role="button" tabindex="0" aria-label="칸 '+(id+1)+'"/>');
-  if(isSelected)parts.push('<polygon points="'+points+'" fill="#facc15" fill-opacity=".62" stroke="#a87912" stroke-width="3" pointer-events="none"/>');
-  if(move)parts.push(move.capture
-   ?'<circle cx="'+cell.cx+'" cy="'+cell.cy+'" r="19" fill="none" stroke="#a52730" stroke-width="4" pointer-events="none"/>'
-   :'<circle cx="'+cell.cx+'" cy="'+cell.cy+'" r="8" fill="#176b4b" fill-opacity=".82" stroke="#fff" stroke-width="1.5" pointer-events="none"/>');
-  if(piece){
-   const fillPiece=piece.side==='w'?'#fffaf0':piece.side==='b'?'#171b21':'#c72e2e';
-   const strokePiece=piece.side==='w'?'#252525':piece.side==='b'?'#f5f5f5':'#191919';
-   const rotation=THREE_WING_ROTATION[piece.side]||0;
-   parts.push('<g transform="translate('+cell.cx.toFixed(2)+' '+cell.cy.toFixed(2)+') rotate('+rotation+') scale(.86)" pointer-events="none">'+threeSvgPieceShape(piece.type,fillPiece,strokePiece)+'</g>');
-  }
- }
- return '<svg id="threeBoardSvg" class="threeBoardSvg" viewBox="0 0 1000 820" role="group" aria-label="세 진영의 8×4 구역이 하나의 중앙 삼각 격자에 연결된 3인 체스판">'+parts.join('')+'</svg>';
-}
 function renderThreePlayerGame(){
+ const g=threePlayerGame;if(!g)return;
+ const online=mode==='online-host'||mode==='online-guest',hostDelete=online&&isHost;
+ const cellMarkup=THREE_CELLS.map((cell,id)=>{
+  const p=g.board[id],move=threePlayerTargets.find(m=>m.id===id),selected=threePlayerSelected===id;
+  const points=cell.points.map(pt=>pt.join(',')).join(' ');
+  const cls='threeCellHit'+(selected?' selected':'');
+  const marker=move?(move.capture
+   ?'<circle class="threeTargetRing" cx="'+cell.cx+'" cy="'+cell.cy+'" r="7"/>'
+   :'<circle class="threeTargetDot" cx="'+cell.cx+'" cy="'+cell.cy+'" r="4.5"/>'):'';
+  const piece=p?'<text class="threeSvgPiece '+(p.side==='w'?'white':p.side==='b'?'black':'red')+'" x="'+cell.cx+'" y="'+cell.cy+'">'+escapeHtml(threeGlyph(p))+'</text>':'';
+  return '<polygon class="'+cls+'" points="'+points+'" data-three-cell="'+id+'" aria-label="칸 '+(id+1)+'"/>'+marker+piece;
+ }).join('');
+ const cards=THREE_ORDER.map(side=>'<div class="threePlayerCard'+(g.turn===side&&!g.winner?' active':'')+'"><strong>'+threeSideName(side)+(g.alive[side]?'':' · 탈락')+'</strong><small>'+escapeHtml(g.players[side]||'대기 중')+' · '+(g.alive[side]?'생존':'탈락')+'</small></div>').join('');
+ const history=g.log.slice(-12).map((t,i)=>'<div class="n">'+(g.log.length-11+i)+'.</div><div style="grid-column:span 2">'+escapeHtml(t)+'</div>').join('');
+ const status=g.winner||threeSideName(g.turn)+' 플레이어 차례'+(online&&mySide===g.turn?' · 내 차례':'');
+ const actions=online?'<button class="btn small" id="threeCopyInvite">초대 링크 복사</button><button class="btn small" id="threeBackBtn">로비 나가기</button>'+(hostDelete?'<button class="btn small danger" id="threeDeleteRoom">방 삭제</button>':''):'<button class="btn small" id="threeBackBtn">로비</button>';
+ const svg='<svg class="threeBoardSvg" viewBox="0 0 700 676" role="group" aria-label="원본 그림의 칸 경계를 따라 만든 3인 체스판"><polygon class="threeBoardBase" points="'+THREE_OUTER_POINTS+'"/>'+cellMarkup+'</svg>';
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 원본 칸 배치</h2><p class="note">'+(online?'온라인 3인 대전 · 방 코드: <b>'+escapeHtml(roomCode)+'</b>':'81칸 · 원본 격자선 추적 · 백 → 흑 → 적 순서')+'</p></div><div class="gameHeadActions">'+actions+'</div></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(status)+'</div><div class="threeBoardSvgWrap">'+svg+'</div><div class="threeLegend"><span><i style="background:#d1b99c"></i>백 진영</span><span><i style="background:#9eb6cb"></i>흑 진영</span><span><i style="background:#d5a6a6"></i>적 진영</span></div><div class="actions">'+(!online?'<button class="btn" id="threeNewGameBtn">새 게임</button>':'')+'</div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(history||'<p class="note">아직 이동이 없어.</p>')+'</div></section><p class="threeRulesNote">원본 이미지의 실제 칸 경계를 따라 81개 클릭 영역을 만들었어. 기물이 중앙에서 경계선을 가린 곳 한 군데는 옆의 선 흐름을 이어 복원했어.</p></section>');
+ document.querySelectorAll('[data-three-cell]').forEach(btn=>btn.addEventListener('click',()=>threeClick(Number(btn.dataset.threeCell))));
+ $('threeBackBtn').onclick=online?leaveRoom:homeLobby;
+ $('threeCopyInvite')?.addEventListener('click',()=>copyText(location.href.split('#')[0]+'#join='+encodeURIComponent(roomCode)));
+ $('threeDeleteRoom')?.addEventListener('click',deleteOnlineRoom);
+ $('threeNewGameBtn')?.addEventListener('click',startThreePlayerGame);
+}function renderThreePlayerGame(){
  const g=threePlayerGame;if(!g)return;
  const online=mode==='online-host'||mode==='online-guest',hostDelete=online&&isHost;
  const cards=THREE_ORDER.map(side=>'<div class="threePlayerCard'+(g.turn===side&&!g.winner?' active':'')+'"><strong>'+threeSideName(side)+(g.alive[side]?'':' · 탈락')+'</strong><small>'+escapeHtml(g.players[side]||'대기 중')+' · '+(g.alive[side]?'생존':'탈락')+'</small></div>').join('');

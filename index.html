@@ -2374,10 +2374,13 @@ function threeSlideMoves(g,start,map,side,out){
  }
 }
 function threeBoardDistanceToCenter(id){const c=threeCellCenter(id);return Math.hypot(c[0]-THREE_CENTER[0],c[1]-THREE_CENTER[1]);}
-function threePawnForwardCell(id){
- const d=threeBoardDistanceToCenter(id),options=(THREE_EDGE_NEIGHBORS[id]||[]).filter(n=>threeBoardDistanceToCenter(n)<d-3);
- options.sort((a,b)=>threeBoardDistanceToCenter(a)-threeBoardDistanceToCenter(b));
- return options[0]??null;
+function threePawnForwardCell(id,side){
+ const vectors={w:[0,-1],b:[1,1],r:[-1,1]},forward=vectors[side]||[0,-1];
+ const options=(THREE_EDGE_NEIGHBORS[id]||[]).map(n=>{
+  const v=threeVector(id,n),alignment=threeDot(v,forward)/threeLength(v);
+  return {id:n,alignment};
+ }).filter(item=>item.alignment>0.2).sort((a,b)=>b.alignment-a.alignment);
+ return options[0]?.id??null;
 }
 function threeKnightMoves(g,start,side,out){
  for(const first of (THREE_EDGE_NEIGHBORS[start]||[])){
@@ -2404,10 +2407,10 @@ function threeLegalMoves(id){
   threeSlideMoves(g,id,THREE_DIAG_NEIGHBORS,side,out);
  }else if(p.type==='N')threeKnightMoves(g,id,side,out);
  else if(p.type==='P'){
-  const forward=threePawnForwardCell(id);
+  const forward=threePawnForwardCell(id,side);
   if(forward!==null&&!g.board[forward]){
    out.set(forward,{id:forward,capture:false});
-   const second=threePawnForwardCell(forward);
+   const second=threePawnForwardCell(forward,side);
    if((p.moveCount||0)===0&&second!==null&&!g.board[second])out.set(second,{id:second,capture:false});
   }
   const d=threeBoardDistanceToCenter(id);
@@ -2429,7 +2432,7 @@ function applyThreeMove(from,to,side){
   for(const id of g.valid)if(g.board[id]?.side===captured.side)g.board[id]=null;
   g.log.push(threeSideName(captured.side)+' 왕 포획 · '+threeSideName(captured.side)+' 진영 탈락');
  }
- if(mover.type==='P'&&threePawnForwardCell(to)===null)mover.type='Q';
+ if(mover.type==='P'&&threePawnForwardCell(to,mover.side)===null)mover.type='Q';
  const alive=THREE_ORDER.filter(s=>g.alive[s]);if(alive.length===1)g.winner=threeSideName(alive[0])+' 플레이어 승리!';
  g.log.push(threeSideName(mover.side)+' · '+(LABEL[mover.type]||mover.type)+' 이동');
  g.turn=threeNextSide(side);threePlayerSelected=null;threePlayerTargets=[];return true;

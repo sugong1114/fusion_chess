@@ -2463,26 +2463,67 @@ function threeGlyph(p){
  if(p.side==='b')return GLYPH[p.type.toLowerCase()]||GLYPH[p.type]||p.type;
  return GLYPH[p.type]||p.type;
 }
+function threeSvgPoint(start,uv,nv,col,row){return [start[0]+uv[0]*60*col+nv[0]*60*(row-4),start[1]+uv[1]*60*col+nv[1]*60*(row-4)];}
+function threeSvgPolygon(points,attrs){return '<polygon points="'+points.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ')+'" '+attrs+'/>';}
+function threeSvgPieceShape(type,fill,stroke){
+ const common='fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"';
+ if(type==='P')return '<g '+common+'><circle cx="0" cy="-13" r="6.2"/><path d="M-6,-6 C-10,-1 -9,5 -13,13 L-16,19 Q0,24 16,19 L13,13 C9,5 10,-1 6,-6 Z"/><path d="M-17,21 Q0,25 17,21" fill="none"/></g>';
+ if(type==='R')return '<g '+common+'><path d="M-18,21 L18,21 L15,14 L-15,14 Z"/><path d="M-12,14 L-10,-8 L10,-8 L12,14 Z"/><path d="M-15,-8 L-15,-23 L-7,-23 L-7,-16 L-2,-16 L-2,-23 L6,-23 L6,-16 L11,-16 L11,-23 L17,-23 L17,-8 Z"/></g>';
+ if(type==='N')return '<g '+common+'><path d="M-18,21 L18,21 L15,14 L7,10 L4,4 L12,-4 L8,-19 L1,-14 L-4,-21 L-12,-15 L-16,-6 L-13,2 L-17,11 Z"/><circle cx="4" cy="-9" r="1.8" fill="'+stroke+'" stroke="none"/><path d="M-11,5 Q-3,9 5,6" fill="none"/></g>';
+ if(type==='B')return '<g '+common+'><path d="M-18,21 L18,21 L15,14 L-15,14 Z"/><path d="M-12,14 Q-17,1 -10,-10 Q-5,-18 0,-21 Q5,-18 10,-10 Q17,1 12,14 Z"/><path d="M2,-16 L-4,-2" fill="none"/><circle cx="0" cy="-22" r="2.2"/></g>';
+ if(type==='Q')return '<g '+common+'><path d="M-18,21 L18,21 L15,14 L-15,14 Z"/><path d="M-12,14 L-9,-7 Q0,-2 9,-7 L12,14 Z"/><path d="M-13,-7 L-18,-19 L-8,-14 L0,-24 L8,-14 L18,-19 L13,-7 Z"/><circle cx="-18" cy="-20" r="3"/><circle cx="0" cy="-25" r="3"/><circle cx="18" cy="-20" r="3"/></g>';
+ if(type==='K')return '<g '+common+'><path d="M-18,21 L18,21 L15,14 L-15,14 Z"/><path d="M-12,14 L-9,-7 Q0,-2 9,-7 L12,14 Z"/><path d="M0,-25 L0,-10 M-7,-20 L7,-20" stroke="'+stroke+'" stroke-width="4" fill="none"/><path d="M0,-25 L0,-10 M-7,-20 L7,-20" stroke="'+fill+'" stroke-width="2" fill="none"/></g>';
+ return '';
+}
+function threeBuildBoardSvg(){
+ const sides=[
+  {start:[260,586],u:[1,0],n:[0,1],rot:0,fill:'#fff',stroke:'#111'},
+  {start:[500,170],u:[-.5,Math.sqrt(3)/2],n:[-Math.sqrt(3)/2,-.5],rot:120,fill:'#111',stroke:'#fff'},
+  {start:[740,586],u:[-.5,-Math.sqrt(3)/2],n:[Math.sqrt(3)/2,-.5],rot:-120,fill:'#e3241b',stroke:'#111'}
+ ];
+ const parts=['<defs><clipPath id="threeCenterClip"><polygon points="500,170 260,586 740,586"/></clipPath></defs>','<polygon points="500,170 260,586 740,586" fill="#c9cacc"/>'];
+ parts.push('<g clip-path="url(#threeCenterClip)">');
+ for(const side of sides)for(let row=0;row<4;row++)for(let col=0;col<8;col++){
+  const p=[threeSvgPoint(side.start,side.u,side.n,col,row),threeSvgPoint(side.start,side.u,side.n,col+1,row),threeSvgPoint(side.start,side.u,side.n,col+1,row+1),threeSvgPoint(side.start,side.u,side.n,col,row+1)];
+  parts.push(threeSvgPolygon(p,'fill="'+((row+col)%2===0?'#151515':'#fff')+'" opacity="0.18"'));
+ }
+ for(const side of sides){
+  for(let row=0;row<=4;row++){
+   const a=threeSvgPoint(side.start,side.u,side.n,0,row),b=threeSvgPoint(side.start,side.u,side.n,8,row);
+   parts.push('<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#252525" stroke-width="1.9"/>');
+  }
+  for(let col=0;col<=8;col++){
+   const a=threeSvgPoint(side.start,side.u,side.n,col,0),b=threeSvgPoint(side.start,side.u,side.n,col,4);
+   parts.push('<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#252525" stroke-width="1.9"/>');
+  }
+ }
+ parts.push('</g>');
+ for(const side of sides){
+  for(let row=4;row<8;row++)for(let col=0;col<8;col++){
+   const p=[threeSvgPoint(side.start,side.u,side.n,col,row),threeSvgPoint(side.start,side.u,side.n,col+1,row),threeSvgPoint(side.start,side.u,side.n,col+1,row+1),threeSvgPoint(side.start,side.u,side.n,col,row+1)];
+   parts.push(threeSvgPolygon(p,'fill="'+((row+col)%2===0?'#111':'#fff')+'" stroke="#111" stroke-width="1.8"'));
+  }
+  const border=[threeSvgPoint(side.start,side.u,side.n,0,4),threeSvgPoint(side.start,side.u,side.n,8,4),threeSvgPoint(side.start,side.u,side.n,8,8),threeSvgPoint(side.start,side.u,side.n,0,8)];
+  parts.push(threeSvgPolygon(border,'fill="none" stroke="#111" stroke-width="2.7"'));
+ }
+ parts.push('<polygon points="500,170 260,586 740,586" fill="none" stroke="#111" stroke-width="3.3"/>');
+ const lineup=['R','N','B','Q','K','B','N','R'];
+ for(const side of sides)for(let col=0;col<8;col++){
+  const back=threeSvgPoint(side.start,side.u,side.n,col+.5,7.5),pawn=threeSvgPoint(side.start,side.u,side.n,col+.5,6.5);
+  parts.push('<g transform="translate('+back[0]+' '+back[1]+') rotate('+side.rot+')">'+threeSvgPieceShape(lineup[col],side.fill,side.stroke)+'</g>');
+  parts.push('<g transform="translate('+pawn[0]+' '+pawn[1]+') rotate('+side.rot+')">'+threeSvgPieceShape('P',side.fill,side.stroke)+'</g>');
+ }
+ return '<svg class="threeBoardSvg" viewBox="0 0 1000 900" role="img" aria-label="세 개의 동일한 8 곱하기 8 체스판이 네 번째 줄을 기준으로 중앙 삼각형에 연결된 3인 체스판">'+parts.join('')+'</svg>';
+}
 function renderThreePlayerGame(){
  const g=threePlayerGame;if(!g)return;
  const online=mode==='online-host'||mode==='online-guest',hostDelete=online&&isHost;
- const cellMarkup=THREE_CELLS.map((cell,id)=>{
-  const p=g.board[id],move=threePlayerTargets.find(m=>m.id===id),selected=threePlayerSelected===id;
-  const points=cell.points.map(pt=>pt.join(',')).join(' ');
-  const cls='threeCellHit'+(selected?' selected':'');
-  const marker=move?(move.capture
-   ?'<circle class="threeTargetRing" cx="'+cell.cx+'" cy="'+cell.cy+'" r="7"/>'
-   :'<circle class="threeTargetDot" cx="'+cell.cx+'" cy="'+cell.cy+'" r="4.5"/>'):'';
-  const piece=p?'<text class="threeSvgPiece '+(p.side==='w'?'white':p.side==='b'?'black':'red')+'" x="'+cell.cx+'" y="'+cell.cy+'">'+escapeHtml(threeGlyph(p))+'</text>':'';
-  return '<polygon class="'+cls+'" points="'+points+'" data-three-cell="'+id+'" aria-label="칸 '+(id+1)+'"/>'+marker+piece;
- }).join('');
  const cards=THREE_ORDER.map(side=>'<div class="threePlayerCard'+(g.turn===side&&!g.winner?' active':'')+'"><strong>'+threeSideName(side)+(g.alive[side]?'':' · 탈락')+'</strong><small>'+escapeHtml(g.players[side]||'대기 중')+' · '+(g.alive[side]?'생존':'탈락')+'</small></div>').join('');
  const history=g.log.slice(-12).map((t,i)=>'<div class="n">'+(g.log.length-11+i)+'.</div><div style="grid-column:span 2">'+escapeHtml(t)+'</div>').join('');
  const status=g.winner||threeSideName(g.turn)+' 플레이어 차례'+(online&&mySide===g.turn?' · 내 차례':'');
  const actions=online?'<button class="btn small" id="threeCopyInvite">초대 링크 복사</button><button class="btn small" id="threeBackBtn">로비 나가기</button>'+(hostDelete?'<button class="btn small danger" id="threeDeleteRoom">방 삭제</button>':''):'<button class="btn small" id="threeBackBtn">로비</button>';
- const svg='<svg class="threeBoardSvg" viewBox="0 0 700 676" role="group" aria-label="원본 그림의 칸 경계를 따라 만든 3인 체스판"><polygon class="threeBoardBase" points="'+THREE_OUTER_POINTS+'"/>'+cellMarkup+'</svg>';
- setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 원본 칸 배치</h2><p class="note">'+(online?'온라인 3인 대전 · 방 코드: <b>'+escapeHtml(roomCode)+'</b>':'81칸 · 원본 격자선 추적 · 백 → 흑 → 적 순서')+'</p></div><div class="gameHeadActions">'+actions+'</div></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(status)+'</div><div class="threeBoardSvgWrap">'+svg+'</div><div class="threeLegend"><span><i style="background:#d1b99c"></i>백 진영</span><span><i style="background:#9eb6cb"></i>흑 진영</span><span><i style="background:#d5a6a6"></i>적 진영</span></div><div class="actions">'+(!online?'<button class="btn" id="threeNewGameBtn">새 게임</button>':'')+'</div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(history||'<p class="note">아직 이동이 없어.</p>')+'</div></section><p class="threeRulesNote">원본 이미지의 실제 칸 경계를 따라 81개 클릭 영역을 만들었어. 기물이 중앙에서 경계선을 가린 곳 한 군데는 옆의 선 흐름을 이어 복원했어.</p></section>');
- document.querySelectorAll('[data-three-cell]').forEach(btn=>btn.addEventListener('click',()=>threeClick(Number(btn.dataset.threeCell))));
+ const svg=threeBuildBoardSvg();
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 8×8×3 연결판</h2><p class="note">'+(online?'온라인 3인 대전 · 방 코드: <b>'+escapeHtml(roomCode)+'</b>':'세 진영 모두 동일한 8×8 판 · 백 → 흑 → 적 순서')+'</p></div><div class="gameHeadActions">'+actions+'</div></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(status)+'</div><div class="threeBoardSvgWrap">'+svg+'</div><div class="threeRulesNote">각 진영은 같은 크기의 8×8 판이야. 바깥쪽 네 줄과 중앙 삼각형에 겹쳐 들어가는 안쪽 네 줄이 이어지고, 세 판의 네 번째 줄 경계가 중앙 삼각형의 세 변을 이뤄.</div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(history||'<p class="note">아직 이동이 없어.</p>')+'</div></section><p class="threeSourceNotice">현재는 판의 동일한 크기와 중앙 연결 형태를 맞춘 시각화 단계야. 실제 칸 선택과 행마 연결은 이 구조에 맞춰 별도로 적용해야 해.</p></section>');
  $('threeBackBtn').onclick=online?leaveRoom:homeLobby;
  $('threeCopyInvite')?.addEventListener('click',()=>copyText(location.href.split('#')[0]+'#join='+encodeURIComponent(roomCode)));
  $('threeDeleteRoom')?.addEventListener('click',deleteOnlineRoom);

@@ -101,6 +101,9 @@
 .questProgressText{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}
 .xpBalance{font-size:22px;font-weight:950;color:#aa7b19}
 .cosmeticGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}
+.collectionTrack{height:9px;border-radius:99px;background:#e6eaf0;overflow:hidden}.collectionTrack i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#56b7df,#a17be8)}
+.shardBalanceGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.shardBalanceCard{display:grid;gap:3px;text-align:center;padding:8px 3px;border:1px solid var(--line);border-radius:8px;background:#fff}.shardBalanceCard strong{font-size:18px}.shardBalanceCard small{font-size:10px;color:var(--muted)}
+
 .cosmeticCard{display:grid;gap:7px;border:1px solid var(--line);border-radius:10px;padding:11px;background:#fff;min-width:0}
 .cosmeticPreview{min-height:52px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(145deg,#263847,#101a25);color:#fff;font-size:28px;overflow:hidden}
 .cosmeticPreview .chatBubble{max-width:95%;font-size:10px}
@@ -255,6 +258,8 @@
 .chatBubble.bubble-magma{background:linear-gradient(135deg,#351b20,#a83d28);border:1px solid #ff8053;color:#fff1e9;box-shadow:0 0 12px #ff542f88}.chatBubble.bubble-magma b{color:#ffd3a8}.chatBubble.bubble-magma:after{border-color:#a83d28 transparent transparent}
 .chatBubble.bubble-prism{background:linear-gradient(120deg,#f5dfff,#d9f6ff,#fff1c9);border:2px solid #a77be4;color:#403052;box-shadow:0 0 12px #b98cff99}.chatBubble.bubble-prism:after{border-color:#e7e5ff transparent transparent}
 .chatBubble.bubble-fragment{background:linear-gradient(135deg,#18233c,#4e3c78);border:2px solid #b8e6ff;color:#f3f7ff;box-shadow:0 0 15px #83d9ff}.chatBubble.bubble-fragment b{color:#bdeaff}.chatBubble.bubble-fragment:after{border-color:#4e3c78 transparent transparent}
+.chatBubble.bubble-forest{background:linear-gradient(135deg,#d9f5dc,#70b47c);border:1px solid #397d49;color:#183e24}.chatBubble.bubble-sunset{background:linear-gradient(135deg,#ffe0b5,#f28d66);border:1px solid #b95837;color:#512516}.chatBubble.bubble-galaxy{background:linear-gradient(135deg,#171b46,#6651a5);border:1px solid #a69aff;color:#f5f0ff}.chatBubble.bubble-void{background:linear-gradient(135deg,#111326,#4d2b68);border:2px solid #bd8bff;color:#fff}.chatBubble.bubble-celestial{background:linear-gradient(135deg,#fff5c7,#d5aa4d);border:2px solid #fff0a3;color:#49340a}.chatBubble.bubble-aurora{background:linear-gradient(120deg,#c9fff0,#c9d5ff,#f4d0ff);border:2px solid #8e83d9;color:#29304f}
+
 
 .pc.white.skin-white-mint,.chatAvatar.skin-white-mint{color:#8ee7d1;text-shadow:0 0 6px #b8fff0,0 1px 2px #164d43}.pc.white.skin-white-ruby,.chatAvatar.skin-white-ruby{color:#ff879e;text-shadow:0 0 6px #ff5577,0 1px 2px #581528}.pc.white.skin-white-steel,.chatAvatar.skin-white-steel{color:#dce8f5;text-shadow:0 0 6px #a8c7e8,0 1px 2px #293b50}.pc.white.skin-white-soul,.chatAvatar.skin-white-soul{color:#d8d4ff;text-shadow:0 0 8px #b9a0ff,0 0 14px #8b78ff}.pc.white.skin-white-founder,.chatAvatar.skin-white-founder{color:#ffe7a0;text-shadow:0 0 8px #fff0a8,0 0 15px #c28b2d}
 .pc.black.skin-black-crimson,.chatAvatar.skin-black-crimson{color:#e44c62;text-shadow:0 0 6px #ff647c,0 1px 2px #3b0914}.pc.black.skin-black-jade,.chatAvatar.skin-black-jade{color:#48c99a;text-shadow:0 0 6px #4df0b0,0 1px 2px #063d2b}.pc.black.skin-black-amethyst,.chatAvatar.skin-black-amethyst{color:#bb8cff;text-shadow:0 0 7px #9b5dff,0 1px 2px #26113e}.pc.black.skin-black-nightfall,.chatAvatar.skin-black-nightfall{color:#8b82d8;text-shadow:0 0 9px #7c65ff,0 0 16px #4d3caa}
@@ -266,6 +271,19 @@
 .pc.black.skin-black-bloodmoon,.chatAvatar.skin-black-bloodmoon{color:#d84b65;text-shadow:0 0 8px #ff526d,0 0 15px #6b1429}
 .pc.black.skin-black-storm,.chatAvatar.skin-black-storm{color:#b18cff;text-shadow:0 0 8px #a06aff,0 0 17px #4e319c}
 .pc.black.skin-black-fragment,.chatAvatar.skin-black-fragment{color:#9e8dff;text-shadow:0 0 8px #9e8dff,0 0 18px #5de4ff}
+.pc.white.skin-white-sakura,.chatAvatar.skin-white-sakura{color:#ffb5d1;text-shadow:0 0 8px #ff8eb8,0 0 15px #e65f9a}
+.pc.white.skin-white-solar,.chatAvatar.skin-white-solar{color:#ffe28a;text-shadow:0 0 8px #ffcf4d,0 0 15px #c28a23}
+.pc.white.skin-white-crystal,.chatAvatar.skin-white-crystal{color:#a8f2ff;text-shadow:0 0 8px #83eaff,0 0 15px #559ab8}
+.pc.white.skin-white-void,.chatAvatar.skin-white-void{color:#c7a2ff;text-shadow:0 0 8px #9b6aff,0 0 16px #482b8a}
+.pc.white.skin-white-celestial,.chatAvatar.skin-white-celestial{color:#ffe7a0;text-shadow:0 0 8px #ffdc6e,0 0 18px #c08a28}
+.pc.white.skin-white-aurora,.chatAvatar.skin-white-aurora{color:#a4ffe9;text-shadow:0 0 8px #79e9ff,0 0 16px #c28cff}
+.pc.black.skin-black-ember,.chatAvatar.skin-black-ember{color:#ff9b61;text-shadow:0 0 8px #ff663d,0 0 15px #96351f}
+.pc.black.skin-black-toxic,.chatAvatar.skin-black-toxic{color:#9be477;text-shadow:0 0 8px #71db52,0 0 15px #286d35}
+.pc.black.skin-black-eclipse,.chatAvatar.skin-black-eclipse{color:#b6a8ff;text-shadow:0 0 8px #8270e9,0 0 15px #3a2a8b}
+.pc.black.skin-black-void,.chatAvatar.skin-black-void{color:#a78bff;text-shadow:0 0 8px #8b65ff,0 0 18px #29204f}
+.pc.black.skin-black-celestial,.chatAvatar.skin-black-celestial{color:#d7c4ff;text-shadow:0 0 8px #c7a5ff,0 0 18px #69449c}
+.pc.black.skin-black-aurora,.chatAvatar.skin-black-aurora{color:#9feaff;text-shadow:0 0 8px #69dfff,0 0 18px #8c68ff}
+
 .pc.black.skin-black-founder,.chatAvatar.skin-black-founder{color:#c7d4ed;text-shadow:0 0 8px #e4eeff,0 0 15px #687da5}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -282,7 +300,7 @@ const sb=window.supabase.createClient('https://jjjyskptvrvxdvezwylu.supabase.co'
 let fusionUser=null,fusionProfile=null,fusionAchievements=[],fusionXp=0,fusionDailyStreak=null;
 let fusionPresenceTimer=null,aiMoveTimer=null,aiBusy=false,aiDifficulty='hard',labGame=null,labPieceType='PRD',labSide='w';
 let equippedCosmetics={bubble:'',white_piece:'',black_piece:''};
-const COSMETIC_STYLE_BY_CODE={bubble_cloud:'bubble-cloud',bubble_pixel:'bubble-pixel',bubble_royal:'bubble-royal',bubble_neon:'bubble-neon',bubble_lightning:'bubble-lightning',bubble_sunset:'bubble-sunset',bubble_frost:'bubble-frost',bubble_emerald:'bubble-emerald',bubble_galaxy:'bubble-galaxy',bubble_shardstorm:'bubble-shardstorm',bubble_founder:'bubble-founder',bubble_ocean:'bubble-ocean',bubble_magma:'bubble-magma',bubble_prism:'bubble-prism',bubble_fragment:'bubble-fragment',white_flame:'white-flame',white_lunar:'white-lunar',white_rose:'white-rose',white_fragment:'white-fragment',black_frost:'black-frost',black_bloodmoon:'black-bloodmoon',black_storm:'black-storm',black_fragment:'black-fragment',white_ivory:'white-ivory',white_wood:'white-wood',white_crystal:'white-crystal',white_royal_gold:'white-royal-gold',white_aurora:'white-aurora',white_mint:'white-mint',white_ruby:'white-ruby',white_steel:'white-steel',white_soul:'white-soul',white_founder:'white-founder',black_obsidian:'black-obsidian',black_carbon:'black-carbon',black_sapphire:'black-sapphire',black_ember:'black-ember',black_void:'black-void',black_crimson:'black-crimson',black_jade:'black-jade',black_amethyst:'black-amethyst',black_nightfall:'black-nightfall',black_founder:'black-founder'};
+const COSMETIC_STYLE_BY_CODE={bubble_cloud:'bubble-cloud',bubble_pixel:'bubble-pixel',bubble_royal:'bubble-royal',bubble_neon:'bubble-neon',bubble_lightning:'bubble-lightning',bubble_sunset:'bubble-sunset',bubble_frost:'bubble-frost',bubble_emerald:'bubble-emerald',bubble_galaxy:'bubble-galaxy',bubble_shardstorm:'bubble-shardstorm',bubble_founder:'bubble-founder',bubble_ocean:'bubble-ocean',bubble_magma:'bubble-magma',bubble_prism:'bubble-prism',bubble_fragment:'bubble-fragment',bubble_forest:'bubble-forest',bubble_sunset:'bubble-sunset',bubble_galaxy:'bubble-galaxy',bubble_void:'bubble-void',bubble_celestial:'bubble-celestial',bubble_aurora:'bubble-aurora',white_sakura:'white-sakura',white_solar:'white-solar',white_crystal:'white-crystal',white_void:'white-void',white_celestial:'white-celestial',white_aurora:'white-aurora',black_ember:'black-ember',black_toxic:'black-toxic',black_eclipse:'black-eclipse',black_void:'black-void',black_celestial:'black-celestial',black_aurora:'black-aurora',white_flame:'white-flame',white_lunar:'white-lunar',white_rose:'white-rose',white_fragment:'white-fragment',black_frost:'black-frost',black_bloodmoon:'black-bloodmoon',black_storm:'black-storm',black_fragment:'black-fragment',white_ivory:'white-ivory',white_wood:'white-wood',white_crystal:'white-crystal',white_royal_gold:'white-royal-gold',white_aurora:'white-aurora',white_mint:'white-mint',white_ruby:'white-ruby',white_steel:'white-steel',white_soul:'white-soul',white_founder:'white-founder',black_obsidian:'black-obsidian',black_carbon:'black-carbon',black_sapphire:'black-sapphire',black_ember:'black-ember',black_void:'black-void',black_crimson:'black-crimson',black_jade:'black-jade',black_amethyst:'black-amethyst',black_nightfall:'black-nightfall',black_founder:'black-founder'};
 function pieceSkinClass(side){const slot=side==='b'?'black_piece':'white_piece',playerId=G?.authPlayers?.[side];let style='';if(playerId){if(fusionUser?.id===playerId)style=equippedCosmetics[slot]||'';else{const remote=chatProfileCache.get(playerId);style=remote?(side==='b'?remote.black_piece_style:remote.white_piece_style)||'':'';}}else if(!['online-host','online-guest'].includes(mode))style=equippedCosmetics[slot]||'';return style?' skin-'+style:'';}
 async function refreshCosmeticLoadout(){
  equippedCosmetics={bubble:'',white_piece:'',black_piece:''};
@@ -539,10 +557,17 @@ async function openFusionXpShop(){
  let selectedChest='bronze';
  const chestOptions=chestTiers.map(t=>'<option value="'+t.key+'">'+t.name+' 상자 · '+t.cost.toLocaleString('ko-KR')+' XP'+((freeChests.get(t.key)||0)>0?' · 무료 출석 상자 '+freeChests.get(t.key)+'개':'')+'</option>').join('');
  const freeChestSummary=chestTiers.filter(t=>(freeChests.get(t.key)||0)>0).map(t=>t.name+' × '+freeChests.get(t.key)).join(' · ')||'없음';
- const items=(catalogResult.data||[]).map(item=>{
-  const has=owned.has(item.cosmetic_code),isEquipped=equippedBySlot.get(item.slot)===item.cosmetic_code,balance=shardBalances.get(item.rarity)||0;
-  const action=has?'<button class="btn small '+(isEquipped?'':'primary')+'" data-equip="'+escapeHtml(item.cosmetic_code)+'" '+(isEquipped?'disabled':'')+'>'+(isEquipped?'장착 중':'장착하기')+'</button>':item.shard_price>0?'<button class="btn small primary" data-exchange="'+escapeHtml(item.cosmetic_code)+'" '+(balance<item.shard_price?'disabled':'')+'>파편 교환 · '+item.shard_price+'개</button>':'<span class="note">초기 멤버 한정 보상</span>';
-  return '<article class="cosmeticCard">'+cosmeticPreview(item)+'<div><span class="rarity-'+escapeHtml(item.rarity)+'">'+rarityLabels[item.rarity]+'</span>'+(item.fragment_only?'<span class="note"> · 파편 전용</span>':'')+'</div><div class="cosmeticName">'+escapeHtml(item.display_name)+'</div><div class="cosmeticDesc">'+escapeHtml(item.description)+'</div><div class="note">'+(item.slot==='bubble'?'말풍선 모양':item.slot==='white_piece'?'백 기물 전용':'흑 기물 전용')+'</div>'+action+'</article>';
+ const catalogItems=catalogResult.data||[];
+ const ownedCount=catalogItems.filter(item=>owned.has(item.cosmetic_code)).length;
+ const items=catalogItems.filter(item=>!item.fragment_only).map(item=>{
+  const has=owned.has(item.cosmetic_code),isEquipped=equippedBySlot.get(item.slot)===item.cosmetic_code;
+  const action=has?'<button class="btn small '+(isEquipped?'':'primary')+'" data-equip="'+escapeHtml(item.cosmetic_code)+'" '+(isEquipped?'disabled':'')+'>'+(isEquipped?'장착 중':'장착하기')+'</button>':'<span class="note">미보유 · 파편 상점에서 교환 가능</span>';
+  return '<article class="cosmeticCard">'+cosmeticPreview(item)+'<div><span class="rarity-'+escapeHtml(item.rarity)+'">'+rarityLabels[item.rarity]+'</span></div><div class="cosmeticName">'+escapeHtml(item.display_name)+'</div><div class="cosmeticDesc">'+escapeHtml(item.description)+'</div><div class="note">'+(item.slot==='bubble'?'말풍선':item.slot==='white_piece'?'백 기물':'흑 기물')+'</div>'+action+'</article>';
+ }).join('');
+ const shardShopItems=catalogItems.filter(item=>item.shard_price>0).map(item=>{
+  const has=owned.has(item.cosmetic_code),balance=shardBalances.get(item.rarity)||0;
+  const action=has?'<span class="note">보유 중</span>':'<button class="btn small primary" data-exchange="'+escapeHtml(item.cosmetic_code)+'" '+(balance<item.shard_price?'disabled':'')+'>교환 · '+item.shard_price+' 파편</button>';
+  return '<article class="cosmeticCard">'+cosmeticPreview(item)+'<div><span class="rarity-'+escapeHtml(item.rarity)+'">'+rarityLabels[item.rarity]+'</span>'+(item.fragment_only?'<span class="note"> · 파편 전용</span>':'')+'</div><div class="cosmeticName">'+escapeHtml(item.display_name)+'</div><div class="cosmeticDesc">'+escapeHtml(item.description)+'</div><div class="note">'+rarityLabels[item.rarity]+' 파편 '+balance+'/'+item.shard_price+'</div>'+action+'</article>';
  }).join('');
  $('shopContent').innerHTML=
   '<div class="panel stack"><div class="note">보유 XP</div><div class="xpBalance">✦ '+fusionXp.toLocaleString('ko-KR')+' XP</div><div class="note">보유 파편 · '+shardSummary+'</div></div>'+
@@ -551,7 +576,9 @@ async function openFusionXpShop(){
   '<label class="field">열 상자 등급<select id="chestTierSelect" class="codeInput">'+chestOptions+'</select></label>'+
   '<div id="chestOdds" class="turnHint"></div><button class="btn primary" id="openTierChest">상자 열기</button>'+
   '<p class="note">출석 상자가 있으면 XP를 차감하지 않고 먼저 사용해. 중복 꾸미기가 나오면 등급에 맞는 파편으로 바뀌어. 파편은 같은 등급 꾸미기 교환에 사용할 수 있어.</p></div>'+
-  '<h3>✨ 꾸미기 보관함</h3><div class="cosmeticGrid">'+items+'</div>';
+  '<div class="panel stack"><div class="questCardTop"><b>✨ 꾸미기 수집 현황</b><strong>'+ownedCount+'/'+catalogItems.length+'</strong></div><div class="collectionTrack"><i style="width:'+Math.round(ownedCount/Math.max(1,catalogItems.length)*100)+'%"></i></div><div class="note">보유 꾸미기 / 전체 꾸미기</div></div>'+
+  '<h3>🛍️ 꾸미기 보관함</h3><div class="cosmeticGrid">'+items+'</div>'+
+  '<h3>💎 파편 상점</h3><div class="panel stack"><div class="note">등급별 파편 보유량</div><div class="shardBalanceGrid">'+['common','uncommon','rare','epic','legendary'].map(r=>'<div class="shardBalanceCard"><b>'+rarityLabels[r]+'</b><strong>'+(shardBalances.get(r)||0)+'</strong><small>파편</small></div>').join('')+'</div><p class="note">같은 등급의 파편으로 해당 꾸미기를 교환할 수 있어. 파편 전용 꾸미기는 이 상점에서만 얻을 수 있어.</p></div><div class="cosmeticGrid">'+shardShopItems+'</div>';
  const chestSelect=$('chestTierSelect'),chestOdds=$('chestOdds'),openButton=$('openTierChest');
  const selectedInfo=()=>chestTiers.find(t=>t.key===selectedChest)||chestTiers[0];
  const renderChestSelection=()=>{

@@ -302,12 +302,13 @@
 .pc.black.skin-black-rune,.chatAvatar.skin-black-rune{color:#d8c18b;text-shadow:0 0 8px #c6a45a,0 0 16px #72552a}
 .pc.black.skin-black-phantom,.chatAvatar.skin-black-phantom{color:#a8a6d8;text-shadow:0 0 8px #8e8bdb,0 0 18px #34365f}
 
+.mailButton{position:relative;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg);font-size:19px}.mailButton:hover{border-color:var(--accent);background:var(--accent-soft)}.mailUnread{position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#c63b35;color:#fff;font:800 10px/17px system-ui;text-align:center;border:2px solid #fff}.inboxList{display:grid;gap:10px}.inboxItem{border:1px solid var(--line);border-radius:10px;padding:13px;display:grid;gap:8px;background:#fff}.inboxItem.patch{border-left:4px solid #3984a3}.inboxItem.notice{border-left:4px solid #d49a35}.inboxItem.reward{border-left:4px solid #8b65bd}.inboxItemHead{display:flex;align-items:center;justify-content:space-between;gap:8px}.inboxKind{font-size:11px;font-weight:750;color:var(--muted)}.inboxDate{font-size:11px;color:var(--muted)}.inboxBody{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--muted)}.inboxReward{font-weight:800;color:#7952a6}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body><div class="wrap">
-<header class="top"><button class="brand" id="home"><span>♟</span> Fusion Chess</button><span class="conn" id="connectionStatus">로비</span></header>
+<header class="top"><button class="brand" id="home"><span>♟</span> Fusion Chess</button><div style="display:flex;align-items:center;gap:9px"><button class="mailButton" id="fusionInboxButton" aria-label="우편함" title="우편함">✉<span class="mailUnread" id="fusionInboxUnread" hidden>0</span></button><span class="conn" id="connectionStatus">로비</span></div></header>
 <main id="app" class="screen"></main>
 </div>
 <script>
@@ -1329,6 +1330,51 @@ function safeLocalRooms(){try{return JSON.parse(localStorage.getItem('fusionChes
 function saveRooms(){try{localStorage.setItem('fusionChessRooms',JSON.stringify(roomsLocal.slice(0,12)));}catch{}}
 function codeGen(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s;}
 function setScreen(html){$('app').innerHTML=html;}
+
+const inboxReadKey=()=> 'fusionInboxReadAt:'+ (fusionUser?.id||'guest');
+async function refreshFusionInboxBadge(){
+ const badge=$('fusionInboxUnread');if(!badge)return;
+ try{
+  const {data,error}=await sb.from('fusion_inbox_messages').select('published_at').eq('active',true).order('published_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  const seen=Number(localStorage.getItem(inboxReadKey())||0);
+  const count=(data||[]).filter(m=>new Date(m.published_at).getTime()>seen).length;
+  badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
+ }catch(e){console.warn('Inbox badge unavailable:',e.message);}
+}
+async function openFusionInbox(){
+ const backToGame=!!(G&&mode!=='lobby');
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2>✉ 우편함</h2><p class="note">패치노트, 공지사항, 개발자 보상을 확인할 수 있어.</p></div><button class="btn small" id="inboxBack">돌아가기</button></div><div id="inboxContent" class="inboxList"><p class="note">우편함 불러오는 중…</p></div></section>');
+ $('inboxBack').onclick=()=>{if(backToGame&&G&&mode!=='lobby')renderGame();else renderLobby();};
+ const host=$('inboxContent');
+ try{
+  const {data:messages,error}=await sb.from('fusion_inbox_messages').select('id,kind,title,body,reward_xp,published_at').eq('active',true).order('published_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  let claimed=new Set();
+  if(fusionUser){
+   const {data:claims,error:claimError}=await sb.from('fusion_inbox_claims').select('message_id').eq('user_id',fusionUser.id);
+   if(claimError)throw claimError;
+   claimed=new Set((claims||[]).map(x=>x.message_id));
+  }
+  localStorage.setItem(inboxReadKey(),String(Date.now()));refreshFusionInboxBadge();
+  if(!messages?.length){host.innerHTML='<p class="note">아직 도착한 우편이 없어.</p>';return;}
+  const labels={patch:'🛠️ 패치노트',notice:'📢 공지사항',reward:'🎁 개발자 보상'};
+  host.innerHTML=messages.map(m=>{
+   const done=claimed.has(m.id),reward=m.kind==='reward';
+   const action=reward?(!fusionUser?'<p class="note">보상을 받으려면 로그인해야 해.</p>':done?'<span class="note">✅ 이미 수령한 보상</span>':'<button class="btn primary" data-inbox-claim="'+m.id+'">보상 수령 · +'+Number(m.reward_xp||0).toLocaleString('ko-KR')+' XP</button>'):'';
+   return '<article class="inboxItem '+escapeHtml(m.kind)+'"><div class="inboxItemHead"><span class="inboxKind">'+(labels[m.kind]||'📬 우편')+'</span><span class="inboxDate">'+new Date(m.published_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+'</span></div><b>'+escapeHtml(m.title)+'</b><div class="inboxBody">'+escapeHtml(m.body)+'</div>'+(reward?'<div class="inboxReward">✦ '+Number(m.reward_xp||0).toLocaleString('ko-KR')+' XP</div>':'')+action+'</article>';
+  }).join('');
+  host.querySelectorAll('[data-inbox-claim]').forEach(btn=>btn.addEventListener('click',async()=>{
+   btn.disabled=true;
+   const {data,error}=await sb.rpc('claim_fusion_inbox_reward',{p_message_id:btn.dataset.inboxClaim});
+   if(error){toast('보상 수령 실패: '+error.message);btn.disabled=false;return;}
+   if(data===false){toast('이미 수령한 보상이야.');}
+   else toast('보상을 수령했어!');
+   await refreshFusionAccount(false);openFusionInbox();
+  }));
+ }catch(e){host.innerHTML='<p class="note">우편함을 불러오지 못했어. '+escapeHtml(e.message||'')+'</p>';}
+}
+
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function nick(){
  if(fusionUser&&fusionProfile?.username)return fusionProfile.username.slice(0,16);
@@ -2194,6 +2240,8 @@ function specialBomb(){if(!selected){toast('비숍 폭탄을 먼저 선택하세
 function undoLocal(){if(!['local','random','team-local'].includes(mode)||!G.history.length)return;const old=G.history.pop();const hist=G.history;G=old;G.history=hist;renderGame();}
 function joinByHash(){const match=location.hash.match(/^#join=([A-Z0-9]{6})$/i);if(match&&mode==='lobby'){const code=match[1].toUpperCase();renderLobby();$('joinCode').value=code;joinOnlineRoom(code);}}
 function boot(){roomsLocal=safeLocalRooms();renderLobby();const h=location.hash;if(h)joinByHash();}
+$('fusionInboxButton')?.addEventListener('click',openFusionInbox);
+refreshFusionInboxBadge();setInterval(refreshFusionInboxBadge,60000);
 $('home').onclick=()=>{if(mode==='online-host'){leaveRoom();return;}if(mode==='online-guest')leaveRoom();else homeLobby();};
 window.addEventListener('beforeunload',()=>{try{if(mode==='online-host'){fetch('https://jjjyskptvrvxdvezwylu.supabase.co/rest/v1/fusion_rooms?room_code=eq.'+encodeURIComponent(roomCode),{method:'DELETE',keepalive:true,headers:{apikey:'sb_publishable_jCHRnmns9HBnu2U9FlEKIg_eCrKVmt9'}}).catch(()=>{});}hostPeer?.destroy();guestPeer?.destroy();}catch{}});
 window.addEventListener('hashchange',()=>{if((mode==='online-host'||mode==='online-guest')&&roomCode){const expected='#room='+roomCode;if(location.hash!==expected)history.replaceState(null,'',location.pathname+location.search+expected);}});

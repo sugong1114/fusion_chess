@@ -1896,6 +1896,7 @@ function onSquare(x,y){if(!G||G.winner)return;const myTurn=mode==='local'||mode=
   if(!bmAimOptions(G,{x:selected.x,y:selected.y,p:bm},bmAim.skill).some(c=>c.x===x&&c.y===y)){toast('해당 스킬의 범위에 있는 칸을 선택하세요.');return;}
   bmAim={...bmAim,target:bmAim.target&&bmAim.target.x===x&&bmAim.target.y===y?null:{x,y}};highlight();return;
  }
+ if(archAim){if(!myTurn){toast('내 차례가 아닙니다.');return;}const ar=selected&&G.board[selected.y]?.[selected.x];if(!ar||ar.type!=='arch'||ar.side!==G.turn){toast('궁수를 먼저 선택하세요.');archAim=null;highlight();return;}let valid=false;if(archAim.skill==='melee')valid=archDRMTargets(G,{x:selected.x,y:selected.y,p:ar}).some(c=>c.x===x&&c.y===y);else if(archAim.skill==='grapple')valid=archAmazonMoves(G,{x:selected.x,y:selected.y,p:ar}).some(c=>c.x===x&&c.y===y);else{const d=archDirection(selected.x,selected.y,x,y),hit=d&&archTrace(G,selected.x,selected.y,d.dx,d.dy,d.steps,G.turn);valid=!!hit&&hit.x===x&&hit.y===y;}if(!valid){toast('해당 궁수 스킬의 조준 범위가 아닙니다.');return;}archAim={...archAim,target:{x,y}};highlight();return;}
  if(gmAim){
   if(!myTurn){toast('내 차례가 아닙니다.');return;}
   const gm=selected&&G.board[selected.y]?.[selected.x];

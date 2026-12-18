@@ -1672,7 +1672,7 @@ function loadChatPlayerProfiles(){
   if(token!==chatProfileFetchToken||pr.error||!Array.isArray(pr.data))return;
   const loadouts=new Map();(er.data||[]).forEach(row=>{const x=loadouts.get(row.user_id)||{};x[row.slot]=COSMETIC_STYLE_BY_CODE[row.cosmetic_code]||'';loadouts.set(row.user_id,x);});
   pr.data.forEach(row=>{const x=loadouts.get(row.id)||{};chatProfileCache.set(row.id,{id:row.id,rating:Number(row.rating)||1000,profile_avatar_piece:row.profile_avatar_piece||'P',bubble_style:x.bubble||'',white_piece_style:x.white_piece||'',black_piece_style:x.black_piece||''});});
-  if(G)renderChatStage();
+  if(G){renderChatStage();document.querySelectorAll('.sq').forEach(cell=>{const x=Number(cell.dataset.x),y=Number(cell.dataset.y),piece=G.board[y]?.[x],el=cell.querySelector('.pc');if(piece&&el){el.className=el.className.replace(/\\s+skin-[a-z-]+/g,'')+pieceSkinClass(piece.side);}});}
  }).catch(()=>{});
 }
 function chatTierOrnamentMarkup(tier){

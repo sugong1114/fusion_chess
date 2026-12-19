@@ -2319,7 +2319,14 @@ function encyclopediaPreviewMarkup(type){
 }
 function renderPieceEncyclopedia(){
  const base=['K','Q','R','B','N','P'];
- const items=PIECE_CATALOG.filter(t=>(encyclopediaCategory==='all'||(encyclopediaCategory==='base'?base.includes(t):!base.includes(t)))&&((LABEL[t]||t).toLowerCase().includes(encyclopediaSearch.toLowerCase())||t.toLowerCase().includes(encyclopediaSearch.toLowerCase())));
+ const searchKey=v=>String(v||'').normalize('NFC').toLocaleLowerCase().replace(/[\\s_-]+/g,'');
+ const searchAliases={Gou:['구행','鉤行']};
+ const query=searchKey(encyclopediaSearch);
+ const items=PIECE_CATALOG.filter(t=>{
+  if(!(encyclopediaCategory==='all'||(encyclopediaCategory==='base'?base.includes(t):!base.includes(t))))return false;
+  const corpus=[LABEL[t]||t,t,...(searchAliases[t]||[])].map(searchKey);
+  return !query||corpus.some(v=>v.includes(query));
+ });
  if(!items.includes(encyclopediaSelected)&&items.length)encyclopediaSelected=items[0];
  const type=encyclopediaSelected,info=PIECE_SKILLS[type]||{move:'기물의 기본 이동 규칙을 사용합니다.',skill:'별도 스킬 설명이 등록되지 않았습니다.'},recipe=RECIPES[type];
  const recipeText=recipe?Object.entries(recipe.need).map(([t,n])=>(LABEL[t]||t)+' '+n+'개').join(' + ')+' · '+recipe.min+'수부터'+(recipe.queen?' · 퀸 조건':''):'합체식이 별도로 등록되지 않은 기물입니다.';
@@ -2331,7 +2338,10 @@ function renderPieceEncyclopedia(){
  $('encyclopediaBack').onclick=()=>{const back=encyclopediaReturnMode;encyclopediaReturnMode=null;if(back){mode=back;renderGame();}else homeLobby();};
  document.querySelectorAll('[data-encyclopedia-filter]').forEach(b=>b.onclick=()=>{encyclopediaCategory=b.dataset.encyclopediaFilter;renderPieceEncyclopedia();});
  document.querySelectorAll('[data-piece-type]').forEach(b=>b.onclick=()=>{encyclopediaSelected=b.dataset.pieceType;renderPieceEncyclopedia();});
- $('encyclopediaSearch').oninput=()=>{const box=$('encyclopediaSearch'),at=box.selectionStart;encyclopediaSearch=box.value;renderPieceEncyclopedia();const next=$('encyclopediaSearch');next.focus();next.setSelectionRange(at,at);};
+ const searchBox=$('encyclopediaSearch');
+ searchBox.addEventListener('compositionstart',()=>{searchBox.dataset.composing='true';});
+ searchBox.addEventListener('input',e=>{encyclopediaSearch=searchBox.value;if(e.isComposing||searchBox.dataset.composing==='true')return;renderPieceEncyclopedia();});
+ searchBox.addEventListener('compositionend',()=>{searchBox.dataset.composing='false';encyclopediaSearch=searchBox.value;renderPieceEncyclopedia();});
 }
 function openPuzzleCenter(){mode='puzzles';selected=null;targets=[];setStatus('퍼즐');renderPuzzleCenter();}
 function renderPuzzleCenter(){

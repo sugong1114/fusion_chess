@@ -2319,7 +2319,7 @@ function encyclopediaPreviewMarkup(type){
 }
 function renderPieceEncyclopedia(){
  const base=['K','Q','R','B','N','P'];
- const searchKey=v=>String(v||'').normalize('NFC').toLocaleLowerCase().replace(/[\\s_-]+/g,'');
+ const searchKey=v=>String(v||'').normalize('NFC').toLocaleLowerCase().replace(/[\s_-]+/g,'');
  const searchAliases={Gou:['구행','鉤行']};
  const query=searchKey(encyclopediaSearch);
  const items=PIECE_CATALOG.filter(t=>{

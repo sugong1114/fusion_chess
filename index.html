@@ -368,7 +368,7 @@ function showRankPromotion(oldRating,newRating){
  const oldTier=fusionTier(oldRating),newTier=fusionTier(newRating);
  if(!(newRating>oldRating)||fusionRankOrder.indexOf(newTier)<=fusionRankOrder.indexOf(oldTier))return;
  const overlay=document.createElement('div');overlay.className='rankUpOverlay';
- overlay.innerHTML='<div class="rankUpCard"><div class="rankUpKicker">RANK UP!</div><div class="rankUpOrnament">'+chatTierOrnamentMarkup(newTier)+'</div><div class="rankUpOld">'+fusionTierLabel(oldTier)+' · '+oldRating+' Elo</div><div class="rankUpArrow">▼</div><div class="rankUpNew">'+fusionTierLabel(newTier)+'</div><p>'+newRating+' Elo 달성! 새로운 등급에 도달했어.</p><button class="btn primary" id="closeRankUp">확인</button></div>';
+ overlay.innerHTML='<div class="rankUpCard"><div class="rankUpKicker">RANK UP!</div><div class="rankUpOrnament">'+chatTierOrnamentMarkup(newTier)+'</div><div class="rankUpOld">'+fusionTierLabel(oldTier)+' · '+oldRating+' Elo</div><div class="rankUpArrow">▼</div><div class="rankUpNew">'+fusionTierLabel(newTier)+'</div><p>'+newRating+' Elo 달성! 새로운 등급에 도달했습니다.</p><button class="btn primary" id="closeRankUp">확인</button></div>';
  document.body.append(overlay);overlay.querySelector('#closeRankUp').onclick=()=>overlay.remove();overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
 }
 function replaySnapshot(state){
@@ -412,7 +412,7 @@ function replayBoardMarkup(state){
  return html+'</div>';
 }
 function openReplayViewer(replay,meta){
- if(!replay||replay.version!==1||!Array.isArray(replay.states)||replay.states.length<2){toast('이 대국에는 다시보기 기록이 없어.');return;}
+ if(!replay||replay.version!==1||!Array.isArray(replay.states)||replay.states.length<2){toast('이 대국에는 다시보기 기록이 없습니다.');return;}
  let index=0,timer=null;
  const overlay=document.createElement('div');overlay.className='replayOverlay';
  const resultLabel=meta.result==='white_win'?'백 승리':meta.result==='black_win'?'흑 승리':'무승부';
@@ -445,8 +445,8 @@ function openReplayViewer(replay,meta){
 }
 async function openMatchReplay(matchRowId){
  const {data,error}=await sb.from('match_history').select('replay_data,played_at,result').eq('id',matchRowId).maybeSingle();
- if(error){toast('리플레이를 불러오지 못했어: '+error.message);return;}
- if(!data?.replay_data){toast('이 대국에는 저장된 리플레이가 없어.');return;}
+ if(error){toast('리플레이를 불러오지 못했습니다: '+error.message);return;}
+ if(!data?.replay_data){toast('이 대국에는 저장된 리플레이가 없습니다.');return;}
  openReplayViewer(data.replay_data,data);
 }
 async function openFusionEloLeaderboard(){
@@ -458,31 +458,31 @@ async function openFusionEloLeaderboard(){
  $('eloTierTable').innerHTML='<table class="seasonTable" style="width:100%"><thead><tr><th>등급</th><th>Elo 구간</th></tr></thead><tbody>'+tiers.map(t=>'<tr><td>'+t[0]+'</td><td>'+t[1]+'</td></tr>').join('')+'</tbody></table>';
  const {data:players,error}=await sb.from('profiles').select('id,username,rating,wins,losses,draws,games_played').order('rating',{ascending:false}).order('wins',{ascending:false}).limit(100);
  if(error){
-  $('eloSummary').textContent='전체 순위를 불러오지 못했어. '+(error.message||'프로필 읽기 권한을 확인해 주세요.');
-  $('eloRanking').innerHTML='<p class="note">랭킹 조회가 허용되지 않은 경우에도 위의 등급 기준표는 확인할 수 있어.</p>';
+  $('eloSummary').textContent='전체 순위를 불러오지 못했습니다. '+(error.message||'프로필 읽기 권한을 확인해 주세요.');
+  $('eloRanking').innerHTML='<p class="note">랭킹 조회가 허용되지 않은 경우에도 위의 등급 기준표는 확인할 수 있습니다.</p>';
   return;
  }
  const list=(players||[]).slice().sort((a,b)=>(Number(b.rating)||1000)-(Number(a.rating)||1000)||(Number(b.wins)||0)-(Number(a.wins)||0));
  const myIndex=fusionUser?list.findIndex(p=>p.id===fusionUser.id):-1;
  const myRating=Number(fusionProfile?.rating??1000);
- $('eloSummary').textContent=fusionUser?'내 Elo '+myRating+' · '+fusionTierLabel(fusionTier(myRating))+' · '+(myIndex>=0?'현재 순위 '+(myIndex+1)+'위':'상위 100위 밖 또는 순위 데이터 없음'):list.length+'명 등록 · 로그인하면 내 순위를 함께 확인할 수 있어.';
+ $('eloSummary').textContent=fusionUser?'내 Elo '+myRating+' · '+fusionTierLabel(fusionTier(myRating))+' · '+(myIndex>=0?'현재 순위 '+(myIndex+1)+'위':'상위 100위 밖 또는 순위 데이터 없음'):list.length+'명 등록 · 로그인하면 내 순위를 함께 확인할 수 있습니다.';
  const rows=list.map((p,i)=>{
   const mine=!!fusionUser&&p.id===fusionUser.id;
   const r=Number(p.rating)||1000;
   const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':String(i+1);
   return '<tr class="'+(mine?'seasonMyRow':'')+'"><td class="seasonRankNo">'+medal+'</td><td>'+escapeHtml(p.username||'플레이어')+(mine?' (나)':'')+'</td><td><b>'+r+'</b></td><td>'+fusionTierLabel(fusionTier(r))+'</td><td>'+(Number(p.wins)||0)+'승 '+(Number(p.losses)||0)+'패 '+(Number(p.draws)||0)+'무</td></tr>';
  }).join('');
- $('eloRanking').innerHTML=rows?'<table class="seasonTable" style="width:100%"><thead><tr><th>순위</th><th>플레이어</th><th>Elo</th><th>등급</th><th>전적</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="note">아직 표시할 플레이어가 없어.</p>';
+ $('eloRanking').innerHTML=rows?'<table class="seasonTable" style="width:100%"><thead><tr><th>순위</th><th>플레이어</th><th>Elo</th><th>등급</th><th>전적</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="note">아직 표시할 플레이어가 없습니다.</p>';
 }
 async function openFusionSeasonLeaderboard(){
- if(!fusionUser){toast('시즌 랭킹은 로그인 후 볼 수 있어.');return;}
+ if(!fusionUser){toast('시즌 랭킹은 로그인 후 볼 수 있습니다.');return;}
  setScreen('<section class="panel stack"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>🏆 시즌 랭킹</h2><button class="btn small" id="seasonBack">로비로</button></div><div id="seasonContent" class="stack"><p class="note">시즌 정보를 불러오는 중…</p></div></section>');
  $('seasonBack').onclick=renderLobby;
  const {data:seasonData,error:seasonError}=await sb.rpc('get_current_fusion_season');
  const season=Array.isArray(seasonData)?seasonData[0]:seasonData;
- if(seasonError||!season){$('seasonContent').innerHTML='<p class="note">시즌 정보를 불러오지 못했어. '+escapeHtml(seasonError?.message||'')+'</p>';return;}
+ if(seasonError||!season){$('seasonContent').innerHTML='<p class="note">시즌 정보를 불러오지 못했습니다. '+escapeHtml(seasonError?.message||'')+'</p>';return;}
  const {data:scores,error}=await sb.from('fusion_season_scores').select('user_id,points,wins,losses,draws').eq('season_id',season.id).order('points',{ascending:false}).order('wins',{ascending:false}).limit(100);
- if(error){$('seasonContent').innerHTML='<p class="note">랭킹을 불러오지 못했어. '+escapeHtml(error.message)+'</p>';return;}
+ if(error){$('seasonContent').innerHTML='<p class="note">랭킹을 불러오지 못했습니다. '+escapeHtml(error.message)+'</p>';return;}
  const ids=[...new Set((scores||[]).map(x=>x.user_id))];
  const {data:players}=ids.length?await sb.from('profiles').select('id,username,rating').in('id',ids):{data:[]};
  const byId=new Map((players||[]).map(p=>[p.id,p]));
@@ -491,18 +491,18 @@ async function openFusionSeasonLeaderboard(){
   const user=byId.get(row.user_id),mine=row.user_id===fusionUser.id;
   return '<tr class="'+(mine?'seasonMyRow':'')+'"><td class="seasonRankNo">'+(i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1)+'</td><td>'+escapeHtml(user?.username||'플레이어')+(mine?' (나)':'')+'</td><td>'+row.points+'점</td><td>'+row.wins+'승 '+row.losses+'패 '+row.draws+'무</td></tr>';
  }).join('');
- $('seasonContent').innerHTML='<div class="panel stack"><div><b>'+escapeHtml(season.name)+'</b><div class="note">'+new Date(season.starts_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+' ~ '+new Date(new Date(season.ends_at).getTime()-86400000).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+' · 한국 시간'+'</div></div><p class="note">시즌 점수: 승리 +3점 · 무승부 +1점 · 패배 +0점. 시즌 종료 시 1위에게 한정 프로필 우승 장식이 지급돼.</p></div>'+(rows?'<div style="overflow-x:auto"><table class="seasonTable"><thead><tr><th>순위</th><th>플레이어</th><th>점수</th><th>전적</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="note">이번 시즌에는 아직 확정된 대국 기록이 없어. 첫 온라인 랭크전을 시작해 봐!</p>');
+ $('seasonContent').innerHTML='<div class="panel stack"><div><b>'+escapeHtml(season.name)+'</b><div class="note">'+new Date(season.starts_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+' ~ '+new Date(new Date(season.ends_at).getTime()-86400000).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+' · 한국 시간'+'</div></div><p class="note">시즌 점수: 승리 +3점 · 무승부 +1점 · 패배 +0점. 시즌 종료 시 1위에게 한정 프로필 우승 장식이 지급돼.</p></div>'+(rows?'<div style="overflow-x:auto"><table class="seasonTable"><thead><tr><th>순위</th><th>플레이어</th><th>점수</th><th>전적</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="note">이번 시즌에는 아직 확정된 대국 기록이 없습니다. 첫 온라인 랭크전을 시작해 보세요!</p>');
 }
 function renderQuestCard(q){
  const progress=Math.min(q.target,Number(q.progress)||0),target=Math.max(1,Number(q.target)||1),percent=Math.min(100,Math.round(progress/target*100));
  return '<article class="questCard '+(q.completed?'done':'')+'"><div class="questCardTop"><div><div class="questTitle">'+(q.completed?'✅ ':'')+escapeHtml(q.name)+'</div><div class="note">'+escapeHtml(q.description)+'</div></div><div class="questReward">+'+Number(q.xp_reward||0)+' XP</div></div><div class="questProgressTrack"><div class="questProgressFill" style="width:'+percent+'%"></div></div><div class="questProgressText"><span>'+progress+' / '+target+'</span><b>'+(q.completed?'완료':percent+'%')+'</b></div></article>';
 }
 async function openFusionQuestCenter(){
- if(!fusionUser){toast('퀘스트는 로그인 후 이용할 수 있어.');return;}
+ if(!fusionUser){toast('퀘스트는 로그인 후 이용할 수 있습니다.');return;}
  setScreen('<section class="panel stack"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>📜 퀘스트 센터</h2><button class="btn small" id="questBack">로비로</button></div><div id="questContent" class="stack"><p class="note">퀘스트 불러오는 중…</p></div></section>');
  $('questBack').onclick=renderLobby;
  const {data,error}=await sb.rpc('get_fusion_quest_data');
- if(error||!data){$('questContent').innerHTML='<p class="note">퀘스트를 불러오지 못했어. '+escapeHtml(error?.message||'')+'</p>';return;}
+ if(error||!data){$('questContent').innerHTML='<p class="note">퀘스트를 불러오지 못했습니다. '+escapeHtml(error?.message||'')+'</p>';return;}
  fusionXp=Number(data.xp)||0;
  const daily=data.daily_quests||[],monthly=data.monthly_quests||[];
  const dailyDone=daily.filter(q=>q.completed).length,monthlyDone=monthly.filter(q=>q.completed).length;
@@ -547,7 +547,7 @@ async function playChestOpeningAnimation(result){
  overlay.remove();
 }
 async function openFusionXpShop(){
- if(!fusionUser){toast('XP 상점은 로그인 후 이용할 수 있어.');return;}
+ if(!fusionUser){toast('XP 상점은 로그인 후 이용할 수 있습니다.');return;}
  setScreen('<section class="panel stack"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>🎁 XP 상자 & 꾸미기</h2><button class="btn small" id="shopBack">로비로</button></div><div id="shopContent" class="stack"><p class="note">상점 불러오는 중…</p></div></section>');
  $('shopBack').onclick=renderLobby;
  const [questResult,catalogResult,inventoryResult,equippedResult,chestInventoryResult,shardsResult]=await Promise.all([
@@ -559,7 +559,7 @@ async function openFusionXpShop(){
   sb.from('fusion_cosmetic_shards').select('rarity,amount').eq('user_id',fusionUser.id)
  ]);
  if(questResult.error||catalogResult.error||inventoryResult.error||equippedResult.error||chestInventoryResult.error||shardsResult.error){
-  $('shopContent').innerHTML='<p class="note">상점 데이터를 불러오지 못했어. '+escapeHtml(questResult.error?.message||catalogResult.error?.message||inventoryResult.error?.message||equippedResult.error?.message||chestInventoryResult.error?.message||shardsResult.error?.message||'')+'</p>';return;
+  $('shopContent').innerHTML='<p class="note">상점 데이터를 불러오지 못했습니다. '+escapeHtml(questResult.error?.message||catalogResult.error?.message||inventoryResult.error?.message||equippedResult.error?.message||chestInventoryResult.error?.message||shardsResult.error?.message||'')+'</p>';return;
  }
  fusionXp=Number(questResult.data?.xp)||0;
  equippedCosmetics={bubble:'',white_piece:'',black_piece:''};
@@ -602,14 +602,14 @@ async function openFusionXpShop(){
  }).join('');
  $('shopContent').innerHTML=
   '<div class="panel stack"><div class="note">보유 XP</div><div class="xpBalance">✦ '+fusionXp.toLocaleString('ko-KR')+' XP</div><div class="note">보유 파편 · '+shardSummary+'</div></div>'+
-  '<div class="panel stack"><div class="questCardTop"><div><b>🎁 상자 선택</b><div class="note">엘로와 관계없이 원하는 등급의 상자를 고를 수 있어.</div></div></div>'+
+  '<div class="panel stack"><div class="questCardTop"><div><b>🎁 상자 선택</b><div class="note">엘로와 관계없이 원하는 등급의 상자를 고를 수 있습니다.</div></div></div>'+
   '<div class="turnHint">🎁 보유 출석 상자: '+freeChestSummary+'</div>'+
   '<label class="field">열 상자 등급<select id="chestTierSelect" class="codeInput">'+chestOptions+'</select></label>'+
   '<div id="chestOdds" class="turnHint"></div><button class="btn primary" id="openTierChest">상자 열기</button>'+
-  '<p class="note">출석 상자가 있으면 XP를 차감하지 않고 먼저 사용해. 중복 꾸미기가 나오면 등급에 맞는 파편으로 바뀌어. 파편은 같은 등급 꾸미기 교환에 사용할 수 있어.</p></div>'+
+  '<p class="note">출석 상자가 있으면 XP를 차감하지 않고 먼저 사용해. 중복 꾸미기가 나오면 등급에 맞는 파편으로 바뀝니다. 파편은 같은 등급 꾸미기 교환에 사용할 수 있습니다.</p></div>'+
   '<div class="panel stack"><div class="questCardTop"><b>✨ 꾸미기 수집 현황</b><strong>'+ownedCount+'/'+catalogItems.length+'</strong></div><div class="collectionTrack"><i style="width:'+Math.round(ownedCount/Math.max(1,catalogItems.length)*100)+'%"></i></div><div class="note">보유 꾸미기 / 전체 꾸미기</div></div>'+
   '<h3>🛍️ 꾸미기 보관함</h3><div class="cosmeticGrid">'+items+'</div>'+
-  '<h3>💎 파편 상점</h3><div class="panel stack"><div class="note">등급별 파편 보유량</div><div class="shardBalanceGrid">'+['common','uncommon','rare','epic','legendary'].map(r=>'<div class="shardBalanceCard"><b>'+rarityLabels[r]+'</b><strong>'+(shardBalances.get(r)||0)+'</strong><small>파편</small></div>').join('')+'</div><p class="note">같은 등급의 파편으로 해당 꾸미기를 교환할 수 있어. 파편 전용 꾸미기는 이 상점에서만 얻을 수 있어.</p></div><div class="cosmeticGrid">'+shardShopItems+'</div>';
+  '<h3>💎 파편 상점</h3><div class="panel stack"><div class="note">등급별 파편 보유량</div><div class="shardBalanceGrid">'+['common','uncommon','rare','epic','legendary'].map(r=>'<div class="shardBalanceCard"><b>'+rarityLabels[r]+'</b><strong>'+(shardBalances.get(r)||0)+'</strong><small>파편</small></div>').join('')+'</div><p class="note">같은 등급의 파편으로 해당 꾸미기를 교환할 수 있습니다. 파편 전용 꾸미기는 이 상점에서만 얻을 수 있습니다.</p></div><div class="cosmeticGrid">'+shardShopItems+'</div>';
  const chestSelect=$('chestTierSelect'),chestOdds=$('chestOdds'),openButton=$('openTierChest');
  const selectedInfo=()=>chestTiers.find(t=>t.key===selectedChest)||chestTiers[0];
  const renderChestSelection=()=>{
@@ -638,7 +638,7 @@ async function openFusionXpShop(){
  document.querySelectorAll('[data-exchange]').forEach(button=>button.addEventListener('click',async()=>{
   button.disabled=true;const {error}=await sb.rpc('exchange_fusion_shards',{p_cosmetic_code:button.dataset.exchange});
   if(error){toast('파편 교환 실패: '+error.message);button.disabled=false;return;}
-  toast('파편으로 꾸미기를 교환했어!');await refreshCosmeticLoadout();openFusionXpShop();
+  toast('파편으로 꾸미기를 교환했습니다!');await refreshCosmeticLoadout();openFusionXpShop();
  }));
  document.querySelectorAll('[data-equip]').forEach(button=>button.addEventListener('click',async()=>{
   button.disabled=true;
@@ -671,7 +671,7 @@ async function openFusionProfile(){
  const achievements=fusionAchievementCatalog.map(a=>'<div class="specialRow"><span>'+(got.has(a[0])?'🏅':'🔒')+' '+escapeHtml(a[1])+'<small class="note" style="display:block">'+escapeHtml(a[2]||'')+'</small></span><b>'+(got.has(a[0])?'획득':'미획득')+'</b></div>').join('');
  $('profileContent').innerHTML='<section class="panel stack"><div style="display:flex;align-items:center;gap:12px"><div class="chatAvatarWrap" style="min-width:64px">'+seasonChampionIcon+chatTierOrnamentMarkup(tier)+'<div class="chatAvatar'+pieceSkinClass('w')+'" id="profileAvatarPreview" data-tier="'+tier+'" title="'+fusionTierLabel(tier)+' · '+r+' Elo" style="width:54px;height:54px;font-size:24px">'+escapeHtml(GLYPH[avatar]||GLYPH.P)+'</div></div><div><h2 style="margin:0">'+escapeHtml(fusionProfile?.username||'플레이어')+'</h2><div class="note">Fusion Chess 플레이어 프로필</div>'+seasonAwardMarkup+'<label class="note" for="profileAvatarSelect">프로필 기물 바꾸기</label><select id="profileAvatarSelect" class="field" style="display:block;margin-top:4px"><option value="P">♙ 폰 (기본)</option>'+unlockedPieces.map(t=>'<option value="'+escapeHtml(t)+'" '+(avatar===t?'selected':'')+'>'+escapeHtml(GLYPH[t]+' '+(LABEL[t]||t))+'</option>').join('')+'</select><small class="note">킹을 잡아 승리한 기물만 선택할 수 있어요.</small></div></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class="specialRow"><span>Elo</span><b>'+r+' · '+fusionTierLabel(fusionTier(r))+'</b></div><div class="specialRow"><span>최고 Elo</span><b>'+(fusionProfile?.peak_rating||1000)+'</b></div><div class="specialRow"><span>승 / 패 / 무</span><b>'+(fusionProfile?.wins||0)+' / '+(fusionProfile?.losses||0)+' / '+(fusionProfile?.draws||0)+'</b></div><div class="specialRow"><span>총 대국</span><b>'+(fusionProfile?.games_played||0)+'</b></div></div></section><section class="panel stack"><h3>⚔️ 전투 기록</h3><div class="specialList">'+history+'</div><p class="note">최근 온라인 대국 최대 30개를 표시합니다.</p></section><section class="panel stack"><h3>🏅 업적 ('+got.size+'/'+fusionAchievementCatalog.length+')</h3><div class="specialList">'+achievements+'</div></section>';
  document.querySelectorAll('[data-replay]').forEach(button=>button.addEventListener('click',()=>openMatchReplay(button.dataset.replay)));
- $('profileAvatarSelect').onchange=async()=>{const value=$('profileAvatarSelect').value;if(value!=='P'&&!unlockedPieces.includes(value))return;const {error:avatarError}=await sb.from('profiles').update({profile_avatar_piece:value}).eq('id',uid);if(avatarError){toast('프로필 변경 실패: '+avatarError.message);return;}if(fusionProfile)fusionProfile.profile_avatar_piece=value;$('profileAvatarPreview').textContent=GLYPH[value]||GLYPH.P;toast('프로필 기물을 변경했어.');};
+ $('profileAvatarSelect').onchange=async()=>{const value=$('profileAvatarSelect').value;if(value!=='P'&&!unlockedPieces.includes(value))return;const {error:avatarError}=await sb.from('profiles').update({profile_avatar_piece:value}).eq('id',uid);if(avatarError){toast('프로필 변경 실패: '+avatarError.message);return;}if(fusionProfile)fusionProfile.profile_avatar_piece=value;$('profileAvatarPreview').textContent=GLYPH[value]||GLYPH.P;toast('프로필 기물을 변경했습니다.');};
 }
 async function refreshFusionAccount(claimDaily=false){
  const {data:{session}}=await sb.auth.getSession();fusionUser=session?.user||null;syncFriendPresence();fusionProfile=null;fusionAchievements=[];fusionXp=0;
@@ -693,7 +693,7 @@ async function refreshFusionAccount(claimDaily=false){
   if(claimDaily){
    if(st.error){console.warn('Daily attendance claim failed:',st.error.message);toast('출석 보상 확인 실패: '+st.error.message);}
    else if(st.data?.claimed_today){toast('🎁 '+st.data.chest_name+' 1개 + '+Number(st.data.xp_awarded||0).toLocaleString('ko-KR')+' XP 출석 보상!');}
-   else if(st.data?.rewarded_today){toast('오늘 출석 보상은 이미 지급됐어! '+st.data.chest_name+' 보유 수량을 확인해 봐.');}
+   else if(st.data?.rewarded_today){toast('오늘 출석 보상은 이미 지급됐어! '+st.data.chest_name+' 보유 수량을 확인해 보세요.');}
   }
   await refreshCosmeticLoadout();
  }else{equippedCosmetics={bubble:'',white_piece:'',black_piece:''};fusionDailyStreak=null;}
@@ -709,7 +709,7 @@ async function waitForRecordedMatch(matchId,playerId,oldRating,attempt=0){
   await refreshFusionAccount();
   const after=Number(fusionProfile?.rating??oldRating);
   showRankPromotion(oldRating,after);
-  toast('상대도 결과를 확인했어. Elo가 반영됐어!');
+  toast('상대도 결과를 확인했습니다. Elo가 반영됐어!');
   matchRatingBefore.delete(matchId);
   return;
  }
@@ -752,7 +752,7 @@ async function maybeConfirmFusionMatch(){
   const after=Number(fusionProfile?.rating??before);
   if(playerId===fusionUser?.id)showRankPromotion(before,after);
   if(data?.status==='recorded')toast('경기 확정! 백 '+data.white_change+' / 흑 '+data.black_change+' Elo');
-  else toast('이미 반영된 경기야. 리플레이도 저장했어.');
+  else toast('이미 반영된 경기야. 리플레이도 저장했습니다.');
   matchRatingBefore.delete(matchId);
  }
 }
@@ -767,9 +767,9 @@ function bindFusionAccount(){
   if(password.length<6){msg.textContent='비밀번호는 6자 이상 입력하세요.';return;}
   msg.textContent='가입 중...';
   const {data,error}=await sb.auth.signUp({email:fusionLoginEmail(loginId),password,options:{data:{username:nickname}}});
-  if(error){msg.textContent=error.message.includes('profiles_username_key')?'이미 사용 중인 닉네임이야. 다른 닉네임을 입력해줘.':error.message;return;}
+  if(error){msg.textContent=error.message.includes('profiles_username_key')?'이미 사용 중인 닉네임이야. 다른 닉네임을 입력해 주세요.':error.message;return;}
   if(data.session){await refreshFusionAccount();toast('가입 및 로그인 완료');}
-  else msg.textContent='가입은 접수됐지만 로그인 세션이 없어. Supabase에서 Confirm email을 OFF로 설정해야 이메일 없이 바로 로그인돼.';
+  else msg.textContent='가입은 접수됐지만 로그인 세션이 없습니다. Supabase에서 Confirm email을 OFF로 설정해야 이메일 없이 바로 로그인돼.';
  });
  $('fusionSignIn')?.addEventListener('click',async()=>{
   const loginId=$('fusionLoginId').value.trim(),password=$('fusionLoginPassword').value;
@@ -1368,7 +1368,7 @@ async function refreshFusionInboxBadge(){
 }
 async function openFusionInbox(){
  const backToGame=!!(G&&mode!=='lobby');
- setScreen('<section class="panel stack"><div class="gameHead"><div><h2>✉ 우편함</h2><p class="note">패치노트, 공지사항, 개발자 보상을 확인할 수 있어. 모든 우편은 발송 후 15일이 지나면 자동 삭제돼.</p></div><button class="btn small" id="inboxBack">돌아가기</button></div><div id="inboxContent" class="inboxList"><p class="note">우편함 불러오는 중…</p></div></section>');
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2>✉ 우편함</h2><p class="note">패치노트, 공지사항, 개발자 보상을 확인할 수 있습니다. 모든 우편은 발송 후 15일이 지나면 자동 삭제돼.</p></div><button class="btn small" id="inboxBack">돌아가기</button></div><div id="inboxContent" class="inboxList"><p class="note">우편함 불러오는 중…</p></div></section>');
  $('inboxBack').onclick=()=>{if(backToGame&&G&&mode!=='lobby')renderGame();else renderLobby();};
  const host=$('inboxContent');
  try{
@@ -1381,22 +1381,22 @@ async function openFusionInbox(){
    claimed=new Set((claims||[]).map(x=>x.message_id));
   }
   localStorage.setItem(inboxReadKey(),String(Date.now()));refreshFusionInboxBadge();
-  if(!messages?.length){host.innerHTML='<p class="note">아직 도착한 우편이 없어.</p>';return;}
+  if(!messages?.length){host.innerHTML='<p class="note">아직 도착한 우편이 없습니다.</p>';return;}
   const labels={patch:'🛠️ 패치노트',notice:'📢 공지사항',reward:'🎁 개발자 보상'};
   host.innerHTML=messages.map(m=>{
    const done=claimed.has(m.id),reward=m.kind==='reward';
-   const action=reward?(!fusionUser?'<p class="note">보상을 받으려면 로그인해야 해.</p>':done?'<span class="note">✅ 이미 수령한 보상</span>':'<button class="btn primary" data-inbox-claim="'+m.id+'">보상 수령 · +'+Number(m.reward_xp||0).toLocaleString('ko-KR')+' XP</button>'):'';
-   return '<details class="inboxItem '+escapeHtml(m.kind)+'"><summary class="inboxSummary"><span class="inboxItemHead"><span class="inboxKind">'+(labels[m.kind]||'📬 우편')+'</span><span class="inboxDate">'+new Date(m.published_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+'</span></span><b>'+escapeHtml(m.title)+'</b><span class="inboxExpandHint">눌러서 내용 보기　⌄</span></summary><div class="inboxBody">'+escapeHtml(m.body)+'</div>'+(reward?'<div class="inboxReward">✦ '+Number(m.reward_xp||0).toLocaleString('ko-KR')+' XP</div>':'')+action+'</details>';
+   const action=reward?(!fusionUser?'<p class="note">보상을 받으려면 로그인해야 합니다.</p>':done?'<span class="note">✅ 이미 수령한 보상</span>':'<button class="btn primary" data-inbox-claim="'+m.id+'">보상 수령 · +'+Number(m.reward_xp||0).toLocaleString('ko-KR')+' XP</button>'):'';
+   return '<details class="inboxItem '+escapeHtml(m.kind)+'"><summary class="inboxSummary"><span class="inboxItemHead"><span class="inboxKind">'+(labels[m.kind]||'📬 우편')+'</span><span class="inboxDate">'+new Date(m.published_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})+'</span></span><b>'+escapeHtml(m.title)+'</b><span class="inboxExpandHint">눌러서 내용을 확인하세요　⌄</span></summary><div class="inboxBody">'+escapeHtml(m.body)+'</div>'+(reward?'<div class="inboxReward">✦ '+Number(m.reward_xp||0).toLocaleString('ko-KR')+' XP</div>':'')+action+'</details>';
   }).join('');
   host.querySelectorAll('[data-inbox-claim]').forEach(btn=>btn.addEventListener('click',async()=>{
    btn.disabled=true;
    const {data,error}=await sb.rpc('claim_fusion_inbox_reward',{p_message_id:btn.dataset.inboxClaim});
    if(error){toast('보상 수령 실패: '+error.message);btn.disabled=false;return;}
-   if(data===false){toast('이미 수령한 보상이야.');}
-   else toast('보상을 수령했어!');
+   if(data===false){toast('이미 수령한 보상입니다.');}
+   else toast('보상을 수령했습니다!');
    await refreshFusionAccount(false);openFusionInbox();
   }));
- }catch(e){host.innerHTML='<p class="note">우편함을 불러오지 못했어. '+escapeHtml(e.message||'')+'</p>';}
+ }catch(e){host.innerHTML='<p class="note">우편함을 불러오지 못했습니다. '+escapeHtml(e.message||'')+'</p>';}
 }
 
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -1425,9 +1425,9 @@ function syncFriendPresence(){
  if(!fusionPresenceTimer)fusionPresenceTimer=setInterval(pulse,30000);
 }
 async function openFusionFriends(){
- if(!fusionUser){toast('친구 기능은 로그인한 뒤 이용할 수 있어.');return;}
+ if(!fusionUser){toast('친구 기능은 로그인한 뒤 이용할 수 있습니다.');return;}
  const returnToGame=!!(G&&mode!=='lobby');
- setScreen('<section class="panel stack"><div class="gameHead"><div><h2>👥 친구</h2><p class="note">친구를 추가하고 접속 상태를 보거나 현재 온라인 방으로 초대해.</p></div><div class="gameHeadActions"><button class="btn small" id="friendsRefresh">새로고침</button><button class="btn small" id="friendsBack">돌아가기</button></div></div><section class="panel stack"><b>친구 추가</b><label class="field">상대 닉네임<input id="friendUsername" maxlength="20" placeholder="친구의 닉네임"></label><button class="btn primary" id="friendSendRequest">친구 요청 보내기</button><p class="note" id="friendMessage"></p></section><div id="friendsContent" class="stack"><p class="note">친구 목록 불러오는 중…</p></div></section>');
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2>👥 친구</h2><p class="note">친구를 추가하고 접속 상태를 확인하거나 현재 온라인 방으로 초대할 수 있습니다.</p></div><div class="gameHeadActions"><button class="btn small" id="friendsRefresh">새로고침</button><button class="btn small" id="friendsBack">돌아가기</button></div></div><section class="panel stack"><b>친구 추가</b><label class="field">상대 닉네임<input id="friendUsername" maxlength="20" placeholder="친구의 닉네임"></label><button class="btn primary" id="friendSendRequest">친구 요청 보내기</button><p class="note" id="friendMessage"></p></section><div id="friendsContent" class="stack"><p class="note">친구 목록 불러오는 중…</p></div></section>');
  $('friendsBack').onclick=()=>{if(returnToGame&&G&&mode!=='lobby')renderGame();else renderLobby();};
  const refresh=async()=>{
   const host=$('friendsContent');if(!host)return;
@@ -1440,7 +1440,7 @@ async function openFusionFriends(){
    sb.from('fusion_friend_invites').select('id,sender_id,room_code,created_at').eq('receiver_id',uid).gt('expires_at',new Date().toISOString()).is('accepted_at',null).order('created_at',{ascending:false})
   ]);
   const error=fr.error||requests.error||sent.error||invites.error;
-  if(error){host.innerHTML='<p class="note">친구 정보를 불러오지 못했어: '+escapeHtml(error.message)+'</p>';return;}
+  if(error){host.innerHTML='<p class="note">친구 정보를 불러오지 못했습니다: '+escapeHtml(error.message)+'</p>';return;}
   const friendIds=(fr.data||[]).map(row=>row.user_low===uid?row.user_high:row.user_low);
   const requestIds=(requests.data||[]).map(row=>row.sender_id);
   const sentIds=(sent.data||[]).map(row=>row.receiver_id);
@@ -1454,13 +1454,13 @@ async function openFusionFriends(){
   const seen=new Map((presence.data||[]).map(row=>[row.user_id,row.last_seen]));
   const online=id=>{const at=Date.parse(seen.get(id)||'');return Number.isFinite(at)&&Date.now()-at<90000;};
   const canInvite=['online-host','online-guest'].includes(mode)&&!!roomCode;
-  const friendMarkup=friendIds.length?friendIds.map(id=>'<div class="specialRow"><span><b>'+escapeHtml(names.get(id)||'플레이어')+'</b><small class="note" style="display:block">'+(online(id)?'🟢 접속 중':'⚪ 오프라인')+'</small></span><div class="actions">'+(canInvite?'<button class="btn small primary" data-friend-invite="'+id+'">현재 방 초대</button>':'')+'<button class="btn small danger" data-friend-remove="'+id+'">삭제</button></div></div>').join(''):'<p class="note">아직 친구가 없어. 닉네임으로 친구 요청을 보내 봐!</p>';
-  const requestMarkup=(requests.data||[]).length?requests.data.map(row=>'<div class="specialRow"><span><b>'+escapeHtml(names.get(row.sender_id)||'플레이어')+'</b><small class="note" style="display:block">친구 요청</small></span><div class="actions"><button class="btn small primary" data-friend-accept="'+row.id+'">수락</button><button class="btn small danger" data-friend-reject="'+row.id+'">거절</button></div></div>').join(''):'<p class="note">받은 친구 요청이 없어.</p>';
-  const inviteMarkup=(invites.data||[]).length?invites.data.map(row=>'<div class="specialRow"><span><b>'+escapeHtml(names.get(row.sender_id)||'친구')+'의 대국 초대</b><small class="note" style="display:block">방 코드 '+escapeHtml(row.room_code)+'</small></span><button class="btn small primary" data-friend-join="'+escapeHtml(row.room_code)+'" '+(mode==='online-host'||mode==='online-guest'?'disabled':'')+'>참가하기</button></div>').join(''):'<p class="note">받은 대국 초대가 없어.</p>';
-  host.innerHTML='<section class="panel stack"><div class="questCardTop"><h3 style="margin:0">내 친구 ('+friendIds.length+')</h3><span class="note">'+(canInvite?'현재 방에 초대할 수 있어.':'초대하려면 먼저 온라인 방에 들어가 줘.')+'</span></div><div class="specialList">'+friendMarkup+'</div></section><section class="panel stack"><h3>받은 친구 요청 ('+(requests.data||[]).length+')</h3><div class="specialList">'+requestMarkup+'</div><h3>보낸 요청 ('+(sent.data||[]).length+')</h3><p class="note">'+((sent.data||[]).length?sent.data.map(row=>escapeHtml(names.get(row.receiver_id)||'플레이어')).join(' · '):'보낸 요청이 없어.')+'</p></section><section class="panel stack"><h3>🎮 받은 대국 초대 ('+(invites.data||[]).length+')</h3><div class="specialList">'+inviteMarkup+'</div></section>';
+  const friendMarkup=friendIds.length?friendIds.map(id=>'<div class="specialRow"><span><b>'+escapeHtml(names.get(id)||'플레이어')+'</b><small class="note" style="display:block">'+(online(id)?'🟢 접속 중':'⚪ 오프라인')+'</small></span><div class="actions">'+(canInvite?'<button class="btn small primary" data-friend-invite="'+id+'">현재 방 초대</button>':'')+'<button class="btn small danger" data-friend-remove="'+id+'">삭제</button></div></div>').join(''):'<p class="note">아직 친구가 없습니다. 닉네임으로 친구 요청을 보내 보세요!</p>';
+  const requestMarkup=(requests.data||[]).length?requests.data.map(row=>'<div class="specialRow"><span><b>'+escapeHtml(names.get(row.sender_id)||'플레이어')+'</b><small class="note" style="display:block">친구 요청</small></span><div class="actions"><button class="btn small primary" data-friend-accept="'+row.id+'">수락</button><button class="btn small danger" data-friend-reject="'+row.id+'">거절</button></div></div>').join(''):'<p class="note">받은 친구 요청이 없습니다.</p>';
+  const inviteMarkup=(invites.data||[]).length?invites.data.map(row=>'<div class="specialRow"><span><b>'+escapeHtml(names.get(row.sender_id)||'친구')+'의 대국 초대</b><small class="note" style="display:block">방 코드 '+escapeHtml(row.room_code)+'</small></span><button class="btn small primary" data-friend-join="'+escapeHtml(row.room_code)+'" '+(mode==='online-host'||mode==='online-guest'?'disabled':'')+'>참가하기</button></div>').join(''):'<p class="note">받은 대국 초대가 없습니다.</p>';
+  host.innerHTML='<section class="panel stack"><div class="questCardTop"><h3 style="margin:0">내 친구 ('+friendIds.length+')</h3><span class="note">'+(canInvite?'현재 방에 초대할 수 있습니다.':'초대하려면 먼저 온라인 방에 들어가 줘.')+'</span></div><div class="specialList">'+friendMarkup+'</div></section><section class="panel stack"><h3>받은 친구 요청 ('+(requests.data||[]).length+')</h3><div class="specialList">'+requestMarkup+'</div><h3>보낸 요청 ('+(sent.data||[]).length+')</h3><p class="note">'+((sent.data||[]).length?sent.data.map(row=>escapeHtml(names.get(row.receiver_id)||'플레이어')).join(' · '):'보낸 요청이 없습니다.')+'</p></section><section class="panel stack"><h3>🎮 받은 대국 초대 ('+(invites.data||[]).length+')</h3><div class="specialList">'+inviteMarkup+'</div></section>';
   host.querySelectorAll('[data-friend-accept]').forEach(button=>button.onclick=async()=>{button.disabled=true;const {error}=await sb.rpc('respond_fusion_friend_request',{p_request_id:button.dataset.friendAccept,p_accept:true});if(error){toast(error.message);button.disabled=false;return;}toast('친구가 추가됐어!');await refresh();});
   host.querySelectorAll('[data-friend-reject]').forEach(button=>button.onclick=async()=>{button.disabled=true;const {error}=await sb.rpc('respond_fusion_friend_request',{p_request_id:button.dataset.friendReject,p_accept:false});if(error){toast(error.message);button.disabled=false;return;}await refresh();});
-  host.querySelectorAll('[data-friend-remove]').forEach(button=>button.onclick=async()=>{if(!confirm('이 친구를 삭제할까?'))return;button.disabled=true;const {error}=await sb.rpc('remove_fusion_friend',{p_friend_id:button.dataset.friendRemove});if(error){toast(error.message);button.disabled=false;return;}toast('친구를 삭제했어.');await refresh();});
+  host.querySelectorAll('[data-friend-remove]').forEach(button=>button.onclick=async()=>{if(!confirm('이 친구를 삭제할까?'))return;button.disabled=true;const {error}=await sb.rpc('remove_fusion_friend',{p_friend_id:button.dataset.friendRemove});if(error){toast(error.message);button.disabled=false;return;}toast('친구를 삭제했습니다.');await refresh();});
   host.querySelectorAll('[data-friend-invite]').forEach(button=>button.onclick=async()=>{button.disabled=true;const {error}=await sb.rpc('send_fusion_friend_invite',{p_friend_id:button.dataset.friendInvite,p_room_code:roomCode});if(error){toast('초대 실패: '+error.message);button.disabled=false;return;}toast('친구에게 현재 방 초대를 보냈어!');button.textContent='초대 보냄';});
   host.querySelectorAll('[data-friend-join]').forEach(button=>button.onclick=()=>joinOnlineRoom(button.dataset.friendJoin));
  };
@@ -1472,7 +1472,7 @@ async function openFusionFriends(){
   const {data,error}=await sb.rpc('send_fusion_friend_request',{p_username:value});
   button.disabled=false;
   if(error){msg.textContent='요청 실패: '+error.message;return;}
-  msg.textContent=data?.already_friends?'이미 친구야.':data?.already_pending?'이미 대기 중인 친구 요청이 있어.':'친구 요청을 보냈어!';
+  msg.textContent=data?.already_friends?'이미 친구야.':data?.already_pending?'이미 대기 중인 친구 요청이 있습니다.':'친구 요청을 보냈어!';
   $('friendUsername').value='';await refresh();
  };
  await refresh();
@@ -1491,10 +1491,10 @@ function removeLabPieceAt(x,y){
 }
 function placeLabPiece(x,y){
  if(!labGame)return;
- if(labPieceType==='__erase__'){if(!removeLabPieceAt(x,y))toast('지울 기물이 없어.');renderFusionLab();return;}
- if(labGame.board[y][x]){toast('이미 기물이 있는 칸이야. 지우개를 선택하거나 빈 칸을 골라 줘.');return;}
+ if(labPieceType==='__erase__'){if(!removeLabPieceAt(x,y))toast('지울 기물이 없습니다.');renderFusionLab();return;}
+ if(labGame.board[y][x]){toast('이미 기물이 있는 칸이야. 지우개를 선택하거나 빈 칸을 골라 주세요.');return;}
  if(labPieceType==='BIGR'||labPieceType==='BIGB'){
-  if(x>12||y>12){toast('2×2 기물은 오른쪽·아래 가장자리에는 놓을 수 없어.');return;}
+  if(x>12||y>12){toast('2×2 기물은 오른쪽·아래 가장자리에는 놓을 수 없습니다.');return;}
   for(let yy=y;yy<y+2;yy++)for(let xx=x;xx<x+2;xx++)if(labGame.board[yy][xx]){toast('2×2 자리 네 칸이 모두 비어 있어야 해.');return;}
   const p=piece(labPieceType,labSide);p.x=x;p.y=y;p.bigParts=[{x,y},{x:x+1,y},{x,y:y+1},{x:x+1,y:y+1}];
   labGame.board[y][x]=p;
@@ -1520,7 +1520,7 @@ function renderFusionLab(){
  }
  const counts={w:0,b:0};
  labGame.board.flat().forEach(p=>{if(p&&p.type!=='BIGPART')counts[p.side]++;});
- setScreen('<section class="panel stack"><div class="gameHead"><div><h2>🧪 합체 연구소</h2><p class="note">재료를 소비하지 않고 원하는 특수 기물을 보드에 직접 설치해 시험해 봐.</p></div><button class="btn small" id="labBack">로비</button></div><div class="lobby" style="grid-template-columns:minmax(0,1fr) minmax(220px,.65fr);align-items:start"><div class="stack"><div class="seatbar"><b>백 '+counts.w+'개</b><span>기본 배치 유지 · 무제한 설치</span><b>흑 '+counts.b+'개</b></div><div class="board" id="labBoard">'+cells+'</div></div><div class="panel stack"><b>설치 도구</b><label class="field">기물<select id="labPieceSelect" class="codeInput">'+fusionLabPieceOptions()+'</select></label><label class="field">진영<select id="labSideSelect" class="codeInput"><option value="w">백</option><option value="b">흑</option></select></label><p class="note">기물을 선택한 다음 체스판의 빈 칸을 눌러 배치해. 빅룩과 빅숍은 누른 칸을 왼쪽 위로 하는 2×2 공간이 필요해.</p><button class="btn" id="labEraser">'+(labPieceType==='__erase__'?'지우개 선택됨 ✓':'지우개 선택')+'</button><button class="btn" id="labReset">기본 배치로 초기화</button><button class="btn primary" id="labStart">이 배치로 대국 시작</button></div></div></section>');
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2>🧪 합체 연구소</h2><p class="note">재료를 소비하지 않고 원하는 특수 기물을 보드에 직접 설치해 시험해 보세요.</p></div><button class="btn small" id="labBack">로비</button></div><div class="lobby" style="grid-template-columns:minmax(0,1fr) minmax(220px,.65fr);align-items:start"><div class="stack"><div class="seatbar"><b>백 '+counts.w+'개</b><span>기본 배치 유지 · 무제한 설치</span><b>흑 '+counts.b+'개</b></div><div class="board" id="labBoard">'+cells+'</div></div><div class="panel stack"><b>설치 도구</b><label class="field">기물<select id="labPieceSelect" class="codeInput">'+fusionLabPieceOptions()+'</select></label><label class="field">진영<select id="labSideSelect" class="codeInput"><option value="w">백</option><option value="b">흑</option></select></label><p class="note">기물을 선택한 다음 체스판의 빈 칸을 눌러 배치해. 빅룩과 빅숍은 누른 칸을 왼쪽 위로 하는 2×2 공간이 필요해.</p><button class="btn" id="labEraser">'+(labPieceType==='__erase__'?'지우개 선택됨 ✓':'지우개 선택')+'</button><button class="btn" id="labReset">기본 배치로 초기화</button><button class="btn primary" id="labStart">이 배치로 대국 시작</button></div></div></section>');
  $('labBack').onclick=()=>{labGame=null;renderLobby();};
  $('labPieceSelect').value=labPieceType==='__erase__'?'PRD':labPieceType;
  $('labPieceSelect').onchange=()=>{labPieceType=$('labPieceSelect').value;$('labEraser').textContent='지우개 선택';};
@@ -1644,7 +1644,7 @@ function renderLobby(){
  refreshRoomDirectory();document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyText(b.dataset.copy));document.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{roomsLocal.splice(+b.dataset.forget,1);saveRooms();renderLobby();});
 }
 async function startRandomMatch(){
- if(mode!=='lobby'||hostCreatePending||guestJoinPending){toast('현재 진행 중인 연결이 있어.');return;}
+ if(mode!=='lobby'||hostCreatePending||guestJoinPending){toast('현재 진행 중인 연결이 있습니다.');return;}
  const btn=$('randomMatchBtn');if(btn)btn.disabled=true;
  setStatus('랜덤 매치 탐색 중…');
  try{
@@ -1652,8 +1652,8 @@ async function startRandomMatch(){
   if(error)throw error;
   const candidates=(data||[]).filter(r=>r.room_code&&r.room_code!==roomCode);
   if(candidates.length){const pick=candidates[Math.floor(Math.random()*candidates.length)];toast('상대 방을 찾았어! 참가하는 중…');await joinOnlineRoom(pick.room_code);}
-  else{const typ=$('newRoomType');if(typ)typ.value='fusion';updateRoomSideOptions();const name=$('newRoomName');if(name)name.value='랜덤매치';toast('대기 상대가 없어. 랜덤 매치 대기방을 만들게!');createOnlineRoom();}
- }catch(e){console.warn('Random matchmaking lookup failed',e);toast('랜덤 매치 검색 실패. 잠시 뒤 다시 시도해 줘.');setStatus('로비');}
+  else{const typ=$('newRoomType');if(typ)typ.value='fusion';updateRoomSideOptions();const name=$('newRoomName');if(name)name.value='랜덤매치';toast('대기 상대가 없습니다. 랜덤 매치 대기방을 만들게!');createOnlineRoom();}
+ }catch(e){console.warn('Random matchmaking lookup failed',e);toast('랜덤 매치 검색 실패. 잠시 뒤 다시 시도해 주세요.');setStatus('로비');}
  finally{if(btn)btn.disabled=false;}
 }
 function copyText(s){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(s).then(()=>toast('복사했습니다.')).catch(()=>prompt('복사하세요',s));}else prompt('복사하세요',s);}
@@ -1840,7 +1840,7 @@ function renderChatStage(){const profiles=$('chatProfiles');if(!profiles)return;
 }
 function paintChat(){
  const box=$('chatMessages');if(!box)return;
- box.innerHTML=chatMessages.slice(-50).map(m=>'<div class="chatMessage '+(m.side===mySide?'mine':'')+'"><div class="chatMeta"><b>'+escapeHtml(m.author||'참가자')+'</b><span>'+(m.side==='w'?'백':m.side==='b'?'흑':'관전자')+'</span><time>'+escapeHtml(m.time||'')+'</time></div><p>'+escapeHtml(m.text||'')+'</p></div>').join('')||'<div class="chatEmpty">아직 대화가 없어요. 첫 메시지를 보내 보세요.</div>';
+ box.innerHTML=chatMessages.slice(-50).map(m=>'<div class="chatMessage '+(m.side===mySide?'mine':'')+'"><div class="chatMeta"><b>'+escapeHtml(m.author||'참가자')+'</b><span>'+(m.side==='w'?'백':m.side==='b'?'흑':'관전자')+'</span><time>'+escapeHtml(m.time||'')+'</time></div><p>'+escapeHtml(m.text||'')+'</p></div>').join('')||'<div class="chatEmpty">아직 대화가 없습니다. 첫 메시지를 보내 보세요.</div>';
  box.scrollTop=box.scrollHeight;
 }
 function relayChat(message){
@@ -1958,13 +1958,13 @@ function leaveRoom(){
 function requestAction(action){if(mode==='online-guest'){if(mySide==='spectator'){toast('관전자입니다.');return;}if(!guestConn?.open){toast('방 연결이 끊겼습니다. 로비에서 다시 참가해 주세요.');return;}guestConn.send({type:'action',action});}else{const side=mode==='online-host'?mySide:G.turn;const r=applyAction(G,action,side);if(r.ok){if(mode==='online-host')broadcastState();else renderGame();if(mode==='ai'&&action.type==='endTurn'&&G.turn==='b'&&!G.winner&&!aiMoveTimer){aiMoveTimer=setTimeout(runFusionAI,420);}}else toast(r.why||'실행할 수 없습니다.');}}
 function renderGame(){if(roomVariant==='three'&&(mode==='online-host'||mode==='online-guest')){renderThreePlayerGame();return;}if(!G)return;maybeConfirmFusionMatch();selected=null;targets=[];gmAim=null;bmAim=null;magAim=null;archAim=null;const host=isHost,online=mode==='online-host'||mode==='online-guest',myTurn=mode==='local'||mode==='random'||mode==='team-local'||(mode==='ai'&&G.turn==='w')||(online&&mySide&&mySide!=='spectator'&&G.turn===mySide);const status=G.winner||(mode==='team-local'?((G.turn==='w'?'백팀':'흑팀')+' 차례 · '+playerName(G.turn)):((G.turn==='w'?'백':'흑')+' 차례'));
  const modeLabel=mode==='ai'?'AI 대전':mode==='random'?'랜덤 룰 대전':mode==='team-local'?'2대2 팀전':'한 기기에서 두기';
- const randomRuleMarkup=G.randomRules?'<section class="panel stack"><div class="questCardTop"><h2 style="margin:0">🎲 적용 중인 랜덤 룰</h2><b>'+G.randomRules.active.length+'/50</b></div><p class="note">3수마다 양쪽 진영에 새 이동 선택지가 추가돼. 룰은 기존 이동을 막지 않으며, 서로 함께 적용할 수 있게 구성했어. 다음 룰까지 '+(G.randomRules.active.length>=50?'모든 룰 획득':(3-(G.randomRules.moves%3))+'수')+'</p><div class="specialList" style="max-height:210px;overflow:auto">'+(G.randomRules.active.length?G.randomRules.active.map((r,i)=>'<div class="specialRow"><span><b>'+(i+1)+'. '+escapeHtml(r.name)+'</b><small class="note" style="display:block">'+escapeHtml(r.desc)+'</small></span></div>').join(''):'<p class="note">아직 추가된 룰이 없어. 3수가 지나면 첫 룰이 추가돼.</p>')+'</div></section>':'';
+ const randomRuleMarkup=G.randomRules?'<section class="panel stack"><div class="questCardTop"><h2 style="margin:0">🎲 적용 중인 랜덤 룰</h2><b>'+G.randomRules.active.length+'/50</b></div><p class="note">3수마다 양쪽 진영에 새 이동 선택지가 추가돼. 룰은 기존 이동을 막지 않으며, 서로 함께 적용할 수 있게 구성했습니다. 다음 룰까지 '+(G.randomRules.active.length>=50?'모든 룰 획득':(3-(G.randomRules.moves%3))+'수')+'</p><div class="specialList" style="max-height:210px;overflow:auto">'+(G.randomRules.active.length?G.randomRules.active.map((r,i)=>'<div class="specialRow"><span><b>'+(i+1)+'. '+escapeHtml(r.name)+'</b><small class="note" style="display:block">'+escapeHtml(r.desc)+'</small></span></div>').join(''):'<p class="note">아직 추가된 룰이 없습니다. 3수가 지나면 첫 룰이 추가돼.</p>')+'</div></section>':'';
 
  let rows='';for(let y=0;y<14;y++)for(let x=0;x<14;x++){const p=G.board[y][x];if(p?.type==='BIGPART'){const owner=G.board[p.anchorY]?.[p.anchorX];if(owner&&!(owner.bigHits>0))continue;}const po=portalAt(G,x,y),mi=mineAt(G,x,y),last=G.lastMove&&(G.lastMove.from.x===x&&G.lastMove.from.y===y||G.lastMove.to.x===x&&G.lastMove.to.y===y);rows+=`<button style="${(p?.type==='BIGR'||p?.type==='BIGB')&&!(p.bigHits>0)?`grid-column:${x+1}/span 2;grid-row:${y+1}/span 2;`:''}" class="sq ${((x+y)%2===0)?'light':'dark'}${isShadowSquare(x,y)?' shadow':''}${last?' last':''}" data-x="${x}" data-y="${y}" aria-label="${squareName(x,y)} ${p?.type==='BIGPART'?'빅기물 부위':p?LABEL[p.type]:'빈 칸'}">${p&&p.type!=='BIGPART'?`<span class="pc ${p.side==='w'?'white':'black'}${!['K','Q','R','B','N','P'].includes(p.type)?' flipped':''}${pieceSkinClass(p.side)}">${GLYPH[p.type]||p.type}</span>${!['K','Q','R','B','N','P'].includes(p.type)?`<small class="tag">${p.type}</small>`:''}`:''}${po?'<small class="tag">포탈</small>':''}${mi?'<small class="tag">지뢰</small>':''}${x===0?`<small class="coord">${14-y}</small>`:'' }${y===13?`<small class="coord file">${FILES[x]}</small>`:'' }</button>`;}
  const canHostDelete=host,joinInfo=online?(mySide==='spectator'?'관전자':mySide==='w'?'백 플레이어':'흑 플레이어'):mode==='ai'?'플레이어 · Fusion AI':mode==='random'?'랜덤 룰 2인 대전':mode==='team-local'?'백팀 2명 vs 흑팀 2명 · 로컬 4인':'로컬 대국';
  setScreen(`<div class="game"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">${escapeHtml(G.name)}</div><div class="note">${online?'방 코드: ':'모드: '}${online?`<span class="code">${roomCode}</span>`:modeLabel}</div></div><div class="gameHeadActions">${fusionUser?'<button class="btn small" id="gameFriendsOpen">👥 친구 초대</button>':''}<button class="btn small" id="copyInvite" ${online?'':'disabled'}>초대 링크 복사</button>${online&&G.winner&&['w','b'].includes(mySide)?'<button class="btn small primary" id="rematchBtn">'+(G.rematchRequests?.[mySide]?'재대결 요청 대기':G.rematchRequests?.[mySide==='w'?'b':'w']?'재대결 수락':'재대결 요청')+'</button>':''}<button class="btn small" id="backLobby">로비</button>${canHostDelete?'<button class="btn small danger" id="deleteRoom">방 삭제</button>':''}</div></div>
  <div class="note">백은 아래쪽 · c3 포탈 설치자 · l3 마비 지뢰 설치자</div><div class="chatStage"><div class="chatProfiles" id="chatProfiles"></div><div class="chatBubbleLayer" id="chatBubbleLayer" aria-live="polite"></div><div class="chatStageActions"><button class="btn primary" id="chatOpenComposer" ${online?'':'disabled'}>✉ 메시지 보내기</button><button class="btn" id="chatToggleBubbles" ${online?'':'disabled'}>💬 채팅 표시 켜짐</button></div><form class="chatStageComposer hidden" id="chatStageComposer"><input id="chatInput" maxlength="240" autocomplete="off" placeholder="메시지를 입력하세요" aria-label="채팅 메시지"><button class="btn primary" type="submit">보내기</button></form><div class="chatSpectators" id="chatSpectators">관전자 메시지도 이곳에 표시됩니다.</div></div><div class="seatbar"><div class="seat"><i class="dot white"></i><b>${escapeHtml(playerName('w'))}</b>${G.turn==='w'&&!G.winner?' · 차례':''}</div><div class="seat"><i class="dot black"></i><b>${escapeHtml(playerName('b'))}</b>${G.turn==='b'&&!G.winner?' · 차례':''}</div></div><div class="boardTools actions"><button class="btn small" id="boardFlipBtn" type="button">↻ 보드 회전</button><button class="btn small" id="clearSelectionBtn" type="button">선택 취소</button></div><div class="boardWrap"><div class="board" id="board">${rows}<div class="bigMoveTargets" id="bigMoveTargets"></div></div><div class="overlay hidden" id="modalOverlay"><div class="modal" id="modalContent"></div></div></div></section>
- <aside class="side"><section class="panel stack"><div class="status">${escapeHtml(status)}</div><div class="statusText">${escapeHtml(joinInfo)} · 체크 없음 · 킹 포획 / 징기즈칸은 칸 2명 포획으로 승리${mode==='ai'&&G.turn==='b'&&!G.winner?' · AI 생각 중…':''}</div>${randomRuleMarkup}<div class="divider"></div><div class="actions"><select id="fusionType" class="codeInput" aria-label="합체 기물 선택"><option value="par">앵무새</option><option value="DRG">드래곤</option><option value="UNI">유니콘</option><option value="BSK">버서커</option><option value="CDN">추기경</option><option value="CNO">징집관</option><option value="PRD">예언가</option><option value="AK">알파카</option><option value="GRA">고릴라</option><option value="BALL">공</option><option value="CHER">체커</option><option value="PRE">포식자</option><option value="LMA">라마</option><option value="ANARCHY">무정부주의</option><option value="TWp">양날의 검</option><option value="DRM">망상가</option><option value="PEN">수호천사</option><option value="BIGR">빅룩</option><option value="BIGB">빅숍</option><option value="bp">비숍 폭탄</option><option value="gr">고스트 룩</option><option value="el">악어</option><option value="cm">낙타</option><option value="amaz">아마존</option><option value="pin">포탈 설치자</option><option value="min">마비 지뢰 설치자</option><option value="Gou">鉤行</option><option value="nu">눌</option><option value="Ge">제네럴</option><option value="Winm">윈드밀</option><option value="TemR">템페스트 룩</option><option value="DB">바운싱 비숍</option><option value="GH">그래스호퍼</option><option value="CHEL">응원단장</option><option value="KM">기사단장</option><option value="ber">신자</option><option value="taekwondoDan">태권도 단 (첫 수 합체)</option><option value="genghisKhan">징기즈칸 (첫 수 합체)</option><option value="gm">건 마스터 (첫 수 합체)</option><option value="Bm">블레이드 마스터 (첫 수 합체)</option><option value="mag">마법사 (첫 수 전용)</option><option value="arch">궁수 (첫 수 합체)</option></select><button class="btn primary" id="fusionBtn" ${!myTurn||G.winner||G.turnMoveDone?'disabled':''}>합체</button><button class="btn" id="pieceEncyclopediaGameOpen">📚 도감·이름 검색</button><button class="btn" id="pawnExchangeBtn" ${!myTurn||G.winner||G.turnMoveDone||G.ply[G.turn]!==0?'disabled':''}>폰 교환</button></div><button class="btn primary" id="endTurnBtn" ${!myTurn||G.winner||!G.turnMoveDone?'disabled':''}>턴 넘기기</button><div class="turnHint">${G.bonusMove?(G.chainMove?'응원단장 + 징기즈 체인 · 같은 징기즈로 한 번 더 이동한 뒤 다른 징기즈도 이동할 수 있습니다.':'응원단장 효과 · 같은 기물로 두 번째 이동을 할 수 있습니다.'):G.bmRapidMove?'블레이드 마스터 속보 · '+G.bmRapidMove.remaining+'회 이동 남음 · 3번째 이동부터 T 금지':G.chainMove?'징기즈 체인 · 아직 움직이지 않은 다른 징기즈를 빈칸으로 이동하세요.':G.turnMoveDone?'행동 완료 · 특수 스킬을 더 사용한 뒤 턴을 넘기세요.':'먼저 이동·합체 또는 건 마스터 행동을 해야 턴을 넘길 수 있습니다.'}</div><div class="actions"><button class="btn danger" id="resignBtn" ${!(online||mode==='ai')||!myTurn||G.winner?'disabled':''}>기권</button></div><div id="actionHelp" class="note">기물을 선택하면 이동할 수 있는 칸이 표시됩니다.</div>${online?`<div class="hint">${mySide==='spectator'?'관전 중입니다.':myTurn?'내 차례입니다.':'상대 차례를 기다리는 중입니다.'}</div>`:''}</section>
+ <aside class="side"><section class="panel stack"><div class="status">${escapeHtml(status)}</div><div class="statusText">${escapeHtml(joinInfo)} · 체크 없음 · 킹 포획 / 징기즈칸은 칸 2명 포획으로 승리${mode==='ai'&&G.turn==='b'&&!G.winner?' · AI 생각 중…':''}</div>${randomRuleMarkup}<div class="divider"></div><div class="actions"><select id="fusionType" class="codeInput" aria-label="합체 기물 선택"><option value="par">앵무새</option><option value="DRG">드래곤</option><option value="UNI">유니콘</option><option value="BSK">버서커</option><option value="CDN">추기경</option><option value="CNO">징집관</option><option value="PRD">예언가</option><option value="AK">알파카</option><option value="GRA">고릴라</option><option value="BALL">공</option><option value="CHER">체커</option><option value="PRE">포식자</option><option value="LMA">라마</option><option value="ANARCHY">무정부주의</option><option value="TWp">양날의 검</option><option value="DRM">망상가</option><option value="PEN">수호천사</option><option value="BIGR">빅룩</option><option value="BIGB">빅숍</option><option value="bp">비숍 폭탄</option><option value="gr">고스트 룩</option><option value="el">악어</option><option value="cm">낙타</option><option value="amaz">아마존</option><option value="pin">포탈 설치자</option><option value="min">마비 지뢰 설치자</option><option value="Gou">鉤行</option><option value="nu">눌</option><option value="Ge">제네럴</option><option value="Winm">윈드밀</option><option value="TemR">템페스트 룩</option><option value="DB">바운싱 비숍</option><option value="GH">그래스호퍼</option><option value="CHEL">응원단장</option><option value="KM">기사단장</option><option value="ber">신자</option><option value="taekwondoDan">태권도 단 (첫 수 합체)</option><option value="genghisKhan">징기즈칸 (첫 수 합체)</option><option value="gm">건 마스터 (첫 수 합체)</option><option value="Bm">블레이드 마스터 (첫 수 합체)</option><option value="mag">마법사 (첫 수 전용)</option><option value="arch">궁수 (첫 수 합체)</option></select><button class="btn primary" id="fusionBtn" ${!myTurn||G.winner||G.turnMoveDone?'disabled':''}>합체</button><button class="btn" id="pieceEncyclopediaGameOpen">📚 도감·이름 검색</button><button class="btn" id="pawnExchangeBtn" ${!myTurn||G.winner||G.turnMoveDone||G.ply[G.turn]!==0?'disabled':''}>폰 교환</button></div><button class="btn primary" id="endTurnBtn" ${!myTurn||G.winner||!G.turnMoveDone?'disabled':''}>턴 넘기기</button><div class="turnHint">${G.bonusMove?(G.chainMove?'응원단장 + 징기즈 체인 · 같은 징기즈로 한 번 더 이동한 뒤 다른 징기즈도 이동할 수 있습니다.':'응원단장 효과 · 같은 기물로 두 번째 이동을 할 수 있습니다.'):G.bmRapidMove?'블레이드 마스터 속보 · '+G.bmRapidMove.remaining+'회 이동 남음 · 3번째 이동부터 T 금지':G.chainMove?'징기즈 체인 · 아직 이동하지 않은 다른 징기즈를 빈칸으로 이동하세요.':G.turnMoveDone?'행동 완료 · 특수 스킬을 더 사용한 뒤 턴을 넘기세요.':'먼저 이동·합체 또는 건 마스터 행동을 해야 턴을 넘길 수 있습니다.'}</div><div class="actions"><button class="btn danger" id="resignBtn" ${!(online||mode==='ai')||!myTurn||G.winner?'disabled':''}>기권</button></div><div id="actionHelp" class="note">기물을 선택하면 이동할 수 있는 칸이 표시됩니다.</div>${online?`<div class="hint">${mySide==='spectator'?'관전 중입니다.':myTurn?'내 차례입니다.':'상대 차례를 기다리는 중입니다.'}</div>`:''}</section>
  <section class="panel stack"><h2>합체 재료</h2><div id="fusionProgressContent" class="skillCard"><p class="note">합체할 기물을 선택하고 합체 버튼을 누르면 필요한 재료가 크게 표시됩니다.</p></div></section>
  <section class="panel stack"><h2>선택한 기물 스킬</h2><div id="pieceSkillBody" class="skillCard"><p class="note">체스판에서 기물을 선택하면 이동 방식과 사용할 수 있는 스킬이 여기에 표시됩니다.</p></div></section>
  <section class="panel stack"><h2>기보</h2><div class="moveLog" id="moveLog">${G.log.length?G.log.map((m,i)=>i%2===0?`<span class="n">${Math.floor(i/2)+1}.</span><span>${m.side==='w'?'백':'흑'} ${escapeHtml(m.text)}</span><span></span>`:`<span class="n"></span><span></span><span>${m.side==='b'?'흑':'백'} ${escapeHtml(m.text)}</span>`).join(''):'<p class="note">아직 둔 수가 없습니다.</p>'}</div><button class="btn small" id="undoBtn" ${online||mode==='ai'||!G.history.length?'disabled':''}>한 수 무르기</button></section>
@@ -2282,12 +2282,12 @@ const PIECE_CATALOG=Object.keys(LABEL).filter(t=>!!PIECE_SKILLS[t]||!!RECIPES[t]
  return ai-bi||String(LABEL[a]||a).localeCompare(String(LABEL[b]||b),'ko');
 });
 const PUZZLES=[
- {id:'rook-double',title:'룩의 연속 포획',difficulty:'쉬움',description:'룩을 두 번 움직여 폰 두 개를 모두 잡아라.',goalText:'2수 안에 목표 폰 2개를 모두 포획하기',maxMoves:2,hints:['첫 번째 폰은 룩과 같은 세로줄에 있어.','첫 포획 뒤 같은 가로줄 오른쪽에 있는 두 번째 폰을 노려 봐.'],pieces:[{key:'mover',type:'R',side:'w',x:2,y:10},{key:'targetA',type:'P',side:'b',x:2,y:7},{key:'targetB',type:'P',side:'b',x:6,y:7}],goal:{type:'captureAll',keys:['targetA','targetB']}},
- {id:'knight-jump',title:'나이트의 도약',difficulty:'쉬움',description:'나이트의 L자 이동으로 목표 폰을 한 번에 잡아라.',goalText:'1수 안에 목표 폰 포획하기',maxMoves:1,hints:['나이트는 2칸+1칸의 L자 모양으로 움직여.','목표는 오른쪽 위 대각선 쪽에 있어.'],pieces:[{key:'mover',type:'N',side:'w',x:4,y:8},{key:'target',type:'P',side:'b',x:6,y:7}],goal:{type:'capture',key:'target'}},
+ {id:'rook-double',title:'룩의 연속 포획',difficulty:'쉬움',description:'룩을 두 번 움직여 폰 두 개를 모두 잡아라.',goalText:'2수 안에 목표 폰 2개를 모두 포획하기',maxMoves:2,hints:['첫 번째 폰은 룩과 같은 세로줄에 있습니다.','첫 포획 뒤 같은 가로줄 오른쪽에 있는 두 번째 폰을 노려 봐.'],pieces:[{key:'mover',type:'R',side:'w',x:2,y:10},{key:'targetA',type:'P',side:'b',x:2,y:7},{key:'targetB',type:'P',side:'b',x:6,y:7}],goal:{type:'captureAll',keys:['targetA','targetB']}},
+ {id:'knight-jump',title:'나이트의 도약',difficulty:'쉬움',description:'나이트의 L자 이동으로 목표 폰을 한 번에 잡아라.',goalText:'1수 안에 목표 폰 포획하기',maxMoves:1,hints:['나이트는 2칸+1칸의 L자 모양으로 움직여.','목표는 오른쪽 위 대각선 쪽에 있습니다.'],pieces:[{key:'mover',type:'N',side:'w',x:4,y:8},{key:'target',type:'P',side:'b',x:6,y:7}],goal:{type:'capture',key:'target'}},
  {id:'big-rook',title:'빅룩의 2×2 이동',difficulty:'보통',description:'빅룩의 몸체를 2×2로 유지하면서 지정된 자리로 옮겨라.',goalText:'1수 안에 빅룩의 왼쪽 위 기준점을 i8로 이동하기',maxMoves:1,hints:['빅룩은 한 칸이 아니라 2×2 전체가 함께 이동해.','오른쪽으로 4칸 이동하면 목표 위치에 도착해.'],pieces:[{key:'mover',type:'BIGR',side:'w',x:4,y:6},{key:'target',type:'P',side:'b',x:11,y:10}],goal:{type:'destination',key:'mover',x:8,y:6}},
- {id:'llama-stun',title:'라마의 마비침',difficulty:'보통',description:'라마의 직선 마비침으로 멀리 있는 적을 마비시켜라.',goalText:'1수 안에 목표 기물에게 1턴 마비 적용하기',maxMoves:1,hints:['라마는 나이트 이동 외에도 퀸 방향 직선으로 마비침을 쏠 수 있어.','목표는 라마와 같은 대각선 위에 있어.'],pieces:[{key:'mover',type:'LMA',side:'w',x:3,y:9},{key:'target',type:'P',side:'b',x:8,y:4}],goal:{type:'stun',key:'target'}},
- {id:'taekwondo-capture',title:'태권도 단원의 전진 포획',difficulty:'쉬움',description:'태권도 단원의 전진 행마로 바로 앞의 적 폰을 잡아라.',goalText:'1수 안에 앞쪽 목표 폰 포획하기',maxMoves:1,hints:['단원은 앞으로 최대 3칸까지 전진할 수 있어.','바로 앞 칸에 있는 적 기물을 포획할 수 있어.'],pieces:[{key:'mover',type:'TGS',side:'w',x:6,y:8},{key:'target',type:'P',side:'b',x:6,y:7}],goal:{type:'capture',key:'target'}},
- {id:'alpaca-camel',title:'알파카의 낙타 도약',difficulty:'보통',description:'알파카의 낙타 행마로 목표 폰을 포획해라.',goalText:'1수 안에 낙타 이동으로 목표 폰 포획하기',maxMoves:1,hints:['알파카는 나이트뿐 아니라 1×3 또는 3×1 도약도 할 수 있어.','오른쪽으로 3칸, 위로 1칸 떨어진 칸을 확인해 봐.'],pieces:[{key:'mover',type:'AK',side:'w',x:5,y:7},{key:'target',type:'P',side:'b',x:8,y:6}],goal:{type:'capture',key:'target'}}
+ {id:'llama-stun',title:'라마의 마비침',difficulty:'보통',description:'라마의 직선 마비침으로 멀리 있는 적을 마비시켜라.',goalText:'1수 안에 목표 기물에게 1턴 마비 적용하기',maxMoves:1,hints:['라마는 나이트 이동 외에도 퀸 방향 직선으로 마비침을 쏠 수 있습니다.','목표는 라마와 같은 대각선 위에 있습니다.'],pieces:[{key:'mover',type:'LMA',side:'w',x:3,y:9},{key:'target',type:'P',side:'b',x:8,y:4}],goal:{type:'stun',key:'target'}},
+ {id:'taekwondo-capture',title:'태권도 단원의 전진 포획',difficulty:'쉬움',description:'태권도 단원의 전진 행마로 바로 앞의 적 폰을 잡아라.',goalText:'1수 안에 앞쪽 목표 폰 포획하기',maxMoves:1,hints:['단원은 앞으로 최대 3칸까지 전진할 수 있습니다.','바로 앞 칸에 있는 적 기물을 포획할 수 있습니다.'],pieces:[{key:'mover',type:'TGS',side:'w',x:6,y:8},{key:'target',type:'P',side:'b',x:6,y:7}],goal:{type:'capture',key:'target'}},
+ {id:'alpaca-camel',title:'알파카의 낙타 도약',difficulty:'보통',description:'알파카의 낙타 행마로 목표 폰을 포획해라.',goalText:'1수 안에 낙타 이동으로 목표 폰 포획하기',maxMoves:1,hints:['알파카는 나이트뿐 아니라 1×3 또는 3×1 도약도 할 수 있습니다.','오른쪽으로 3칸, 위로 1칸 떨어진 칸을 확인해 보세요.'],pieces:[{key:'mover',type:'AK',side:'w',x:5,y:7},{key:'target',type:'P',side:'b',x:8,y:6}],goal:{type:'capture',key:'target'}}
 ];
 function openPieceEncyclopedia(){
  encyclopediaReturnMode=(mode!=='lobby'&&mode!=='encyclopedia')?mode:null;
@@ -2346,7 +2346,7 @@ function renderPieceEncyclopedia(){
  const cards=items.map(t=>'<button class="encyclopediaPieceCard'+(t===type?' active':'')+'" data-piece-type="'+escapeHtml(t)+'"><span class="encyclopediaPieceGlyph">'+escapeHtml(GLYPH[t]||t)+'</span><span class="encyclopediaPieceName">'+escapeHtml(LABEL[t]||t)+'</span><span class="encyclopediaPieceCode">'+escapeHtml(t)+'</span></button>').join('');
  const tabs=['all','base','fusion'].map(k=>'<button class="btn small encyclopediaTab'+(encyclopediaCategory===k?' active':'')+'" data-encyclopedia-filter="'+k+'">'+({all:'전체',base:'기본 기물',fusion:'합체·특수'}[k])+'</button>').join('');
  const detail='<div class="encyclopediaDetail"><div class="encyclopediaIdentity"><div class="encyclopediaHero">'+escapeHtml(GLYPH[type]||type)+'</div><div><h2 style="margin:0">'+escapeHtml(LABEL[type]||type)+'</h2><p class="note">'+escapeHtml(type)+' · 행마 미리보기</p></div></div><div class="encyclopediaStats"><span class="encyclopediaStat">점수 '+score+'</span><span class="encyclopediaStat">'+(base.includes(type)?'기본 기물':'합체·특수 기물')+'</span></div><div class="encyclopediaTextBlock"><b>행마 방식</b><p>'+escapeHtml(info.move)+'</p></div><div class="encyclopediaTextBlock"><b>스킬 / 특성</b><p>'+escapeHtml(info.skill)+'</p></div><div class="encyclopediaTextBlock"><b>합체 재료 / 조건</b><p>'+escapeHtml(recipeText)+'</p></div><div class="divider"></div><div><b style="display:block;text-align:center;margin-bottom:8px">실제 규칙 기반 이동 미리보기</b>'+encyclopediaPreviewMarkup(type)+'<div class="encyclopediaLegend"><span><b>△</b> 이동 가능</span><span><b>○</b> 포획 가능</span><span><b>○△</b> 이동·포획 가능</span></div></div><p class="note">미리보기는 아군 지원 효과·상대 기물 배치·현재 그림자 진입 상태가 없는 단독 기물 기준입니다. 실제 판에서는 주변 상황에 따라 달라질 수 있습니다.</p></div>';
- setScreen('<section class="panel stack"><div class="encyclopediaTop"><div><h2 style="margin:0">📚 기물 도감</h2><p class="note">기물의 행마·특수 능력·합체 조건과 이동 범위를 확인할 수 있어.</p></div><button class="btn small" id="encyclopediaBack">로비</button></div><div class="encyclopediaLayout"><section class="stack"><div class="encyclopediaFilters">'+tabs+'</div><input id="encyclopediaSearch" class="encyclopediaSearch" placeholder="기물 이름 또는 코드 검색" value="'+escapeHtml(encyclopediaSearch)+'"><div class="encyclopediaList">'+(cards||'<p class="note">검색 결과가 없습니다.</p>')+'</div></section><section class="panel stack">'+detail+'</section></div></section>');
+ setScreen('<section class="panel stack"><div class="encyclopediaTop"><div><h2 style="margin:0">📚 기물 도감</h2><p class="note">기물의 행마·특수 능력·합체 조건과 이동 범위를 확인할 수 있습니다.</p></div><button class="btn small" id="encyclopediaBack">로비</button></div><div class="encyclopediaLayout"><section class="stack"><div class="encyclopediaFilters">'+tabs+'</div><input id="encyclopediaSearch" class="encyclopediaSearch" placeholder="기물 이름 또는 코드 검색" value="'+escapeHtml(encyclopediaSearch)+'"><div class="encyclopediaList">'+(cards||'<p class="note">검색 결과가 없습니다.</p>')+'</div></section><section class="panel stack">'+detail+'</section></div></section>');
  $('encyclopediaBack').onclick=()=>{const back=encyclopediaReturnMode;encyclopediaReturnMode=null;if(back){mode=back;renderGame();}else homeLobby();};
  document.querySelectorAll('[data-encyclopedia-filter]').forEach(b=>b.onclick=()=>{encyclopediaCategory=b.dataset.encyclopediaFilter;renderPieceEncyclopedia();});
  document.querySelectorAll('[data-piece-type]').forEach(b=>b.onclick=()=>{encyclopediaSelected=b.dataset.pieceType;renderPieceEncyclopedia();});
@@ -2358,7 +2358,7 @@ function renderPieceEncyclopedia(){
 function openPuzzleCenter(){mode='puzzles';selected=null;targets=[];setStatus('퍼즐');renderPuzzleCenter();}
 function renderPuzzleCenter(){
  const cards=PUZZLES.map((p,i)=>'<button class="puzzleCard" data-puzzle-id="'+p.id+'"><div class="puzzleCardTop"><h3>'+(i+1)+'. '+escapeHtml(p.title)+'</h3><span class="puzzleDifficulty">'+p.difficulty+'</span></div><p>'+escapeHtml(p.description)+'</p><p><b>목표:</b> '+escapeHtml(p.goalText)+'</p><span class="note">제한 '+p.maxMoves+'수</span></button>').join('');
- setScreen('<section class="panel stack"><div class="encyclopediaTop"><div><h2 style="margin:0">🧩 합체 체스 퍼즐</h2><p class="note">각 문제의 목표를 정해진 수 안에 달성해 봐.</p></div><button class="btn small" id="puzzleLobbyBack">로비</button></div><div class="puzzleGrid">'+cards+'</div></section>');
+ setScreen('<section class="panel stack"><div class="encyclopediaTop"><div><h2 style="margin:0">🧩 합체 체스 퍼즐</h2><p class="note">각 문제의 목표를 정해진 수 안에 달성해 보세요.</p></div><button class="btn small" id="puzzleLobbyBack">로비</button></div><div class="puzzleGrid">'+cards+'</div></section>');
  $('puzzleLobbyBack').onclick=homeLobby;
  document.querySelectorAll('[data-puzzle-id]').forEach(b=>b.onclick=()=>startPuzzle(b.dataset.puzzleId));
 }
@@ -2436,9 +2436,9 @@ function renderPuzzlePage(){
   const st=ensureGMState(G,'w'),gain=1;
   puzzleGmPanel='<section class="panel stack"><b>🔫 건 마스터</b><div class="gmStateBadge">탄환 <b>'+st.ammo+'</b> / 10 · 재장전 시 +1발</div><button class="btn primary" id="puzzleGmReloadBtn" '+(!solved&&!failed&&left>0&&!G.turnMoveDone&&st.ammo<10?'':'disabled')+'>재장전 · +'+Math.min(gain,10-st.ammo)+'발</button><p class="note">퍼즐에서도 한 턴에 재장전은 한 번만 가능하며, 매번 +1발입니다.</p></section>';
  }
- const outcome=solved?'<div class="puzzleOutcome">🎉 퍼즐 성공! 목표를 달성했어.</div>':failed?'<div class="puzzleOutcome fail">이번 시도에서는 목표를 달성하지 못했어. 다시 도전해 봐!</div>':'';
+ const outcome=solved?'<div class="puzzleOutcome">🎉 퍼즐 성공! 목표를 달성했습니다.</div>':failed?'<div class="puzzleOutcome fail">이번 시도에서는 목표를 달성하지 못했습니다. 다시 도전해 보세요!</div>':'';
  const nextButton=solved?'<button class="btn primary" id="puzzleNextBtn">다음 퍼즐</button>':'';
- setScreen('<div class="puzzlePage"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">🧩 '+escapeHtml(def.title)+'</div><div class="note">'+escapeHtml(def.description)+'</div></div><button class="btn small" id="puzzleBackBtn">문제 목록</button></div><div class="note" style="margin:10px 0;padding:8px 11px;border-radius:8px;background:#eeeaff;color:#39315f;font-weight:800">☾ 보라색 칸 + ☾ 표시 = 그림자 영역 · 14×14 판의 바깥쪽 2칸</div><div class="boardWrap"><div class="board" id="board">'+rows+'<div class="bigMoveTargets" id="bigMoveTargets"></div></div></div></section><aside class="puzzleSide"><section class="panel stack"><div class="status">'+(solved?'성공!':failed?'다시 도전':'퍼즐 진행 중')+'</div><div class="puzzleGoal">'+escapeHtml(def.goalText)+'</div><div class="statusText">사용한 수 '+puzzleSession.movesUsed+' / '+def.maxMoves+' · 남은 수 '+Math.max(0,left)+'</div><div class="puzzleActionRow"><button class="btn" id="puzzleHintBtn" '+(solved||failed?'disabled':'')+'>힌트 보기</button><button class="btn" id="puzzleResetBtn">다시 시작</button></div>'+(hint?'<div class="puzzleHint">힌트 '+puzzleSession.hintLevel+': '+escapeHtml(hint)+'</div>':'')+outcome+nextButton+'</section><section class="panel stack"><b>문제 규칙</b><p class="note">백 기물만 조작할 수 있어. 기물을 선택하면 실제 게임 규칙으로 가능한 이동 칸이 표시돼. 성공 조건을 달성하면 퍼즐이 완료돼.</p></section>'+puzzleGmPanel+'</aside></div>');
+ setScreen('<div class="puzzlePage"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">🧩 '+escapeHtml(def.title)+'</div><div class="note">'+escapeHtml(def.description)+'</div></div><button class="btn small" id="puzzleBackBtn">문제 목록</button></div><div class="note" style="margin:10px 0;padding:8px 11px;border-radius:8px;background:#eeeaff;color:#39315f;font-weight:800">☾ 보라색 칸 + ☾ 표시 = 그림자 영역 · 14×14 판의 바깥쪽 2칸</div><div class="boardWrap"><div class="board" id="board">'+rows+'<div class="bigMoveTargets" id="bigMoveTargets"></div></div></div></section><aside class="puzzleSide"><section class="panel stack"><div class="status">'+(solved?'성공!':failed?'다시 도전':'퍼즐 진행 중')+'</div><div class="puzzleGoal">'+escapeHtml(def.goalText)+'</div><div class="statusText">사용한 수 '+puzzleSession.movesUsed+' / '+def.maxMoves+' · 남은 수 '+Math.max(0,left)+'</div><div class="puzzleActionRow"><button class="btn" id="puzzleHintBtn" '+(solved||failed?'disabled':'')+'>힌트 보기</button><button class="btn" id="puzzleResetBtn">다시 시작</button></div>'+(hint?'<div class="puzzleHint">힌트 '+puzzleSession.hintLevel+': '+escapeHtml(hint)+'</div>':'')+outcome+nextButton+'</section><section class="panel stack"><b>문제 규칙</b><p class="note">백 기물만 조작할 수 있습니다. 기물을 선택하면 실제 게임 규칙으로 가능한 이동 칸이 표시돼. 성공 조건을 달성하면 퍼즐이 완료돼.</p></section>'+puzzleGmPanel+'</aside></div>');
  document.querySelectorAll('[data-puzzle-cell]').forEach(b=>b.onclick=()=>{const xy=b.dataset.puzzleCell.split(',').map(Number);onPuzzleSquare(xy[0],xy[1]);});
  paintBigMoveTargets();
  $('puzzleBackBtn').onclick=renderPuzzleCenter;
@@ -2477,7 +2477,7 @@ function puzzleBuilderPlace(x,y){
  const b=puzzleBuilder;if(!b)return;
  const at=b.pieces.findIndex(p=>p.x===x&&p.y===y||['BIGR','BIGB'].includes(p.type)&&x>=p.x&&x<p.x+2&&y>=p.y&&y<p.y+2);
  if(b.pieceType==='__erase__'){if(at>=0)b.pieces.splice(at,1);renderPuzzleMaker();return;}
- if(at>=0)b.pieces.splice(at,1);if(!puzzleBuilderCanPlace(b.pieceType,x,y)){toast('그 위치에는 기물을 설치할 수 없어.');renderPuzzleMaker();return;}
+ if(at>=0)b.pieces.splice(at,1);if(!puzzleBuilderCanPlace(b.pieceType,x,y)){toast('그 위치에는 기물을 설치할 수 없습니다.');renderPuzzleMaker();return;}
  b.pieces.push({key:'piece_'+b.nextKey++,type:b.pieceType,side:b.pieceSide,x,y});renderPuzzleMaker();
 }
 function puzzleBuilderReadForm(){
@@ -2503,8 +2503,8 @@ function puzzleBuilderDefinition(){
 function saveCustomPuzzle(share){
  const def=puzzleBuilderDefinition();if(!def)return;const list=customPuzzleList();list.unshift(def);
  try{localStorage.setItem('fusionCustomPuzzlesV1',JSON.stringify(list.slice(0,40)));}catch(e){toast('브라우저 저장 공간이 부족해.');return;}
- if(share){const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(def))));copyText(location.href.split('#')[0]+'#puzzle='+encodeURIComponent(encoded));toast('퍼즐을 저장하고 공유 링크를 복사했어!');}
- else toast('나만의 퍼즐을 저장했어.');openPuzzleCenter();
+ if(share){const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(def))));copyText(location.href.split('#')[0]+'#puzzle='+encodeURIComponent(encoded));toast('퍼즐을 저장하고 공유 링크를 복사했습니다!');}
+ else toast('나만의 퍼즐을 저장했습니다.');openPuzzleCenter();
 }
 function renderPuzzleMaker(){
  const b=puzzleBuilder;if(!b)return;
@@ -2517,7 +2517,7 @@ function renderPuzzleMaker(){
   const big=p&&['BIGR','BIGB'].includes(p.type);
   cells+='<button class="puzzleBuilderCell '+(isShadowSquare(x,y)?'shadow ':'')+(((x+y)%2===0)?'light':'dark')+'" '+(big?'style="grid-column:'+(x+1)+'/span 2;grid-row:'+(y+1)+'/span 2;z-index:2;"':'')+' data-builder-cell="'+x+','+y+'">'+(isShadowSquare(x,y)?'<span class="shadowMark">☾</span>':'')+(p?'<span class="pc '+(p.side==='w'?'white':'black')+(!['K','Q','R','B','N','P'].includes(p.type)?' flipped':'')+'">'+escapeHtml(GLYPH[p.type]||p.type)+'</span>'+(big?'':'<small class="tag">'+escapeHtml(p.type)+'</small>'):'')+'</button>';
  }
- setScreen('<section class="panel stack"><div class="encyclopediaTop"><div><h2 style="margin:0">🛠️ 퍼즐 제작기</h2><p class="note">기물을 직접 배치하고 목표를 정해. 브라우저 저장 또는 공유 링크를 만들 수 있어.</p></div><button class="btn small" id="builderBack">닫기</button></div><div class="puzzleBuilderLayout"><div class="stack"><div class="puzzleBuilderStats"><span>백 '+b.pieces.filter(p=>p.side==='w').length+'개</span><span>흑 '+b.pieces.filter(p=>p.side==='b').length+'개</span><span>전체 '+b.pieces.length+'개</span></div><div class="puzzleBuilderBoard">'+cells+'</div><p class="note">보라색 칸과 ☾ 표시는 그림자 영역이야. 기물을 선택하고 빈칸을 눌러 설치해. 지우개를 선택하면 기물을 지울 수 있어. 빅룩·빅숍은 2×2로 설치돼.</p></div><div class="panel puzzleBuilderTools"><label class="wide">퍼즐 이름<input id="builderTitle" maxlength="36" value="'+escapeHtml(b.title)+'"></label><label class="wide">설명<textarea id="builderDescription" maxlength="120">'+escapeHtml(b.description)+'</textarea></label><label>설치할 기물<select id="builderPiece">'+types+'<option value="__erase__" '+(b.pieceType==='__erase__'?'selected':'')+'>지우개</option></select></label><label>진영<select id="builderSide"><option value="w" '+(b.pieceSide==='w'?'selected':'')+'>백</option><option value="b" '+(b.pieceSide==='b'?'selected':'')+'>흑</option></select></label><label class="wide">승리 목표<select id="builderGoal"><option value="captureAll" '+(b.goalType==='captureAll'?'selected':'')+'>흑 기물 모두 포획</option><option value="capture" '+(b.goalType==='capture'?'selected':'')+'>흑 기물 하나 포획</option><option value="stun" '+(b.goalType==='stun'?'selected':'')+'>흑 기물 하나 마비</option><option value="destination" '+(b.goalType==='destination'?'selected':'')+'>백 기물을 지정 칸으로 이동</option></select></label>'+(['capture','stun'].includes(b.goalType)?'<label class="wide">목표 기물<select id="builderTarget">'+goalTargets+'</select></label>':'')+(b.goalType==='destination'?'<label class="wide">이동할 백 기물<select id="builderMover">'+moveTargets+'</select></label><label>목표 열<input id="builderGoalX" type="number" min="0" max="13" value="'+b.goalX+'"></label><label>목표 행<input id="builderGoalY" type="number" min="0" max="13" value="'+b.goalY+'"></label>':'')+'<label>제한 수<input id="builderMaxMoves" type="number" min="1" max="30" value="'+b.maxMoves+'"></label><label class="wide">힌트<input id="builderHint" maxlength="120" value="'+escapeHtml(b.hint)+'" placeholder="선택 사항"></label><div class="puzzleBuilderActions wide"><button class="btn primary" id="builderSave">저장</button><button class="btn" id="builderShare">저장하고 공유</button><button class="btn" id="builderClear">판 초기화</button></div></div></div></section>');
+ setScreen('<section class="panel stack"><div class="encyclopediaTop"><div><h2 style="margin:0">🛠️ 퍼즐 제작기</h2><p class="note">기물을 직접 배치하고 목표를 정해. 브라우저 저장 또는 공유 링크를 만들 수 있습니다.</p></div><button class="btn small" id="builderBack">닫기</button></div><div class="puzzleBuilderLayout"><div class="stack"><div class="puzzleBuilderStats"><span>백 '+b.pieces.filter(p=>p.side==='w').length+'개</span><span>흑 '+b.pieces.filter(p=>p.side==='b').length+'개</span><span>전체 '+b.pieces.length+'개</span></div><div class="puzzleBuilderBoard">'+cells+'</div><p class="note">보라색 칸과 ☾ 표시는 그림자 영역이야. 기물을 선택하고 빈칸을 눌러 설치해. 지우개를 선택하면 기물을 지울 수 있습니다. 빅룩·빅숍은 2×2로 설치돼.</p></div><div class="panel puzzleBuilderTools"><label class="wide">퍼즐 이름<input id="builderTitle" maxlength="36" value="'+escapeHtml(b.title)+'"></label><label class="wide">설명<textarea id="builderDescription" maxlength="120">'+escapeHtml(b.description)+'</textarea></label><label>설치할 기물<select id="builderPiece">'+types+'<option value="__erase__" '+(b.pieceType==='__erase__'?'selected':'')+'>지우개</option></select></label><label>진영<select id="builderSide"><option value="w" '+(b.pieceSide==='w'?'selected':'')+'>백</option><option value="b" '+(b.pieceSide==='b'?'selected':'')+'>흑</option></select></label><label class="wide">승리 목표<select id="builderGoal"><option value="captureAll" '+(b.goalType==='captureAll'?'selected':'')+'>흑 기물 모두 포획</option><option value="capture" '+(b.goalType==='capture'?'selected':'')+'>흑 기물 하나 포획</option><option value="stun" '+(b.goalType==='stun'?'selected':'')+'>흑 기물 하나 마비</option><option value="destination" '+(b.goalType==='destination'?'selected':'')+'>백 기물을 지정 칸으로 이동</option></select></label>'+(['capture','stun'].includes(b.goalType)?'<label class="wide">목표 기물<select id="builderTarget">'+goalTargets+'</select></label>':'')+(b.goalType==='destination'?'<label class="wide">이동할 백 기물<select id="builderMover">'+moveTargets+'</select></label><label>목표 열<input id="builderGoalX" type="number" min="0" max="13" value="'+b.goalX+'"></label><label>목표 행<input id="builderGoalY" type="number" min="0" max="13" value="'+b.goalY+'"></label>':'')+'<label>제한 수<input id="builderMaxMoves" type="number" min="1" max="30" value="'+b.maxMoves+'"></label><label class="wide">힌트<input id="builderHint" maxlength="120" value="'+escapeHtml(b.hint)+'" placeholder="선택 사항"></label><div class="puzzleBuilderActions wide"><button class="btn primary" id="builderSave">저장</button><button class="btn" id="builderShare">저장하고 공유</button><button class="btn" id="builderClear">판 초기화</button></div></div></div></section>');
  $('builderBack').onclick=()=>{puzzleBuilder=null;openPuzzleCenter();};
  ['builderTitle','builderDescription','builderPiece','builderSide','builderGoal','builderTarget','builderMover','builderGoalX','builderGoalY','builderMaxMoves','builderHint'].forEach(id=>$(id)?.addEventListener('change',()=>{puzzleBuilderReadForm();if(id==='builderGoal')renderPuzzleMaker();}));
  ['builderTitle','builderDescription','builderHint'].forEach(id=>$(id)?.addEventListener('input',()=>{if(id==='builderTitle')b.title=$(id).value;if(id==='builderDescription')b.description=$(id).value;if(id==='builderHint')b.hint=$(id).value;}));
@@ -2550,7 +2550,7 @@ function renderPuzzleCenter(){
  const date=koreaDateKey(),daily=dailyPuzzleForDate(date),custom=customPuzzleList();
  const cards=PUZZLES.map((p,i)=>'<button class="puzzleCard" data-puzzle-id="'+p.id+'"><div class="puzzleCardTop"><h3>'+(i+1)+'. '+escapeHtml(p.title)+'</h3><span class="puzzleDifficulty">'+escapeHtml(p.difficulty)+'</span></div><p>'+escapeHtml(p.description)+'</p><p><b>목표:</b> '+escapeHtml(p.goalText)+'</p><span class="note">제한 '+p.maxMoves+'수</span></button>').join('');
  const own=custom.map(p=>'<button class="puzzleCard" data-custom-puzzle="'+escapeHtml(p.id)+'"><div class="puzzleCardTop"><h3>'+escapeHtml(p.title)+'</h3><span class="puzzleDifficulty">내 퍼즐</span></div><p>'+escapeHtml(p.description)+'</p><p><b>목표:</b> '+escapeHtml(p.goalText)+'</p></button>').join('');
- setScreen('<section class="panel stack"><div class="encyclopediaTop"><div><h2 style="margin:0">🧩 합체 체스 퍼즐</h2><p class="note">기본 문제, 매일 바뀌는 XP 퍼즐, 직접 만든 문제를 풀어 봐.</p></div><div class="actions"><button class="btn small primary" id="puzzleMakeOpen">퍼즐 만들기</button><button class="btn small" id="puzzleLobbyBack">로비</button></div></div><div class="dailyPuzzleCard"><div class="dailyPuzzleHeader"><b>☀️ 오늘의 퍼즐 · '+date+'</b><span class="dailyPuzzleReward">성공하면 +100 XP</span></div><h3 style="margin:0">'+escapeHtml(daily.title)+'</h3><p class="note">'+escapeHtml(daily.description)+' · '+escapeHtml(daily.goalText)+'</p><button class="btn primary" id="dailyPuzzleStart">오늘의 퍼즐 시작</button><p class="note">한국 시간 기준 하루 한 번. XP는 로그인 계정에만 지급돼.</p></div><h3 style="margin:4px 0">기본 퍼즐</h3><div class="puzzleGrid">'+cards+'</div><h3 style="margin:8px 0 0">내가 만든 퍼즐</h3><div class="puzzleGrid">'+(own||'<p class="note">아직 저장한 퍼즐이 없어.</p>')+'</div></section>');
+ setScreen('<section class="panel stack"><div class="encyclopediaTop"><div><h2 style="margin:0">🧩 합체 체스 퍼즐</h2><p class="note">기본 문제, 매일 바뀌는 XP 퍼즐, 직접 만든 문제를 풀어 봐.</p></div><div class="actions"><button class="btn small primary" id="puzzleMakeOpen">퍼즐 만들기</button><button class="btn small" id="puzzleLobbyBack">로비</button></div></div><div class="dailyPuzzleCard"><div class="dailyPuzzleHeader"><b>☀️ 오늘의 퍼즐 · '+date+'</b><span class="dailyPuzzleReward">성공하면 +100 XP</span></div><h3 style="margin:0">'+escapeHtml(daily.title)+'</h3><p class="note">'+escapeHtml(daily.description)+' · '+escapeHtml(daily.goalText)+'</p><button class="btn primary" id="dailyPuzzleStart">오늘의 퍼즐 시작</button><p class="note">한국 시간 기준 하루 한 번 이용할 수 있습니다. XP는 로그인한 계정에만 지급됩니다.</p></div><h3 style="margin:4px 0">기본 퍼즐</h3><div class="puzzleGrid">'+cards+'</div><h3 style="margin:8px 0 0">내가 만든 퍼즐</h3><div class="puzzleGrid">'+(own||'<p class="note">아직 저장한 퍼즐이 없습니다.</p>')+'</div></section>');
  $('puzzleLobbyBack').onclick=homeLobby;$('puzzleMakeOpen').onclick=openPuzzleMaker;$('dailyPuzzleStart').onclick=startDailyPuzzle;
  document.querySelectorAll('[data-puzzle-id]').forEach(btn=>btn.onclick=()=>startPuzzle(btn.dataset.puzzleId));
  document.querySelectorAll('[data-custom-puzzle]').forEach(btn=>btn.onclick=()=>startPuzzle(btn.dataset.customPuzzle));
@@ -2573,11 +2573,11 @@ function renderPuzzlePage(){
   rows+='<button class="'+cls+'" data-puzzle-cell="'+x+','+y+'" '+(isBig?'style="grid-column:'+(x+1)+'/span 2;grid-row:'+(y+1)+'/span 2;z-index:2;"':'')+' aria-label="'+squareName(x,y)+'">'+(p&&p.type!=='BIGPART'?'<span class="pc '+(p.side==='w'?'white':'black')+(!['K','Q','R','B','N','P'].includes(p.type)?' flipped':'')+'">'+escapeHtml(GLYPH[p.type]||p.type)+'</span>'+(isBig?'':'<small class="tag">'+escapeHtml(p.type)+'</small>'):'')+'</button>';
  }
  const left=def.maxMoves-puzzleSession.movesUsed,hint=puzzleSession.hintLevel?def.hints[Math.min(puzzleSession.hintLevel-1,def.hints.length-1)]:'';
- const outcome=solved?'<div class="puzzleOutcome">🎉 퍼즐 성공! 목표를 달성했어.</div>':failed?'<div class="puzzleOutcome fail">이번 시도에서는 목표를 달성하지 못했어. 다시 도전해 봐!</div>':'';
- const reward=puzzleSession.dailyDate?('<div class="puzzleGoal">'+({not_claimed:'성공하면 +100 XP',claiming:'XP 보상 확인 중…',rewarded:'🎉 오늘의 퍼즐 +100 XP 지급 완료!',already_claimed:'오늘 XP 보상은 이미 받았어.',login_required:'XP를 받으려면 로그인해야 해.',error:'보상 지급 확인에 실패했어. 아래 버튼으로 다시 시도해 줘.'}[puzzleSession.rewardStatus]||'')+'</div>'):'';
+ const outcome=solved?'<div class="puzzleOutcome">🎉 퍼즐 성공! 목표를 달성했습니다.</div>':failed?'<div class="puzzleOutcome fail">이번 시도에서는 목표를 달성하지 못했습니다. 다시 도전해 보세요!</div>':'';
+ const reward=puzzleSession.dailyDate?('<div class="puzzleGoal">'+({not_claimed:'성공하면 +100 XP',claiming:'XP 보상 확인 중…',rewarded:'🎉 오늘의 퍼즐 +100 XP 지급 완료!',already_claimed:'오늘 XP 보상은 이미 받았어.',login_required:'XP를 받으려면 로그인해야 해.',error:'보상 지급 확인에 실패했습니다. 아래 버튼으로 다시 시도해 주세요.'}[puzzleSession.rewardStatus]||'')+'</div>'):'';
  const claimButton=puzzleSession.dailyDate&&solved&&['login_required','error'].includes(puzzleSession.rewardStatus)?'<button class="btn primary" id="claimDailyPuzzleBtn">'+(puzzleSession.rewardStatus==='login_required'?'로그인 후 XP 받기':'XP 다시 확인')+'</button>':'';
  const nextButton=solved&&!puzzleSession.dailyDate&&!def.id?.startsWith('custom_')?'<button class="btn primary" id="puzzleNextBtn">다음 퍼즐</button>':'';
- setScreen('<div class="puzzlePage"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">🧩 '+escapeHtml(def.title)+'</div><div class="note">'+escapeHtml(def.description)+'</div></div><button class="btn small" id="puzzleBackBtn">문제 목록</button></div><div class="boardWrap"><div class="board" id="board">'+rows+'<div class="bigMoveTargets" id="bigMoveTargets"></div></div></div></section><aside class="puzzleSide"><section class="panel stack"><div class="status">'+(solved?'성공!':failed?'다시 도전':'퍼즐 진행 중')+'</div><div class="puzzleGoal">'+escapeHtml(def.goalText)+'</div>'+reward+'<div class="statusText">사용한 수 '+puzzleSession.movesUsed+' / '+def.maxMoves+' · 남은 수 '+Math.max(0,left)+'</div><div class="puzzleActionRow"><button class="btn" id="puzzleHintBtn" '+(solved||failed?'disabled':'')+'>힌트 보기</button><button class="btn" id="puzzleResetBtn">다시 시작</button></div>'+(hint?'<div class="puzzleHint">힌트 '+puzzleSession.hintLevel+': '+escapeHtml(hint)+'</div>':'')+outcome+claimButton+nextButton+'</section><section class="panel stack"><b>문제 규칙</b><p class="note">백 기물만 조작할 수 있어. 실제 게임 이동 규칙으로 이동 칸을 계산해. 성공하면 퍼즐이 완료돼.</p></section></aside></div>');
+ setScreen('<div class="puzzlePage"><section class="gameMain"><div class="gameHead"><div><div class="gameTitle">🧩 '+escapeHtml(def.title)+'</div><div class="note">'+escapeHtml(def.description)+'</div></div><button class="btn small" id="puzzleBackBtn">문제 목록</button></div><div class="boardWrap"><div class="board" id="board">'+rows+'<div class="bigMoveTargets" id="bigMoveTargets"></div></div></div></section><aside class="puzzleSide"><section class="panel stack"><div class="status">'+(solved?'성공!':failed?'다시 도전':'퍼즐 진행 중')+'</div><div class="puzzleGoal">'+escapeHtml(def.goalText)+'</div>'+reward+'<div class="statusText">사용한 수 '+puzzleSession.movesUsed+' / '+def.maxMoves+' · 남은 수 '+Math.max(0,left)+'</div><div class="puzzleActionRow"><button class="btn" id="puzzleHintBtn" '+(solved||failed?'disabled':'')+'>힌트 보기</button><button class="btn" id="puzzleResetBtn">다시 시작</button></div>'+(hint?'<div class="puzzleHint">힌트 '+puzzleSession.hintLevel+': '+escapeHtml(hint)+'</div>':'')+outcome+claimButton+nextButton+'</section><section class="panel stack"><b>문제 규칙</b><p class="note">백 기물만 조작할 수 있습니다. 실제 게임 이동 규칙으로 이동 칸을 계산해. 성공하면 퍼즐이 완료돼.</p></section></aside></div>');
  document.querySelectorAll('[data-puzzle-cell]').forEach(btn=>btn.onclick=()=>{const xy=btn.dataset.puzzleCell.split(',').map(Number);onPuzzleSquare(xy[0],xy[1]);});
  paintBigMoveTargets();$('puzzleBackBtn').onclick=renderPuzzleCenter;$('puzzleResetBtn').onclick=()=>startPuzzle(def,puzzleSession.dailyDate?{dailyDate:puzzleSession.dailyDate}:{});
  $('puzzleHintBtn').onclick=()=>{if(puzzleSession.hintLevel<def.hints.length)puzzleSession.hintLevel++;renderPuzzlePage();};
@@ -2598,7 +2598,7 @@ function markRematchRequest(side){
  if(G.rematchRequests.w&&G.rematchRequests.b){
   const old=G,next=initialGame(old.name+' · 재대결',old.players.w,old.players.b);
   next.matchId=crypto.randomUUID();next.authPlayers=clone(old.authPlayers||{w:null,b:null});next.ratedEligible=!!(next.authPlayers.w&&next.authPlayers.b&&next.authPlayers.w!==next.authPlayers.b);
-  next.hostSide=hostSide;next.hostName=old.hostName||nick();G=next;chatMessages=[];broadcastState();toast('재대결 시작! 색상은 그대로 유지돼.');return;
+  next.hostSide=hostSide;next.hostName=old.hostName||nick();G=next;chatMessages=[];broadcastState();toast('재대결을 시작합니다. 색상은 그대로 유지됩니다.');return;
  }
  broadcastState();
 }
@@ -2809,7 +2809,7 @@ function renderThreePlayerGame(){
  const status=g.winner||threeSideName(g.turn)+' 플레이어 차례'+(online&&mySide===g.turn?' · 내 차례':'');
  const actions=online?'<button class="btn small" id="threeCopyInvite">초대 링크 복사</button><button class="btn small" id="threeBackBtn">로비 나가기</button>'+(hostDelete?'<button class="btn small danger" id="threeDeleteRoom">방 삭제</button>':''):'<button class="btn small" id="threeBackBtn">로비</button>';
  const svg='<svg class="threeBoardSvg" viewBox="0 0 700 676" role="group" aria-label="원본 그림의 칸 경계를 따라 만든 3인 체스판"><polygon class="threeBoardBase" points="'+THREE_OUTER_POINTS+'"/>'+cellMarkup+'</svg>';
- setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 원본 칸 배치</h2><p class="note">'+(online?'온라인 3인 대전 · 방 코드: <b>'+escapeHtml(roomCode)+'</b>':'81칸 · 원본 격자선 추적 · 백 → 흑 → 적 순서')+'</p></div><div class="gameHeadActions">'+actions+'</div></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(status)+'</div><div class="threeBoardSvgWrap">'+svg+'</div><div class="threeLegend"><span><i style="background:#d1b99c"></i>백 진영</span><span><i style="background:#9eb6cb"></i>흑 진영</span><span><i style="background:#d5a6a6"></i>적 진영</span></div><div class="actions">'+(!online?'<button class="btn" id="threeNewGameBtn">새 게임</button>':'')+'</div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(history||'<p class="note">아직 이동이 없어.</p>')+'</div></section><p class="threeRulesNote">원본 이미지의 실제 칸 경계를 따라 81개 클릭 영역을 만들었어. 기물이 중앙에서 경계선을 가린 곳 한 군데는 옆의 선 흐름을 이어 복원했어.</p></section>');
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 원본 칸 배치</h2><p class="note">'+(online?'온라인 3인 대전 · 방 코드: <b>'+escapeHtml(roomCode)+'</b>':'81칸 · 원본 격자선 추적 · 백 → 흑 → 적 순서')+'</p></div><div class="gameHeadActions">'+actions+'</div></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(status)+'</div><div class="threeBoardSvgWrap">'+svg+'</div><div class="threeLegend"><span><i style="background:#d1b99c"></i>백 진영</span><span><i style="background:#9eb6cb"></i>흑 진영</span><span><i style="background:#d5a6a6"></i>적 진영</span></div><div class="actions">'+(!online?'<button class="btn" id="threeNewGameBtn">새 게임</button>':'')+'</div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(history||'<p class="note">아직 이동이 없습니다.</p>')+'</div></section><p class="threeRulesNote">원본 이미지의 실제 칸 경계를 따라 81개 클릭 영역을 만들었어. 기물이 중앙에서 경계선을 가린 곳 한 군데는 옆의 선 흐름을 이어 복원했습니다.</p></section>');
  document.querySelectorAll('[data-three-cell]').forEach(btn=>btn.addEventListener('click',()=>threeClick(Number(btn.dataset.threeCell))));
  $('threeBackBtn').onclick=online?leaveRoom:homeLobby;
  $('threeCopyInvite')?.addEventListener('click',()=>copyText(location.href.split('#')[0]+'#join='+encodeURIComponent(roomCode)));
@@ -2823,7 +2823,7 @@ function renderThreePlayerGame(){
  const status=g.winner||threeSideName(g.turn)+' 플레이어 차례'+(online&&mySide===g.turn?' · 내 차례':'');
  const actions=online?'<button class="btn small" id="threeCopyInvite">초대 링크 복사</button><button class="btn small" id="threeBackBtn">로비 나가기</button>'+(hostDelete?'<button class="btn small danger" id="threeDeleteRoom">방 삭제</button>':''):'<button class="btn small" id="threeBackBtn">로비</button>';
  const svg=threeBuildBoardSvg(g);
- setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 중앙 삼각형 연결판</h2><p class="note">'+(online?'온라인 3인 대전 · 방 코드: <b>'+escapeHtml(roomCode)+'</b>':'중앙 격자를 세 진영이 공유하는 연결판 · 백 → 흑 → 적 순서')+'</p></div><div class="gameHeadActions">'+actions+'</div></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(status)+'</div><div class="threeBoardSvgWrap">'+svg+'</div><div class="threeRulesNote">세 진영의 8×4 바깥 구역이 중앙 삼각형의 세 변에 각각 연결돼. 중앙은 하나의 삼각 격자만 사용해서 칸과 선이 서로 겹치지 않아.</div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(history||'<p class="note">아직 이동이 없어.</p>')+'</div></section></section>');
+ setScreen('<section class="panel stack"><div class="gameHead"><div><h2 style="margin:0">🔺 3인 체스 · 중앙 삼각형 연결판</h2><p class="note">'+(online?'온라인 3인 대전 · 방 코드: <b>'+escapeHtml(roomCode)+'</b>':'중앙 격자를 세 진영이 공유하는 연결판 · 백 → 흑 → 적 순서')+'</p></div><div class="gameHeadActions">'+actions+'</div></div><div class="threePlayerRow">'+cards+'</div><div class="status">'+escapeHtml(status)+'</div><div class="threeBoardSvgWrap">'+svg+'</div><div class="threeRulesNote">세 진영의 8×4 바깥 구역이 중앙 삼각형의 세 변에 각각 연결돼. 중앙은 하나의 삼각 격자만 사용해서 칸과 선이 서로 겹치지 않아.</div><section class="panel stack"><b>경기 기록</b><div class="moveLog">'+(history||'<p class="note">아직 이동이 없습니다.</p>')+'</div></section></section>');
  const boardSvg=$('threeBoardSvg');
  boardSvg?.querySelectorAll('[data-cell]').forEach(el=>{
   el.addEventListener('click',()=>threeClick(Number(el.getAttribute('data-cell'))));
